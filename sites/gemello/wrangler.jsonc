@@ -1,0 +1,41 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gemello",
+  "main": "src/server.ts",
+  "compatibility_date": "2026-10-26",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "upload_source_maps": true,
+  "routes": [{ "pattern": "gemello.com", "custom_domain": true }],
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "vars": {
+    "EMAIL_FROM": "noreply@gemello.com"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "gemello",
+      "database_id": "<set after wrangler d1 create>",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "OUTPUTS", "bucket_name": "gemello-outputs" }],
+  "send_email": [{ "name": "EMAIL" }],
+  "workflows": [
+    {
+      "name": "gemello-generation",
+      "binding": "GENERATION_WORKFLOW",
+      "class_name": "GenerationWorkflow"
+    }
+  ],
+  "containers": [
+    {
+      "class_name": "ComposeContainer",
+      "scheduling_policy": "durable_object",
+      "images": { "compose": { "dockerfile": "../../packages/jobs/compose/Dockerfile" } }
+    }
+  ],
+  "durable_objects": { "bindings": [{ "name": "COMPOSE", "class_name": "ComposeContainer" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ComposeContainer"] }],
+  "dev": { "enable_containers": false }
+}

@@ -17,13 +17,15 @@ export function emailOnFinish(options: {
   from: string;
   site: Pick<SiteConfig, 'name' | 'defaultLocale'>;
   baseURL: string;
+  resultUrl?: (baseURL: string, jobId: string) => string;
+  canNotify?: () => Promise<boolean>;
 }) {
   const { db, email, from, site, baseURL } = options;
   const copy = emailCopy(site.defaultLocale);
   return async (job: JobRow) => {
     if (!job.userId || (job.status !== 'succeeded' && job.status !== 'failed')) return;
     const [row] = await db.select({ email: user.email }).from(user).where(eq(user.id, job.userId)).limit(1);
-    if (!row) return;
+    if (!row || (options.canNotify && !(await options.canNotify()))) return;
     const sender = { email: from, name: site.name };
     if (job.status === 'failed') {
       await email.send({
@@ -34,7 +36,8 @@ export function emailOnFinish(options: {
       return;
     }
     const [first] = job.outputsJson ? (JSON.parse(job.outputsJson) as StoredOutput[]) : [];
-    const resultURL = first ? `${baseURL}/files/${first.key}` : `${baseURL}/`;
+    const resultURL =
+      options.resultUrl?.(baseURL, job.id) ?? (first ? `${baseURL}/files/${first.key}` : `${baseURL}/`);
     await email.send({
       to: row.email,
       from: sender,

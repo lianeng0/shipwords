@@ -1,5 +1,5 @@
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from 'cloudflare:workers';
-import { createDb } from '@shipwords/core/db/client';
+import { createDb, type Db } from '@shipwords/core/db/client';
 import type { SiteConfig } from '@shipwords/core/site';
 import { containerComposer } from './compose';
 import { markFailed } from './lifecycle';
@@ -63,7 +63,15 @@ const STEP_RETRIES = { retries: { limit: 5, delay: '10 seconds', backoff: 'expon
  * When site is passed and EMAIL is bound, signed-in users get an email when a job succeeds or fails.
  * workflows[].class_name in wrangler.jsonc must use the same name.
  */
-export function defineGenerationWorkflow(models: readonly ModelDefinition[], site?: SiteConfig) {
+export function defineGenerationWorkflow(
+  models: readonly ModelDefinition[],
+  site?: SiteConfig,
+  delivery?: {
+    fileUrl: (db: Db, jobId: string, baseURL: string) => Promise<(key: string) => string>;
+    resultUrl: (baseURL: string, jobId: string) => string;
+    canNotify: (db: Db, jobId: string) => Promise<boolean>;
+  },
+) {
   return class GenerationWorkflow extends WorkflowEntrypoint<JobsEnv, { jobId: string }> {
     override async run(event: Readonly<WorkflowEvent<{ jobId: string }>>, step: WorkflowStep) {
       const env = this.env;
@@ -76,6 +84,12 @@ export function defineGenerationWorkflow(models: readonly ModelDefinition[], sit
           ? containerComposer(env.COMPOSE, env.OUTPUTS)
           : undefined;
       try {
+        const jobId = event.payload.jobId;
+        const fileUrl = !baseURL
+          ? undefined
+          : delivery
+            ? await delivery.fileUrl(db, jobId, baseURL)
+            : (key: string) => `${baseURL}/files/${key}`;
         await runGeneration(
           {
             db,
@@ -84,7 +98,7 @@ export function defineGenerationWorkflow(models: readonly ModelDefinition[], sit
             adapters: createAdapters(env),
             ...(composer ? { composer } : {}),
             // Served by the site's /files route (handlers.ts file), the same origin the upload URLs use.
-            ...(baseURL ? { fileUrl: (key: string) => `${baseURL}/files/${key}` } : {}),
+            ...(fileUrl ? { fileUrl } : {}),
             ...(site && env.EMAIL && env.EMAIL_FROM
               ? {
                   notify: emailOnFinish({
@@ -93,6 +107,12 @@ export function defineGenerationWorkflow(models: readonly ModelDefinition[], sit
                     from: env.EMAIL_FROM,
                     site,
                     baseURL: (env.APP_URL ?? site.url).replace(/\/$/, ''),
+                    ...(delivery
+                      ? {
+                          resultUrl: delivery.resultUrl,
+                          canNotify: () => delivery.canNotify(db, jobId),
+                        }
+                      : {}),
                   }),
                 }
               : {}),

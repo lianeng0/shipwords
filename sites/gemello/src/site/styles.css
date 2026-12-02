@@ -1,0 +1,287 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #101d41;
+  --muted: #435374;
+  --paper: #f5f8ff;
+  --accent: #2546d9;
+  --line: #cdd7ee;
+  --border: 1px solid var(--line);
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    1rem / 1.6 ui-sans-serif,
+    system-ui,
+    sans-serif;
+}
+
+.page {
+  width: min(72rem, calc(100% - 3rem));
+  margin: auto;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.site-header,
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.25rem;
+}
+
+.site-header {
+  border-bottom: var(--border);
+}
+
+.site-footer {
+  margin-top: 3rem;
+  border-top: var(--border);
+  color: var(--muted);
+}
+
+.site-header nav,
+.site-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.brand {
+  color: var(--ink);
+  font-size: 1.875rem;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  text-decoration: none;
+}
+
+.brand span {
+  color: var(--accent);
+}
+
+h1,
+h2 {
+  margin: 0;
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+}
+
+h1 {
+  font-size: clamp(3rem, 6.3vw, 5.6rem);
+  font-weight: 830;
+}
+
+h2 {
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  font-weight: 750;
+}
+
+p {
+  max-width: 60ch;
+  color: var(--muted);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  gap: clamp(2rem, 6vw, 5rem);
+  min-height: 34rem;
+  padding-block: clamp(3rem, 8vw, 6rem);
+}
+
+.hero-copy p,
+.content > p,
+.home-details p {
+  margin: 1.25rem 0;
+}
+
+.hero h1 em {
+  color: var(--accent);
+  font-style: normal;
+}
+
+.button {
+  display: inline-block;
+  border-radius: 0.4rem;
+  padding: 0.75rem 1.1rem;
+  background: var(--accent);
+  color: white;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.studio-board {
+  display: grid;
+  grid-template-columns: 0.8fr 1fr;
+  align-items: center;
+  gap: 8%;
+  min-height: 19rem;
+  padding: 12%;
+  border-radius: 0.75rem;
+  background: #dfe7ff;
+}
+
+.studio-card {
+  display: flex;
+  align-items: end;
+  aspect-ratio: 9 / 16;
+  border-radius: 0.45rem;
+  padding: 0.6rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.studio-photo {
+  border: 2px solid #8ea7ef;
+  background: repeating-linear-gradient(145deg, transparent 0 1.25rem, #cad8ff 1.25rem 2.5rem);
+}
+
+.studio-video {
+  background: #192b74;
+  color: white;
+  box-shadow: 0.5rem 0.5rem 0 #a9befb;
+}
+
+.home-details {
+  border-top: var(--border);
+  padding-block: 2rem;
+}
+
+.content,
+.legal {
+  max-width: 48rem;
+  min-height: 35vh;
+  padding-block: 3rem;
+}
+
+.content h1,
+.legal h1 {
+  font-size: clamp(2.5rem, 6vw, 4rem);
+}
+
+.content h2,
+.legal h2 {
+  margin-top: 2rem;
+}
+
+.photo-picker {
+  border: 2px dashed #8ea7ef;
+  border-radius: 0.5rem;
+  background: white;
+  padding: 1.25rem;
+}
+
+.photo-picker label {
+  font-weight: 750;
+}
+
+.photo-picker input {
+  max-width: 100%;
+}
+
+.photo-picker input::file-selector-button,
+.photo-result button {
+  margin: 0.5rem 0.5rem 0.5rem 0;
+  padding: 0.5rem 0.8rem;
+  border: var(--border);
+  border-radius: 0.35rem;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.photo-result img {
+  display: block;
+  max-width: 100%;
+  max-height: 17rem;
+  object-fit: contain;
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 48rem) {
+  .page {
+    width: calc(100% - 2rem);
+  }
+
+  .hero {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    padding-block: 3rem 2rem;
+  }
+
+  .studio-board {
+    min-height: 12rem;
+    max-width: 29rem;
+  }
+}
+
+.action-form,
+.task-list {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: 1.25rem;
+}
+
+.action-form label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.action-form input,
+.content select {
+  max-width: 28rem;
+  border: var(--border);
+  border-radius: 0.35rem;
+  padding: 0.6rem;
+  background: white;
+}
+
+.action-form button {
+  justify-self: start;
+}
+
+.consent,
+.task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-block: 0.75rem;
+}
+
+.button:disabled {
+  opacity: 0.6;
+}
+
+.task-card {
+  border: var(--border);
+  border-radius: 0.5rem;
+  padding: 1rem;
+  background: white;
+}
+
+.task-card[data-selected="true"] {
+  border-color: var(--accent);
+}
+
+.task-card video {
+  max-width: 100%;
+  max-height: 30rem;
+  height: auto;
+}
