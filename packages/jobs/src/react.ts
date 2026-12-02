@@ -32,11 +32,59 @@ export interface GenerateInput {
 const isActive = (job: PublicJob) => job.status === 'queued' || job.status === 'submitted';
 const POLL_MS = 2500;
 
+const UPLOAD_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
+const UPLOAD_REENCODE_BYTES = 8 * 1024 * 1024;
+const UPLOAD_MAX_SIDE = 2560;
+export const UPLOAD_ACCEPT = 'image/*,.heic,.heif';
+
+export function acceptsUpload(file: File): boolean {
+  return file.type.startsWith('image/') || /\.hei[cf]$/i.test(file.name);
+}
+
+async function fitForUpload(file: File): Promise<Blob> {
+  const supported = UPLOAD_TYPES.has(file.type);
+  if (supported && file.size <= UPLOAD_REENCODE_BYTES) return file;
+
+  try {
+    const bitmap = await createImageBitmap(file);
+    try {
+      const canvas = document.createElement('canvas');
+      const scale = Math.min(1, UPLOAD_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext('2d');
+      if (context) {
+        // JPEG has no alpha. Keep transparent areas white after converting.
+        context.fillStyle = '#fff';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const converted = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, 'image/jpeg', 0.9),
+        );
+        if (converted) return converted;
+      }
+    } finally {
+      bitmap.close();
+    }
+  } catch {
+    // Browser decoders vary. Fall back to the original for formats the server can read.
+  }
+
+  if (supported) return file;
+  throw new ApiError(
+    "This browser can't read this photo format. Use a JPG or PNG.",
+    'unsupported_type',
+    415,
+    {},
+  );
+}
+
 export async function uploadReference(file: File): Promise<string> {
+  const body = await fitForUpload(file);
   const response = await fetch('/api/uploads', {
     method: 'POST',
-    headers: { 'content-type': file.type },
-    body: file,
+    headers: { 'content-type': body.type },
+    body,
   });
   const data = (await response.json()) as { path?: string; error?: { code: string; message: string } };
   if (!response.ok || !data.path) {

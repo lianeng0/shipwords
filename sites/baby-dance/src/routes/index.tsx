@@ -1,6 +1,12 @@
 import { pageHead } from '@shipwords/core/seo';
 import { creditsFor } from '@shipwords/jobs/models';
-import { type PublicJob, uploadReference, useGeneration } from '@shipwords/jobs/react';
+import {
+  acceptsUpload,
+  type PublicJob,
+  UPLOAD_ACCEPT,
+  uploadReference,
+  useGeneration,
+} from '@shipwords/jobs/react';
 import { createFileRoute, getRouteApi, Link } from '@tanstack/react-router';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { authClient } from '~/lib/auth';
@@ -426,11 +432,7 @@ function BabyDanceTool({ generation }: { generation: ReturnType<typeof useGenera
     const file = files?.[0];
     if (!file || uploading) return;
     track('photo_selected', { type: file.type, bytes: file.size });
-    const reason = !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
-      ? 'unsupported_type'
-      : file.size > 10 * 1024 * 1024 || file.size === 0
-        ? 'invalid_size'
-        : null;
+    const reason = !acceptsUpload(file) ? 'unsupported_type' : file.size === 0 ? 'invalid_size' : null;
     if (reason) {
       track('upload_rejected', { reason });
       setUploadError(reason === 'unsupported_type' ? m.home_tool_upload_format() : m.home_tool_upload_size());
@@ -517,7 +519,7 @@ function BabyDanceTool({ generation }: { generation: ReturnType<typeof useGenera
           <input
             ref={fileInput}
             type="file"
-            accept="image/png,image/jpeg,image/webp"
+            accept={UPLOAD_ACCEPT}
             aria-label={m.home_upload_title()}
             disabled={uploading}
             onClick={(event) => {

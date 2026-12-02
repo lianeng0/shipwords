@@ -27,6 +27,7 @@ import {
   referenceRoleOf,
   sanitizeParameters,
 } from './models';
+import { r2Response } from './r2-range';
 import { type JobRow, jobs } from './schema';
 import { createAdapters, type JobsEnv } from './workflow';
 
@@ -323,13 +324,16 @@ export function createJobs(core: Core, models: readonly ModelDefinition[]) {
           ? [{ key: `upload:ip:${ipBucket(ip)}`, window: dayWindow(), limit: UPLOADS_PER_DAY * 2 }]
           : []),
       ]);
-      if (!allowed) return errorResponse(429, 'upload_limit');
+      if (!allowed)
+        return errorResponse(429, 'upload_limit', "You've reached today's upload limit. Try again tomorrow.");
       const type = request.headers.get('content-type')?.split(';')[0]?.trim() ?? '';
-      if (!UPLOAD_TYPES.has(type)) return errorResponse(415, 'unsupported_type');
+      if (!UPLOAD_TYPES.has(type))
+        return errorResponse(415, 'unsupported_type', 'Use a JPG, PNG or WebP photo.');
+      const tooLarge = () => errorResponse(413, 'too_large', 'Use a nonempty photo up to 10 MB.');
       const length = Number(request.headers.get('content-length') ?? '0');
-      if (!length || length > MAX_UPLOAD_BYTES) return errorResponse(413, 'too_large');
+      if (!length || length > MAX_UPLOAD_BYTES) return tooLarge();
       const bytes = await request.arrayBuffer();
-      if (bytes.byteLength > MAX_UPLOAD_BYTES) return errorResponse(413, 'too_large');
+      if (bytes.byteLength > MAX_UPLOAD_BYTES) return tooLarge();
       const size = imageSize(bytes);
       if (!size) return errorResponse(415, 'invalid_image', 'This file is not a readable image.');
       if (Math.min(size.width, size.height) < MIN_UPLOAD_SIDE) {
@@ -348,8 +352,8 @@ export function createJobs(core: Core, models: readonly ModelDefinition[]) {
       );
     },
 
-    /** GET /files/<key>: read outputs and uploads from R2. Keys contain a random ID and can't be enumerated. */
-    async file(_request: Request, key: string): Promise<Response> {
+    /** GET or HEAD /files/<key>: read outputs and uploads from R2. Keys contain a random ID and can't be enumerated. */
+    async file(request: Request, key: string): Promise<Response> {
       // assets/ holds site-provided assets (effect reference videos etc.); file names are chosen by the site, read-only.
       if (
         !/^(jobs\/job_[a-z0-9]+\/(\d+\.[a-z0-9]+|repair-[a-z0-9_-]+-\d+\.mp4)|uploads\/up_[a-z0-9]+\.(png|jpg|webp)|assets\/[a-z0-9][a-z0-9/_-]*\.(mp4|mp3|m4a|png|jpg|webp))$/.test(
@@ -365,13 +369,10 @@ export function createJobs(core: Core, models: readonly ModelDefinition[]) {
       const status = jobId ? (await loadJob(core.db, jobId))?.status : null;
       if (jobId && status !== (key.includes('/repair-') ? 'submitted' : 'succeeded'))
         return errorResponse(404, 'not_found');
-      const object = await env().OUTPUTS.get(key);
-      if (!object) return errorResponse(404, 'not_found');
-      const headers = new Headers();
-      object.writeHttpMetadata(headers);
-      headers.set('etag', object.httpEtag);
-      headers.set('cache-control', 'public, max-age=31536000, immutable');
-      return new Response(object.body, { headers });
+      const response = await r2Response(env().OUTPUTS, key, request, {
+        'cache-control': 'public, max-age=31536000, immutable',
+      });
+      return response ?? errorResponse(404, 'not_found');
     },
   };
 }

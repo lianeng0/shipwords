@@ -126,8 +126,8 @@
   "home_tool_choose_photo": "Choose a baby photo to start",
   "home_tool_free_submit": "Make my free 5-second preview",
   "home_tool_uploading": "Uploading your photo…",
-  "home_tool_upload_format": "Choose a JPG, PNG or WebP photo. For HEIC photos, export a JPG first.",
-  "home_tool_upload_size": "Choose a photo under 10 MB. The file must not be empty.",
+  "home_tool_upload_format": "Choose an image file, such as JPG, PNG or WebP.",
+  "home_tool_upload_size": "This photo file is empty. Choose another one.",
   "home_version_preview_label": "5s preview",
   "home_version_full_label": "12s full video"
 }
