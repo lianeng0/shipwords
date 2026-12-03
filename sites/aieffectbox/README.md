@@ -1,6 +1,6 @@
 # AIEffectBox
 
-AIEffectBox 使用 `aieffectbox.com`。生产部署使用独立的 `aieffectbox` Worker 和 D1、`aieffectbox-outputs` R2、`aieffectbox-generation` Workflow 及合成容器。生产 D1 创建后，将实际 ID 填入 `wrangler.jsonc`。账号、积分包、邮件和任务面板由本站各特效共用。
+AIEffectBox 使用 `aieffectbox.com`。生产部署使用独立的 `aieffectbox` Worker 和 D1、`aieffectbox-outputs` R2、`aieffectbox-generation` Workflow。Santa 保留生成服务的原生音轨。发布需要合成的其他特效时，再配置 Compose 容器及其 Worker 绑定。账号、积分包、邮件和任务面板由本站各特效共用。
 
 ## 本地开发
 

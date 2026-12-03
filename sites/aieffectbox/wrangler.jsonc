@@ -28,15 +28,5 @@
       "binding": "GENERATION_WORKFLOW",
       "class_name": "GenerationWorkflow"
     }
-  ],
-  "containers": [
-    {
-      "class_name": "ComposeContainer",
-      "scheduling_policy": "durable_object",
-      "images": { "compose": { "dockerfile": "../../packages/jobs/compose/Dockerfile" } }
-    }
-  ],
-  "durable_objects": { "bindings": [{ "name": "COMPOSE", "class_name": "ComposeContainer" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ComposeContainer"] }],
-  "dev": { "enable_containers": false }
+  ]
 }

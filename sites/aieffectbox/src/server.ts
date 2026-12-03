@@ -29,8 +29,9 @@ export class ComposeContainer extends Container {
   }
 
   override async fetch(request: Request): Promise<Response> {
-    if (new URL(request.url).pathname === '/_reap' && request.method === 'POST') {
-      this.maintenance ??= reapFinishedContainerPage(this.env.DB, this.env.COMPOSE, this.ctx.storage).finally(
+    const compose = (this.env as JobsEnv).COMPOSE;
+    if (compose && new URL(request.url).pathname === '/_reap' && request.method === 'POST') {
+      this.maintenance ??= reapFinishedContainerPage(this.env.DB, compose, this.ctx.storage).finally(
         () => {
           this.maintenance = undefined;
         },
@@ -46,7 +47,7 @@ export default {
   async scheduled(_event, bindings) {
     const env = bindings as Env & JobsEnv;
     await maintenance(env);
-    if (commerceEnabled(env) && !localTest(env)) await runContainerMaintenance(bindings.COMPOSE);
+    if (env.COMPOSE && commerceEnabled(env) && !localTest(env)) await runContainerMaintenance(env.COMPOSE);
   },
   async fetch(request, bindings) {
     const env = bindings as Env & JobsEnv;
