@@ -1,0 +1,42 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "aieffectbox",
+  "main": "src/server.ts",
+  "compatibility_date": "2026-10-26",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "upload_source_maps": true,
+  "routes": [{ "pattern": "aieffectbox.com", "custom_domain": true }],
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "vars": {
+    "EMAIL_FROM": "noreply@aieffectbox.com",
+    "UPSTREAM_MOCK": "0"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aieffectbox",
+      "database_id": "f53aa8c5-a0d6-4f17-917e-bdb8ef6d6fd5",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "OUTPUTS", "bucket_name": "aieffectbox-outputs" }],
+  "send_email": [{ "name": "EMAIL" }],
+  "workflows": [
+    {
+      "name": "aieffectbox-generation",
+      "binding": "GENERATION_WORKFLOW",
+      "class_name": "GenerationWorkflow"
+    }
+  ],
+  "containers": [
+    {
+      "class_name": "ComposeContainer",
+      "scheduling_policy": "durable_object",
+      "images": { "compose": { "dockerfile": "../../packages/jobs/compose/Dockerfile" } }
+    }
+  ],
+  "durable_objects": { "bindings": [{ "name": "COMPOSE", "class_name": "ComposeContainer" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ComposeContainer"] }],
+  "dev": { "enable_containers": false }
+}

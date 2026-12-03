@@ -2,7 +2,7 @@
 
 ## 1. 产品和交付边界
 
-在 ShipWords 仓库内从 `templates/ai-site` 新建独立的 TanStack Start 站点 Gemello，目录为 `sites/gemello/`，正式域名为 `aieffectbox.com`。沿用 Cloudflare Workers、D1、R2 和 Workflows。每个特效有独立的生成入口，首发一个可购买、可生成、可下载的特效。
+在 ShipWords 仓库内从 `templates/ai-site` 新建独立的 TanStack Start 站点 AIEffectBox，目录为 `sites/aieffectbox/`，正式域名为 `aieffectbox.com`。沿用 Cloudflare Workers、D1、R2 和 Workflows。每个特效有独立的生成入口，首发一个可购买、可生成、可下载的特效。
 
 | 边界         | 实施要求                                                                                                                                                                                    |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
