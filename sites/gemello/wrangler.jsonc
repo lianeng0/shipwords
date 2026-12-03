@@ -6,10 +6,10 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
   "upload_source_maps": true,
-  "routes": [{ "pattern": "gemello.com", "custom_domain": true }],
+  "routes": [{ "pattern": "aieffectbox.com", "custom_domain": true }],
   "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {
-    "EMAIL_FROM": "noreply@gemello.com",
+    "EMAIL_FROM": "noreply@aieffectbox.com",
     "UPSTREAM_MOCK": "0"
   },
   "d1_databases": [

@@ -145,7 +145,7 @@ it('plans native Santa dialogue from one room photo and binds the normalized nam
     kind: 'video',
     references: part!.references.map((ref) => ({
       ...ref,
-      url: ref.url.replace(origin, 'https://gemello.com'),
+      url: ref.url.replace(origin, 'https://aieffectbox.com'),
     })),
   });
   expect(payload).toMatchObject({

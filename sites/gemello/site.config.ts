@@ -3,7 +3,7 @@ import { defineSite } from '@shipwords/core/site';
 export default defineSite({
   id: 'gemello',
   name: 'Gemello',
-  url: 'https://gemello.com',
+  url: 'https://aieffectbox.com',
   locales: ['en'],
   defaultLocale: 'en',
   products: [

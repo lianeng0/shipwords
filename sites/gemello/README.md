@@ -1,6 +1,6 @@
 # Gemello
 
-Gemello 使用 `gemello.com`，运行在独立的 Cloudflare Worker 上，并使用本站的 D1、R2、Workflows 和合成容器。一个站点可以发布多个特效，账号、积分包、邮件和任务面板全站共用。
+Gemello 使用 `aieffectbox.com`，运行在独立的 Cloudflare Worker 上，并使用本站的 D1、R2、Workflows 和合成容器。一个站点可以发布多个特效，账号、积分包、邮件和任务面板全站共用。
 
 ## 本地开发
 
