@@ -120,6 +120,36 @@ describe('generation jobs', () => {
     expect((await getBalance(db, userId)).available).toBe(40);
   });
 
+  it('keeps the purchased video channel, model and cap after a recipe changes', async () => {
+    const { userId, jobId } = await paidJob(10, {
+      kind: 'video',
+      upstream: 'minimax-h3',
+      inputJson: JSON.stringify({
+        upstreamModel: 'MiniMax-H3',
+        maxCost: '0.80',
+        parameters: { duration: 6 },
+      }),
+    });
+    const h3 = new FakeAdapter();
+    h3.polls = [{ state: 'failed', code: 'upstream_failed', message: 'rejected' }];
+    const yir = new FakeAdapter();
+    const runtime = {
+      ...deps(yir),
+      models: [{ ...models[0], kind: 'video' as const }],
+      adapters: { yir, 'minimax-h3': h3 },
+    };
+    await runGeneration(runtime, jobId, immediateSteps());
+    await runGeneration(runtime, jobId, immediateSteps());
+    expect(h3.submits).toHaveLength(1);
+    expect(h3.submits[0]?.input).toMatchObject({
+      kind: 'video',
+      upstreamModel: 'MiniMax-H3',
+      maxCost: '0.80',
+    });
+    expect(yir.submits).toHaveLength(0);
+    expect((await getBalance(db, userId)).available).toBe(50);
+  });
+
   it('emails signed-in users a direct result link on success; not for guest jobs', async () => {
     const { userId, jobId } = await paidJob();
     await db.insert(user).values({ id: userId, name: 'U', email: `${userId}@example.com` });

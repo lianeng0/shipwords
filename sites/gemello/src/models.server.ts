@@ -7,6 +7,13 @@ const reference = 'assets/gemello/photo-dance/reference.mp4';
 const seconds = effectDraft.tiers[0]!.seconds;
 
 const models = serverModels(catalog, {
+  'santa-greeting-v1': {
+    upstream: 'minimax-h3',
+    upstreamModel: 'MiniMax-H3',
+    maxCost: '3.80',
+    timeoutMinutes: 30,
+    referenceRole: 'first_frame',
+  },
   'photo-dance-v1': {
     upstream: 'yir',
     upstreamModel: 'klingai/kling-4.0',

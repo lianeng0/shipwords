@@ -186,6 +186,8 @@ interface SegmentCheck {
 }
 
 interface JobInput {
+  upstreamModel?: string;
+  maxCost?: string | null;
   references?: { url: string; role: string }[];
   parameters?: Record<string, unknown>;
   /** Music jobs: the user's lyrics. */
@@ -193,18 +195,26 @@ interface JobInput {
   parts?: JobPart[];
 }
 
-export function partsOf(job: { prompt: string; inputJson: string }, model: ModelDefinition): JobPart[] {
+export function partsOf(
+  job: { prompt: string; inputJson: string; upstream?: string },
+  model: ModelDefinition,
+): JobPart[] {
   const input = JSON.parse(job.inputJson) as JobInput;
   if (input.parts?.length) return input.parts;
+  // Legacy single-part jobs have no model snapshot. Keep polling any submitted task on its stored channel.
+  // For a pending submit, fail the request locally if the original upstream model can no longer be resolved.
+  const upstreamModel =
+    input.upstreamModel ?? (!job.upstream || job.upstream === model.upstream ? model.upstreamModel : '');
+  const maxCost = input.maxCost === undefined ? model.maxCost : input.maxCost;
   return [
     {
       id: 'main',
-      upstreamModel: model.upstreamModel,
+      upstreamModel,
       prompt: job.prompt,
       ...(input.lyrics ? { lyrics: input.lyrics } : {}),
       references: input.references ?? [],
       parameters: input.parameters ?? {},
-      ...(model.maxCost ? { maxCost: model.maxCost } : {}),
+      ...(maxCost ? { maxCost } : {}),
     },
   ];
 }
@@ -262,7 +272,7 @@ async function runSteps(deps: RunnerDeps, jobId: string, step: StepRunner): Prom
     if (!model) return { missingModel: job.modelId };
     const parts = partsOf(job, model).map((part) => part.id);
     return {
-      upstream: model.upstream,
+      upstream: job.upstream,
       model: model.id,
       timeoutMinutes: model.timeoutMinutes,
       createdAt: job.createdAt,
@@ -357,6 +367,8 @@ async function runSteps(deps: RunnerDeps, jobId: string, step: StepRunner): Prom
   const submitInput = (job: JobRow, index: number): SubmitInput => {
     const model = deps.models.find((m) => m.id === job.modelId)!;
     const part = partsOf(job, model)[index]!;
+    if (!part.upstreamModel)
+      throw new UpstreamError('model_changed', 'original upstream model is no longer configured', false);
     const references = part.references.map((ref) => {
       if (!ref.url.startsWith(PREP_REF)) return ref;
       const url = prepUrls.get(`prep-${ref.url.slice(PREP_REF.length)}`);

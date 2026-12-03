@@ -1,5 +1,78 @@
 @import "tailwindcss";
 
+.camera-effect .camera-workspace {
+  --muted: #d6e7db;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: clamp(1rem, 3vw, 2rem);
+  align-items: center;
+  padding: clamp(1rem, 3vw, 2rem);
+  margin-block: 1.75rem;
+  border-radius: 1.25rem;
+  background: #102923;
+  color: #f1f8f3;
+}
+
+.camera-still {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #4a685b;
+  border-radius: 0.75rem;
+  background: #081b15;
+}
+
+.camera-still img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.camera-still figcaption {
+  padding: 0.6rem 0.85rem;
+  color: #d6e7db;
+  font-size: 0.875rem;
+}
+
+.santa-greeting {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 1rem;
+}
+
+.santa-name-field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.santa-greeting label {
+  font-weight: 650;
+}
+
+.santa-greeting input {
+  min-width: 0;
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.5rem;
+  background: #f1f8f3;
+  color: #102923;
+}
+
+.santa-greeting {
+  overflow-wrap: anywhere;
+}
+
+.photo-picker:where(.camera-effect *) {
+  --muted: #435374;
+  background: #f1f8f3;
+  color: #102923;
+}
+
+@media (max-width: 48rem) {
+  .camera-effect .camera-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 :root {
   --ink: #101d41;
   --muted: #435374;

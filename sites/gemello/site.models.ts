@@ -1,5 +1,5 @@
 import { definePublicModels } from '@shipwords/jobs/models';
-import { effectDraft } from './src/site/effect-draft';
+import { effectDraft, launchEffect } from './src/site/effect-draft';
 
 export default definePublicModels([
   {
@@ -12,5 +12,15 @@ export default definePublicModels([
     defaults: {},
     maxReferences: 1,
     effect: { slots: [{ id: 'portrait', label: 'Portrait', required: true }] },
+  },
+  {
+    id: 'santa-greeting-v1',
+    name: launchEffect.name,
+    kind: 'video',
+    credits: launchEffect.tiers[0]!.credits,
+    guest: false,
+    allowedParameters: [],
+    defaults: {},
+    maxReferences: 1,
   },
 ]);

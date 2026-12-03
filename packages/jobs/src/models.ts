@@ -8,7 +8,7 @@ export interface ModelDefinition {
   name: string;
   /** music: style prompt plus optional lyrics in, songs out; no references and no effect. */
   kind: 'image' | 'video' | 'music';
-  upstream: 'yir';
+  upstream: 'yir' | 'minimax-h3';
   upstreamModel: string;
   /** Credits charged per job; pass a function for parameter-based pricing. */
   credits: number | ((parameters: Record<string, unknown>) => number);
@@ -178,6 +178,17 @@ export function defineModels<const T extends readonly ModelDefinition[]>(models:
     ids.add(model.id);
     if (model.kind === 'music' && (model.effect || model.maxReferences !== 0))
       throw new Error(`model ${model.id}: music models take no references and no effect`);
+    if (
+      model.upstream === 'minimax-h3' &&
+      (model.kind !== 'video' ||
+        model.upstreamModel !== 'MiniMax-H3' ||
+        model.effect?.prep ||
+        model.effect?.segments.some((segment) => segment.repair))
+    ) {
+      throw new Error(
+        `model ${model.id}: minimax-h3 requires MiniMax-H3 video without prep or repair models`,
+      );
+    }
     if (model.effect) validateEffect(model, model.effect);
   }
   return models;

@@ -3,6 +3,7 @@ import { createDb, type Db } from '@shipwords/core/db/client';
 import type { SiteConfig } from '@shipwords/core/site';
 import { containerComposer } from './compose';
 import { markFailed } from './lifecycle';
+import { h3Parameters, type MiniMaxEnv, MiniMaxH3Adapter } from './minimax-h3.server';
 import { MockAdapter, mockComposer, mockMode } from './mock';
 import type { ModelDefinition } from './models';
 import { emailOnFinish } from './notify';
@@ -10,11 +11,11 @@ import { runGeneration } from './runner';
 import type { UpstreamAdapter } from './upstream';
 import { YirAdapter } from './yir';
 
-export interface JobsEnv {
+export interface JobsEnv extends MiniMaxEnv {
   DB: D1Database;
   OUTPUTS: R2Bucket;
   GENERATION_WORKFLOW: Workflow<{ jobId: string }>;
-  YIR_API_KEY: string;
+  YIR_API_KEY?: string;
   YIR_BASE_URL?: string;
   /** Yir referral code included for people deploying this starter; optional for your own sites. */
   YIR_REFERRAL_CODE?: string;
@@ -31,17 +32,23 @@ export interface JobsEnv {
   UPSTREAM_MOCK_RESULT_SILENT?: string;
 }
 
-export function createAdapters(env: JobsEnv): Record<string, UpstreamAdapter> {
+export function createAdapters(
+  env: Omit<JobsEnv, 'DB' | 'GENERATION_WORKFLOW'>,
+): Record<string, UpstreamAdapter> {
   const mock = mockMode(env);
   // Fail closed: a site that asked for the mock must never fall through to the paid upstream (e.g. after a live key was set).
   if (!mock && env.UPSTREAM_MOCK)
     throw new Error(
       'UPSTREAM_MOCK is set but the mock is inactive (live payment key or non-local APP_URL); refusing to call the upstream',
     );
-  if (mock) return { yir: new MockAdapter(mock, undefined, env.APP_URL!.replace(/\/$/, '')) };
+  if (mock) {
+    const adapter = new MockAdapter(mock, undefined, env.APP_URL!.replace(/\/$/, ''));
+    return { yir: adapter, 'minimax-h3': adapter };
+  }
   return {
+    'minimax-h3': new MiniMaxH3Adapter(env, env.OUTPUTS),
     yir: new YirAdapter({
-      apiKey: env.YIR_API_KEY,
+      apiKey: env.YIR_API_KEY ?? '',
       ...(env.YIR_BASE_URL ? { baseURL: env.YIR_BASE_URL } : {}),
       ...(env.YIR_REFERRAL_CODE ? { referralCode: env.YIR_REFERRAL_CODE } : {}),
     }),
@@ -72,6 +79,14 @@ export function defineGenerationWorkflow(
     canNotify: (db: Db, jobId: string) => Promise<boolean>;
   },
 ) {
+  for (const model of models) {
+    if (model.upstream !== 'minimax-h3') continue;
+    // Each effect segment has a reference video. Validate presets when the Worker loads.
+    for (const segment of model.effect?.segments ?? []) {
+      h3Parameters(segment.parameters, true);
+      if (segment.slots.length > 9) throw new Error(`H3 segment ${segment.id} accepts at most nine photos`);
+    }
+  }
   return class GenerationWorkflow extends WorkflowEntrypoint<JobsEnv, { jobId: string }> {
     override async run(event: Readonly<WorkflowEvent<{ jobId: string }>>, step: WorkflowStep) {
       const env = this.env;

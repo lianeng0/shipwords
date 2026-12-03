@@ -17,6 +17,7 @@ import {
   spendKey,
   upstreamIds,
 } from './lifecycle';
+import { h3Parameters } from './minimax-h3.server';
 import { mockMode } from './mock';
 import {
   creditsFor,
@@ -29,6 +30,7 @@ import {
 } from './models';
 import { r2Response } from './r2-range';
 import { type JobRow, jobs } from './schema';
+import { UpstreamError } from './upstream';
 import { createAdapters, type JobsEnv } from './workflow';
 
 const MAX_PROMPT = 4000;
@@ -176,7 +178,21 @@ export function createJobs(core: Core, models: readonly ModelDefinition[]) {
         if (!references) return errorResponse(400, 'invalid_references');
         parameters = sanitizeParameters(model, body.parameters);
         const role = referenceRoleOf(model);
-        const input = { references: references.map((url) => ({ url, role })), parameters };
+        const input = {
+          ...(model.kind === 'video'
+            ? { upstreamModel: model.upstreamModel, maxCost: model.maxCost ?? null }
+            : {}),
+          references: references.map((url) => ({ url, role })),
+          parameters,
+        };
+        if (model.upstream === 'minimax-h3') {
+          try {
+            h3Parameters(parameters, references.length > 0);
+          } catch (error) {
+            if (error instanceof UpstreamError) return errorResponse(400, error.code, error.message);
+            throw error;
+          }
+        }
         if (model.kind === 'music') {
           if (body.lyrics !== undefined && typeof body.lyrics !== 'string')
             return errorResponse(400, 'invalid_lyrics');

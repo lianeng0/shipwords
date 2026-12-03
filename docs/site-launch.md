@@ -109,3 +109,26 @@ Deploy only from main. Afterwards, check Workers Logs and the provider's webhook
 - Keep the user on the page: pricing and account as dialogs, Google One Tap for sign-in, and uploads kept in `sessionStorage` so they survive the checkout round trip.
 - For pages likely to be cited by AI search, answer one sub-question per page (how-to, pricing, free options, templates), ideally with measured data. Launch with the home page plus a few such pages; add long-tail pages once Search Console shows the queries.
 - When generation takes minutes, tell users they can close the page and will get an email, show "in progress" or "ready" on return visits, and keep history in the account page.
+
+## 视频特效的生成渠道
+
+每个站点在 `src/models.server.ts` 为视频配方选择渠道。现有配方使用 `upstream: 'yir'`。新增 H3 配方时，设置以下服务端字段，沿用该特效自己的分镜、素材、提示词、积分和合成规格。
+
+```ts
+upstream: 'minimax-h3',
+upstreamModel: 'MiniMax-H3',
+```
+
+例如，竖屏 5 秒分镜可设置 `parameters: { duration: 5, resolution: '768P', ratio: '9:16' }`。生成时长支持 4–15 整秒，分辨率支持 `768P` 和 `2K`。有视觉参考时默认跟随素材比例，纯文本默认 16:9。配方可以用首尾帧，或组合参考图片、视频和音频。H3 配方目前支持单模型视频分镜和本地合成；含独立图片预处理或修复模型的配方使用 Yir。变更已售配方时发布新版本，保留旧配方直到在途任务完成。
+
+在目标站点的 Worker 配置以下值，本地使用该站点的 `.dev.vars`。
+
+| 字段 | 用途 |
+| --- | --- |
+| `MINIMAX_API_KEY` | Secret。直连使用 MiniMax Key，经 new-api 使用该网关的令牌。 |
+| `MINIMAX_BASE_URL` | 可选。默认 `https://api.minimax.io`。经 new-api 时填 `https://你的网关域名/hailuo`。适配器会追加 `/v2/...`。 |
+| `MINIMAX_H3_RATES` | 对设置了 `maxCost` 的配方必填。以分辨率为键的 JSON 字符串，按实际合同填输出每秒、输入每张图、输入视频每秒的美元单价，最多六位小数。 |
+
+费率结构示例（数字仅供说明）：`{"768P":{"outputSecond":0.1,"inputImage":0.01,"inputVideoSecond":0.02}}`。使用 2K 时为 `2K` 配置对应费率。含参考视频时按最多 15 秒计入提交前估算。限价依赖所填费率准确，实际结算以供应商账单为准。
+
+本地 `UPSTREAM_MOCK` 支持两个渠道。真实 H3 提交使用私有 R2 记录防止重放重复下单；响应丢失且无法确认任务号时，工作流重试读取记录，最终按失败流程退回积分。H3 原生接口未提供远程取消，用户取消后站点停止交付，已提交的上游任务仍可能计费。

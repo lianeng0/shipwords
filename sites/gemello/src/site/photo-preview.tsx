@@ -4,9 +4,13 @@ import { PHOTO_FORMATS, PHOTO_MAX_BYTES } from './effect-draft';
 export function PhotoPreview({
   onPhoto,
   disabled,
+  label = 'Preview a photo',
+  previewAlt = 'Selected portrait preview',
 }: {
   onPhoto: (file: File | null) => void;
   disabled: boolean;
+  label?: string;
+  previewAlt?: string;
 }) {
   const inputId = useId();
   const [preview, setPreview] = useState<string | null>(null);
@@ -42,7 +46,7 @@ export function PhotoPreview({
         pick(event.dataTransfer.files);
       }}
     >
-      <label htmlFor={inputId}>Preview a photo</label>
+      <label htmlFor={inputId}>{label}</label>
       <p id={`${inputId}-help`}>
         Drag in one JPG, PNG or WebP up to 10 MB, or choose a file. The preview stays on this device.
       </p>
@@ -62,7 +66,7 @@ export function PhotoPreview({
         <div className="photo-result">
           <img
             src={preview}
-            alt="Selected portrait preview"
+            alt={previewAlt}
             onError={() => {
               setPreview(null);
               onPhoto(null);

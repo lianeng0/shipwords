@@ -19,7 +19,7 @@ export function validateEffectCatalog(effects: readonly Effect[], models: readon
         invalid('invalid or duplicate guide slug');
       guides.add(effect.guide.slug);
     }
-    if (effect.tiers.length === 0) invalid('at least one video tier is required');
+    if (effect.launched && effect.tiers.length === 0) invalid('at least one video tier is required');
 
     const tiers = new Set<string>();
     const assetPrefix = `assets/gemello/${effect.slug}/`;
@@ -30,6 +30,22 @@ export function validateEffectCatalog(effects: readonly Effect[], models: readon
         invalid(`${tier.id} has invalid version, duration or credits`);
 
       const model = models.find((entry) => entry.id === tier.modelId);
+      if (effect.namedGreeting) {
+        if (
+          !model ||
+          model.kind !== 'video' ||
+          model.guest ||
+          model.credits !== tier.credits ||
+          model.maxReferences !== 1 ||
+          model.referenceRole !== 'first_frame' ||
+          model.effect ||
+          model.upstream !== 'minimax-h3' ||
+          tier.seconds < 4 ||
+          tier.seconds > 15
+        )
+          invalid(`${tier.id} needs a matching native-audio video model and one room photo`);
+        continue;
+      }
       const spec = model?.effect;
       const compose = spec?.compose;
       if (
@@ -81,9 +97,11 @@ export function validateEffectCatalog(effects: readonly Effect[], models: readon
         invalid('publication needs at least three distinct verified samples');
       for (const sample of samples) {
         if (
-          sample.width !== DELIVERY_FORMAT.width ||
-          sample.height !== DELIVERY_FORMAT.height ||
-          sample.fps !== DELIVERY_FORMAT.fps ||
+          (effect.namedGreeting
+            ? !sample.audio || ![sample.width, sample.height, sample.fps].every(positiveInteger)
+            : sample.width !== DELIVERY_FORMAT.width ||
+              sample.height !== DELIVERY_FORMAT.height ||
+              sample.fps !== DELIVERY_FORMAT.fps) ||
           !effect.tiers.some((tier) => Math.abs(tier.seconds - sample.seconds) <= 1 / sample.fps) ||
           !sample.src.endsWith('.mp4') ||
           !sample.poster.endsWith('.webp') ||

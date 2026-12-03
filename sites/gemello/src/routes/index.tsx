@@ -1,10 +1,11 @@
 import { pageHead } from '@shipwords/core/seo';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { effectDraft, effects } from '~/site/effect-draft';
+import { effects, launchEffect } from '~/site/effect-draft';
 import site from '../../site.config';
 
 const published = effects.filter((effect) => effect.launched);
-const featured = published[0] ?? effectDraft;
+const featured =
+  published.find((effect) => effect.slug === launchEffect.slug) ?? published[0] ?? launchEffect;
 
 export const Route = createFileRoute('/')({
   head: () =>

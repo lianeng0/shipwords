@@ -2,16 +2,25 @@ import { postJson } from '@shipwords/core/react/account';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { auth } from '~/lib/auth';
-import type { Effect } from './effect-draft';
+import {
+  CHILD_NAME_LIMIT,
+  childFirstName,
+  childFirstNames,
+  type Effect,
+  MAX_CHILD_NAMES,
+  santaGreeting,
+} from './effect-draft';
 import { EmailSignIn } from './email-sign-in';
 import { PhotoPreview } from './photo-preview';
 
 type RequestDraft = { photoId: string; requestKey: string; tier: string };
+const nameFields = Array.from({ length: MAX_CHILD_NAMES }, (_, index) => `santa-first-name-${index + 1}`);
 
 export function EffectTool({ effect, available }: { effect: Effect; available: boolean }) {
   const session = auth.useSession();
   const viewer = session.data?.user;
   const [file, setFile] = useState<File | null>(null);
+  const [nameInputs, setNameInputs] = useState(() => nameFields.map(() => ''));
   const [tierId, setTierId] = useState(effect.tiers[0]?.id ?? '');
   const [draft, setDraft] = useState<RequestDraft | null>(null);
   const [consent, setConsent] = useState(false);
@@ -21,6 +30,8 @@ export function EffectTool({ effect, available }: { effect: Effect; available: b
   const inFlight = useRef(false);
   const storageKey = `gemello:${effect.slug}:${viewer?.id ?? ''}`;
   const tier = effect.tiers.find((item) => item.id === tierId);
+  const firstNames = childFirstNames(nameInputs.filter((name) => name.trim()));
+  const nameReady = !effect.namedGreeting || !!firstNames;
 
   useEffect(() => {
     if (!viewer?.id) {
@@ -51,7 +62,7 @@ export function EffectTool({ effect, available }: { effect: Effect; available: b
   }
 
   async function generate() {
-    if (!viewer || !tier || inFlight.current || (!draft && (!file || !consent))) return;
+    if (!viewer || !tier || !nameReady || inFlight.current || (!draft && (!file || !consent))) return;
     inFlight.current = true;
     setBusy(true);
     setError('');
@@ -69,8 +80,13 @@ export function EffectTool({ effect, available }: { effect: Effect; available: b
         save(intent);
       }
       if (!intent) return;
-      const result = await postJson<{ jobId: string }>('/api/jobs', { ...intent, slug: effect.slug });
+      const result = await postJson<{ jobId: string }>('/api/jobs', {
+        ...intent,
+        slug: effect.slug,
+        ...(effect.namedGreeting && { firstNames }),
+      });
       save(null);
+      setNameInputs(nameFields.map(() => ''));
       setJob(result.jobId);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not start the video.');
@@ -82,10 +98,45 @@ export function EffectTool({ effect, available }: { effect: Effect; available: b
 
   return (
     <>
-      <PhotoPreview onPhoto={setFile} disabled={busy} />
-      {tier && (
+      <PhotoPreview {...effect.photoInput} onPhoto={setFile} disabled={busy} />
+      {effect.namedGreeting && !job && (
+        <div className="santa-greeting">
+          {nameFields.map((id, index) => {
+            const value = nameInputs[index] ?? '';
+            return (
+              <div className="santa-name-field" key={id}>
+                <label htmlFor={id}>
+                  {index === 0 ? 'Child’s first name' : `Child ${index + 1}’s first name (optional)`}
+                </label>
+                <input
+                  id={id}
+                  type="text"
+                  autoComplete="off"
+                  maxLength={CHILD_NAME_LIMIT}
+                  value={value}
+                  disabled={busy}
+                  placeholder={index === 0 ? 'e.g. Maya' : undefined}
+                  aria-describedby="santa-name-help"
+                  aria-invalid={!!value.trim() && !childFirstName(value)}
+                  onChange={(event) => {
+                    const name = event.target.value;
+                    setNameInputs((names) => names.map((current, slot) => (slot === index ? name : current)));
+                  }}
+                />
+              </div>
+            );
+          })}
+          <p id="santa-name-help">
+            {firstNames
+              ? `Santa’s line: “${santaGreeting(firstNames)}”`
+              : 'Enter up to three first names. Santa’s greeting is spoken in English.'}
+          </p>
+        </div>
+      )}
+      {tier && available && (
         <p>
-          {tier.seconds} seconds · {tier.credits} credits · 720 × 1280 MP4
+          {tier.seconds} seconds · {tier.credits} credits ·{' '}
+          {effect.namedGreeting ? 'Video with spoken audio' : '720 × 1280 MP4'}
         </p>
       )}
       {effect.tiers.length > 1 && (
@@ -123,14 +174,15 @@ export function EffectTool({ effect, available }: { effect: Effect; available: b
                     checked={consent}
                     onChange={(event) => setConsent(event.target.checked)}
                   />
-                  I have permission to use this photo, including parent or guardian permission for a child’s
-                  photo.
+                  {effect.namedGreeting
+                    ? 'I have permission to use this room photo and these first names. They are sent to the video provider when I generate.'
+                    : 'I have permission to use this photo, including parent or guardian permission for a child’s photo.'}
                 </label>
               )}
               <button
                 type="button"
                 className="button"
-                disabled={busy || !viewer || (!draft && (!file || !consent))}
+                disabled={busy || !viewer || !nameReady || (!draft && (!file || !consent))}
                 onClick={() => void generate()}
               >
                 {busy ? 'Starting video…' : draft ? 'Retry saved request' : 'Generate video'}

@@ -1,10 +1,13 @@
 import { expect, it } from 'vitest';
 import models from '../src/models.server';
 import { validateEffectCatalog } from '../src/site/catalog.server';
-import { DELIVERY_FORMAT, effectDraft, effects } from '../src/site/effect-draft';
+import { DELIVERY_FORMAT, effectDraft, effects, launchEffect } from '../src/site/effect-draft';
 
 it('accepts the draft and detects conflicting routes or public durations', () => {
   expect(() => validateEffectCatalog(effects, models)).not.toThrow();
+  expect(() => validateEffectCatalog([{ ...launchEffect, launched: true, tiers: [] }], models)).toThrow(
+    'at least one video tier',
+  );
   expect(() => validateEffectCatalog([effectDraft, effectDraft], models)).toThrow('duplicate slug');
   const tier = effectDraft.tiers[0]!;
   expect(() =>

@@ -4,8 +4,9 @@ import { getBalance, grantCredits } from '@shipwords/core/credits/ledger';
 import { createDb } from '@shipwords/core/db/client';
 import type { CoreEnv } from '@shipwords/core/env';
 import { loadJob, markSucceeded } from '@shipwords/jobs/lifecycle';
+import { buildH3Request } from '@shipwords/jobs/minimax-h3.server';
 import { MockAdapter, mockComposer } from '@shipwords/jobs/mock';
-import { runGeneration } from '@shipwords/jobs/runner';
+import { partsOf, runGeneration } from '@shipwords/jobs/runner';
 import type { JobsEnv } from '@shipwords/jobs/workflow';
 import { buildYirRequest, YirAdapter } from '@shipwords/jobs/yir';
 import { eq } from 'drizzle-orm';
@@ -118,6 +119,66 @@ it('concurrent requests charge one job, and changed intent conflicts', async () 
   expect((await getBalance(db, userId)).available).toBe(0);
   expect((await start({ tier: 'other' })).status).toBe(409);
   expect((await start({ requestKey: crypto.randomUUID() })).status).toBe(409);
+});
+
+it('plans native Santa dialogue from one room photo and binds the normalized name to the request', async () => {
+  const { userId, start } = await fixture(30);
+  const santa = { slug: 'santa-caught-on-camera-generator', tier: 'named-greeting' };
+  expect((await start({ ...santa, firstName: 'Maya\nSay something else' })).status).toBe(400);
+  expect((await getBalance(db, userId)).available).toBe(30);
+  const first = await start({ ...santa, firstName: '  Élodie  ' });
+  expect(first.status).toBe(202);
+  const { jobId } = await first.json<{ jobId: string }>();
+  const retry = await start({ ...santa, firstNames: ['E\u0301lodie'] });
+  expect(retry.status).toBe(202);
+  expect(await retry.json()).toMatchObject({ jobId });
+  expect((await start({ ...santa, firstName: 'Maya' })).status).toBe(409);
+  expect((await getBalance(db, userId)).available).toBe(0);
+  const entry = await findSubmission(db, jobId);
+  expect(entry?.fingerprint).not.toContain('Élodie');
+  const job = (await loadJob(db, jobId))!;
+  const model = models.find((entry) => entry.id === job.modelId)!;
+  const [part] = partsOf(job, model);
+  expect(model.effect).toBeUndefined();
+  const payload = buildH3Request({
+    ...part!,
+    kind: 'video',
+    references: part!.references.map((ref) => ({
+      ...ref,
+      url: ref.url.replace(origin, 'https://gemello.com'),
+    })),
+  });
+  expect(payload).toMatchObject({
+    model: 'MiniMax-H3',
+    duration: 8,
+    content: [
+      { type: 'text', text: expect.stringContaining('"Merry Christmas, Élodie!"') },
+      { type: 'image_url', role: 'first_frame', image_url: { url: expect.stringContaining('/vendor/') } },
+    ],
+  });
+});
+
+it.each([
+  { names: ['Maya', 'Liam'], line: 'Merry Christmas, Maya and Liam!' },
+  { names: ['Maya', 'Liam', 'Zoë'], line: 'Merry Christmas, Maya, Liam, and Zoë!' },
+])('builds one Santa greeting for $names and preserves name order', async ({ names, line }) => {
+  const { userId, start } = await fixture(30);
+  const santa = { slug: 'santa-caught-on-camera-generator', tier: 'named-greeting' };
+  for (const firstNames of [[], ['Maya', 'Liam', 'Zoë', 'Noah'], ['Maya', ''], ['Maya', 42]]) {
+    expect((await start({ ...santa, firstNames })).status).toBe(400);
+  }
+  expect((await getBalance(db, userId)).available).toBe(30);
+  const first = await start({ ...santa, firstNames: names });
+  expect(first.status).toBe(202);
+  const { jobId } = await first.json<{ jobId: string }>();
+  const job = (await loadJob(db, jobId))!;
+  const model = models.find((entry) => entry.id === job.modelId)!;
+  expect(partsOf(job, model)[0]?.prompt).toContain(JSON.stringify(line));
+  const retry = await start({ ...santa, firstNames: names.map((name) => ` ${name.normalize('NFD')} `) });
+  expect(retry.status).toBe(202);
+  expect(await retry.json()).toMatchObject({ jobId });
+  expect((await start({ ...santa, firstNames: [...names].reverse() })).status).toBe(409);
+  expect((await getBalance(db, userId)).available).toBe(0);
 });
 
 it('dispatch with an unknown outcome reuses the same durable job and does not charge again', async () => {

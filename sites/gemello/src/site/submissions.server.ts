@@ -10,7 +10,8 @@ import type { JobsEnv } from '@shipwords/jobs/workflow';
 import { and, desc, eq, isNull, lte, sql } from 'drizzle-orm';
 import site from '../../site.config';
 import models from '../models.server';
-import { effects, findEffect } from './effect-draft';
+import { childFirstNames, effects, findEffect } from './effect-draft';
+import { santaPrompt } from './santa-greeting.server';
 import { photos, submissions } from './schema';
 
 export const MINUTE = 60_000;
@@ -84,9 +85,14 @@ export async function ensureDispatch(env: JobsEnv, db: Db, job: JobRow) {
 }
 
 export async function submit(env: JobsEnv, userId: string, request: Request) {
-  const body = await readJson<{ slug?: string; tier?: string; photoId?: string; requestKey?: string }>(
-    request,
-  );
+  const body = await readJson<{
+    slug?: string;
+    tier?: string;
+    photoId?: string;
+    requestKey?: string;
+    firstName?: unknown;
+    firstNames?: unknown;
+  }>(request);
   if (
     !body ||
     typeof body.slug !== 'string' ||
@@ -99,9 +105,28 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
     return errorResponse(400, 'invalid_request', 'Choose a photo and a video option.');
   }
   const db = createDb(env.DB);
+  const effect = findEffect(body.slug);
+  const firstNames = effect?.namedGreeting
+    ? childFirstNames(
+        body.firstName === undefined
+          ? body.firstNames
+          : body.firstNames === undefined
+            ? [body.firstName]
+            : null,
+      )
+    : null;
+  if (effect?.namedGreeting && !firstNames)
+    return errorResponse(
+      400,
+      'invalid_first_name',
+      'Enter one to three first names, up to 32 characters each.',
+    );
   const digest = await hash(JSON.stringify([userId, body.requestKey.toLowerCase()]));
   const jobId = `job_${digest.slice(0, 32)}`;
-  const fingerprint = JSON.stringify([body.slug, body.tier, body.photoId]);
+  const intent = [body.slug, body.tier, body.photoId];
+  const fingerprint = firstNames
+    ? await hash(JSON.stringify([jobId, ...intent, firstNames.length === 1 ? firstNames[0] : firstNames]))
+    : JSON.stringify(intent);
   async function respond() {
     const entry = await findSubmission(db, jobId);
     if (!entry) return null;
@@ -117,7 +142,6 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
   const previous = await respond();
   if (previous) return previous;
 
-  const effect = findEffect(body.slug);
   const tier = effect?.tiers.find((candidate) => candidate.id === body.tier);
   const model = models.find((candidate) => candidate.id === tier?.modelId);
   if (!effect || !tier || !model || (!effect.launched && !localTest(env)))
@@ -133,12 +157,23 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
   }
   const vendorToken = newId('vendor');
   const toVendor = (key: string) => vendorPath(baseUrl(env), vendorToken, key);
-  const parts = effectParts(
-    model,
-    { portrait: photo.id },
-    (ref) => (ref === photo.id ? toVendor(photo.key) : null),
-    toVendor,
-  );
+  const parts = firstNames
+    ? [
+        {
+          id: 'main',
+          upstreamModel: model.upstreamModel,
+          maxCost: model.maxCost,
+          prompt: santaPrompt(firstNames),
+          references: [{ url: toVendor(photo.key), role: 'first_frame' }],
+          parameters: { duration: tier.seconds, resolution: '768P', ratio: 'adaptive' },
+        },
+      ]
+    : effectParts(
+        model,
+        { portrait: photo.id },
+        (ref) => (ref === photo.id ? toVendor(photo.key) : null),
+        toVendor,
+      );
   if (!parts) return errorResponse(400, 'invalid_photo', 'The photo could not be used for this effect.');
 
   try {

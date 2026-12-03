@@ -1,6 +1,12 @@
 # Copy to ~/.config/shipwords/<site>.dev.vars outside the repo, then run pnpm setup:worktree to link it in. Never commit real values.
 # Get a key at https://yir.ai/?utm_source=shipwords&utm_medium=starter — without it, set UPSTREAM_MOCK=1 to run with a mock upstream.
 YIR_API_KEY=
+# Santa greeting uses MiniMax H3. Put real values in the ignored local file or production Worker secrets.
+MINIMAX_API_KEY=
+# Leave unset for direct MiniMax access. For a compatible new-api gateway, use https://your-gateway.example/hailuo.
+# MINIMAX_BASE_URL=
+# Use contracted USD rates for the 768P cost check. See docs/site-launch.md for the JSON shape.
+# MINIMAX_H3_RATES=
 APP_URL=http://127.0.0.1:5110
 BETTER_AUTH_SECRET=replace-with-32-random-bytes
 GOOGLE_CLIENT_ID=
