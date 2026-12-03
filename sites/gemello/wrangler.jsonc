@@ -16,7 +16,7 @@
     {
       "binding": "DB",
       "database_name": "gemello",
-      "database_id": "<set after wrangler d1 create>",
+      "database_id": "5b706967-ff0a-4524-9371-f88495b95669",
       "migrations_dir": "migrations"
     }
   ],
