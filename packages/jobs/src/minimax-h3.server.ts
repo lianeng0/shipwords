@@ -128,10 +128,13 @@ export class MiniMaxH3Adapter implements UpstreamAdapter {
     const fetcher = this.fetcher;
     const response = await fetcher(base.replace(/\/+$/, '') + path, {
       method: payload ? 'POST' : 'GET',
-      redirect: 'error',
+      redirect: 'manual',
       headers: { Authorization: `Bearer ${this.env.MINIMAX_API_KEY}`, 'Content-Type': 'application/json' },
       ...(payload ? { body: JSON.stringify(payload) } : {}),
     });
+    if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
+      throw new UpstreamError('minimax_unexpected_redirect', 'H3 endpoint returned a redirect', false);
+    }
     const data = await response.json<H3Response>().catch(() => null);
     if (!response.ok || !data || data.error || data.base_resp?.status_code) {
       const status =

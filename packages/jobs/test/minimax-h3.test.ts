@@ -63,6 +63,19 @@ describe('MiniMax-H3 channel', () => {
     await expect(adapter.submit(input, 'lost')).rejects.toMatchObject({ code: 'minimax_submit_pending' });
     expect(post).toHaveBeenCalledTimes(1);
   });
+  it('rejects redirects without forwarding credentials to the redirect target', async () => {
+    const fetcher = vi.fn(async () => Response.redirect('https://different.test/path', 307));
+    const adapter = new MiniMaxH3Adapter(config, env.OUTPUTS, fetcher);
+    await expect(adapter.submit(input, 'redirect')).rejects.toMatchObject({
+      code: 'minimax_unexpected_redirect',
+      retryable: false,
+    });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher).toHaveBeenCalledWith(
+      'https://gateway.test/hailuo/v2/video_generation',
+      expect.objectContaining({ redirect: 'manual' }),
+    );
+  });
   it('validates model-specific duration, resolution and references', () => {
     expect(
       buildH3Request({ ...input, parameters: { resolution: '2k', duration: 15, aspect_ratio: '9:16' } }),
