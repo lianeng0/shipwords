@@ -101,17 +101,29 @@ describe('MiniMax-H3 channel', () => {
   it('maps native status and returns the video without credentials', async () => {
     const query = vi.fn<typeof fetch>();
     const adapter = new MiniMaxH3Adapter(config, env.OUTPUTS, query);
-    for (const status of ['queued', 'running', 'failed', 'cancelled', 'succeeded'] as const) {
+    for (const status of [
+      'scheduled',
+      'moderating',
+      'queued',
+      'running',
+      'failed',
+      'cancelled',
+      'blocked',
+      'succeeded',
+    ] as const) {
       query.mockResolvedValueOnce(
         Response.json({ task: { status, content: { url: 'https://cdn.test/result.mp4' } } }),
       );
       const result = await adapter.poll('a/b');
       expect(result.state).toBe(
         {
+          scheduled: 'running',
+          moderating: 'running',
           queued: 'running',
           running: 'running',
           failed: 'failed',
           cancelled: 'failed',
+          blocked: 'failed',
           succeeded: 'succeeded',
         }[status],
       );
@@ -124,6 +136,12 @@ describe('MiniMax-H3 channel', () => {
     );
     query.mockResolvedValueOnce(Response.json({ error: { http_code: 429, message: 'busy' } }));
     await expect(adapter.poll('x')).rejects.toMatchObject({ retryable: true });
+    query.mockResolvedValueOnce(Response.json({ RetCode: 8039, Message: 'Resource not found' }));
+    await expect(adapter.poll('missing')).resolves.toMatchObject({
+      state: 'failed',
+      code: 'minimax_api_error',
+      message: 'Resource not found',
+    });
   });
   it('routes both channels to the local mock', () => {
     const adapters = createAdapters({ ...env, UPSTREAM_MOCK: '1', APP_URL: 'http://localhost' });

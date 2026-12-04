@@ -110,6 +110,8 @@ interface H3Response {
   task?: { status?: string; content?: { url?: string }; error?: { message?: string } };
   base_resp?: { status_code?: number; status_msg?: string };
   error?: { http_code?: number; code?: number; message?: string };
+  RetCode?: number;
+  Message?: string;
 }
 
 export class MiniMaxH3Adapter implements UpstreamAdapter {
@@ -136,13 +138,13 @@ export class MiniMaxH3Adapter implements UpstreamAdapter {
       throw new UpstreamError('minimax_unexpected_redirect', 'H3 endpoint returned a redirect', false);
     }
     const data = await response.json<H3Response>().catch(() => null);
-    if (!response.ok || !data || data.error || data.base_resp?.status_code) {
+    if (!response.ok || !data || data.error || data.base_resp?.status_code || data.RetCode) {
       const status =
         Number(data?.error?.http_code ?? data?.error?.code ?? data?.base_resp?.status_code) ||
         response.status;
       throw new UpstreamError(
         'minimax_api_error',
-        data?.error?.message ?? data?.base_resp?.status_msg ?? `MiniMax HTTP ${status}`,
+        data?.error?.message ?? data?.base_resp?.status_msg ?? data?.Message ?? `MiniMax HTTP ${status}`,
         !payload &&
           [status, response.status].some(
             (code) => code === 429 || code === 408 || (code >= 500 && code < 600),
@@ -182,6 +184,8 @@ export class MiniMaxH3Adapter implements UpstreamAdapter {
     }
     const task = data.task;
     switch (task?.status) {
+      case 'scheduled':
+      case 'moderating':
       case 'queued':
       case 'running':
         return { state: 'running' };
@@ -192,6 +196,7 @@ export class MiniMaxH3Adapter implements UpstreamAdapter {
         return { state: 'failed', code: 'minimax_missing_result', message: 'H3 returned no video URL' };
       }
       case 'cancelled':
+      case 'blocked':
       case 'failed':
         return {
           state: 'failed',
