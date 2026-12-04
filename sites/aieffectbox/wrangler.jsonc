@@ -9,8 +9,7 @@
   "routes": [{ "pattern": "aieffectbox.com", "custom_domain": true }],
   "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {
-    "EMAIL_FROM": "noreply@aieffectbox.com",
-    "UPSTREAM_MOCK": "0"
+    "EMAIL_FROM": "noreply@aieffectbox.com"
   },
   "d1_databases": [
     {
