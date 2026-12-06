@@ -9,7 +9,9 @@
   "routes": [{ "pattern": "aieffectbox.com", "custom_domain": true }],
   "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {
-    "EMAIL_FROM": "noreply@aieffectbox.com"
+    "EMAIL_FROM": "noreply@aieffectbox.com",
+    // To enable Rybbit, set this to your Rybbit API URL (e.g. https://rybbit.example.com/api) and add analytics.rybbit to site.config.ts.
+    "RYBBIT_UPSTREAM": ""
   },
   "d1_databases": [
     {

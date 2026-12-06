@@ -1,22 +1,33 @@
-import { pageHead } from '@shipwords/core/seo';
 import { createFileRoute } from '@tanstack/react-router';
 import { m } from '~/paraglide/messages.js';
 import { LegalPage } from '~/site/legal';
+import { breadcrumbJsonLd, siteHead, siteIsLive } from '~/site/seo';
 import site from '../../site.config';
 
 export const Route = createFileRoute('/terms')({
   head: () =>
-    pageHead(site, {
+    siteHead({
       title: m.legal_terms_meta_title({ siteName: site.name }),
       description: m.legal_terms_meta_description({ siteName: site.name }),
       path: '/terms',
+      noindex: !siteIsLive,
+      jsonLd: [
+        breadcrumbJsonLd([
+          { name: site.name, path: '/' },
+          { name: 'Terms of service', path: '/terms' },
+        ]),
+      ],
     }),
   component: TermsPage,
 });
 
 function TermsPage() {
   return (
-    <LegalPage title={m.legal_terms_title()} intro={m.legal_terms_intro({ siteName: site.name })}>
+    <LegalPage
+      title={m.legal_terms_title()}
+      intro={m.legal_terms_intro({ siteName: site.name })}
+      path="/terms"
+    >
       <h2>{m.legal_terms_service_heading()}</h2>
       <p>{m.legal_terms_service_body()}</p>
 

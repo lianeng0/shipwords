@@ -25,12 +25,75 @@ const REF_KEY = /^vendor_[a-f0-9]{32}$/;
 const JOB_ID = /^job_[a-f0-9]{32}$/;
 const SWEEP_RETRY = 10 * MINUTE;
 
+/** Verify the actual file signature instead of trusting the declared Content-Type header. */
+export function detectImageMime(buffer: ArrayBuffer): string | null {
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  if (bytes.length < 24) return null;
+  if (view.getUint32(0) === 0x89504e47 && view.getUint32(12) === 0x49484452) return 'image/png';
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
+  if (view.getUint32(0) === 0x52494646 && view.getUint32(8) === 0x57454250) return 'image/webp';
+  return null;
+}
+
+/**
+ * Strip JPEG metadata segments (APP1 EXIF/GPS/XMP, APP2-APP15, COM) while preserving image data and JFIF APP0.
+ * Protects family room photos from leaking GPS coordinates or camera metadata to upstream providers.
+ */
+export function stripJpegMetadata(buffer: ArrayBuffer): ArrayBuffer {
+  const bytes = new Uint8Array(buffer);
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return buffer;
+  const view = new DataView(buffer);
+  const chunks: Uint8Array[] = [bytes.subarray(0, 2)];
+  let offset = 2;
+
+  while (offset + 1 < bytes.length) {
+    if (bytes[offset] !== 0xff) return buffer;
+    let markerOffset = offset + 1;
+    while (markerOffset < bytes.length && bytes[markerOffset] === 0xff) markerOffset++;
+    if (markerOffset >= bytes.length) return buffer;
+    const marker = bytes[markerOffset]!;
+
+    // Start of Scan (SOS) or End of Image (EOI): copy the remainder verbatim.
+    if (marker === 0xda || marker === 0xd9) {
+      chunks.push(bytes.subarray(offset));
+      break;
+    }
+    // Standalone markers carry no length field.
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
+      chunks.push(bytes.subarray(offset, markerOffset + 1));
+      offset = markerOffset + 1;
+      continue;
+    }
+    if (markerOffset + 2 >= bytes.length) return buffer;
+    const segmentLength = view.getUint16(markerOffset + 1);
+    const nextOffset = markerOffset + 1 + segmentLength;
+    if (segmentLength < 2 || nextOffset > bytes.length) return buffer;
+
+    // Drop APP1..APP15 (EXIF/GPS/XMP/IPTC/ICC) and COM (0xFE); keep APP0 (JFIF) and all decoding tables/SOF.
+    const isMetadata = (marker >= 0xe1 && marker <= 0xef) || marker === 0xfe;
+    if (!isMetadata) {
+      chunks.push(bytes.subarray(offset, nextOffset));
+    }
+    offset = nextOffset;
+  }
+
+  const total = chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0);
+  const output = new Uint8Array(total);
+  let cursor = 0;
+  for (const chunk of chunks) {
+    output.set(chunk, cursor);
+    cursor += chunk.byteLength;
+  }
+  return output.buffer;
+}
+
 export async function uploadPhoto(env: JobsEnv, userId: string, request: Request) {
   if (!commerceEnabled(env)) return missing();
   const db = createDb(env.DB);
-  const type = request.headers.get('content-type')?.split(';')[0]?.trim() ?? '';
+  const declaredType = request.headers.get('content-type')?.split(';')[0]?.trim() ?? '';
   const length = Number(request.headers.get('content-length') ?? '0');
-  if (!PHOTO_FORMATS.includes(type))
+  if (!PHOTO_FORMATS.includes(declaredType))
     return errorResponse(415, 'unsupported_type', 'Choose a JPG, PNG or WebP.');
   if (length <= 0 || length > PHOTO_MAX_BYTES)
     return errorResponse(413, 'too_large', 'Choose a photo up to 10 MB.');
@@ -41,20 +104,24 @@ export async function uploadPhoto(env: JobsEnv, userId: string, request: Request
     ...(ip ? [{ key: `photo:ip:${ipBucket(ip)}`, window, limit: 80 }] : []),
   ]);
   if (!allowed) return errorResponse(429, 'upload_limit', 'You reached the daily upload limit.');
-  const bytes = await request.arrayBuffer();
-  if (bytes.byteLength > PHOTO_MAX_BYTES)
+  const rawBytes = await request.arrayBuffer();
+  if (rawBytes.byteLength === 0 || rawBytes.byteLength > PHOTO_MAX_BYTES)
     return errorResponse(413, 'too_large', 'Choose a photo up to 10 MB.');
+  const actualType = detectImageMime(rawBytes);
+  if (!actualType || actualType !== declaredType)
+    return errorResponse(415, 'unsupported_type', 'Choose a valid JPG, PNG or WebP photo.');
+  const bytes = actualType === 'image/jpeg' ? stripJpegMetadata(rawBytes) : rawBytes;
   const image = imageSize(bytes);
   if (!image || Math.min(image.width, image.height) < 160)
     return errorResponse(422, 'invalid_photo', 'Choose a readable photo at least 160 pixels wide and high.');
 
   const now = Date.now();
   const id = newId('photo');
-  const ext = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg';
+  const ext = actualType === 'image/png' ? 'png' : actualType === 'image/webp' ? 'webp' : 'jpg';
   const key = `photos/${id}.${ext}`;
   // Save the cleanup record first. Even an interrupted upload leaves a discoverable object key.
   await db.insert(photos).values({ id, userId, key, expiresAt: now + DAY, purgeAt: now + DAY - 30 * MINUTE });
-  await env.OUTPUTS.put(key, bytes, { httpMetadata: { contentType: type } });
+  await env.OUTPUTS.put(key, bytes, { httpMetadata: { contentType: actualType } });
   await db.update(photos).set({ ready: true }).where(eq(photos.id, id));
   return json({ photoId: id }, { status: 201 });
 }
@@ -77,7 +144,7 @@ export async function vendorMedia(env: JobsEnv, request: Request, token: string,
     (row.status !== 'queued' && row.status !== 'submitted')
   )
     return missing();
-  const photo = row.photo.ready && !row.photo.retired && row.photo.expiresAt > now && row.photo.key === key;
+  const photo = row.photo.ready && !row.photo.retired && row.photo.purgeAt > now && row.photo.key === key;
   const asset = key.startsWith(`assets/aieffectbox/${row.entry.slug}/`);
   const repair = key.startsWith(`jobs/${row.entry.jobId}/repair-`) && key.endsWith('.mp4');
   if (!photo && !asset && !repair) return missing();
@@ -96,12 +163,7 @@ export async function download(
   const entry = await findSubmission(db, jobId);
   if (!entry || entry.userId !== userId || entry.deletedAt !== null) return missing();
   const job = await loadJob(db, jobId);
-  if (
-    !job ||
-    job.status !== 'succeeded' ||
-    !job.finishedAt ||
-    job.finishedAt + DOWNLOAD_DAYS * DAY <= Date.now()
-  )
+  if (job?.status !== 'succeeded' || !job.finishedAt || job.finishedAt + DOWNLOAD_DAYS * DAY <= Date.now())
     return missing();
   const stored = job.outputsJson ? (JSON.parse(job.outputsJson) as StoredOutput[]) : [];
   const output = stored[Number(rawIndex)];
@@ -130,26 +192,54 @@ export async function removeTaskMedia(env: JobsEnv, userId: string, jobId: strin
         .update(photos)
         .set({ retired: true, purgeAt: now })
         .where(and(eq(photos.id, entry.photoId), eq(photos.retired, false))),
+      // Only cancel and refund jobs that are still queued (not yet accepted & billed by upstream).
+      // Submitted jobs still have access revoked immediately, notifications blocked, and outputs scheduled for purge;
+      // credits return only if the upstream generation itself fails.
       db
         .update(jobs)
         .set({ status: 'canceled', errorCode: 'media_deleted', finishedAt: now })
-        .where(and(eq(jobs.id, jobId), inArray(jobs.status, ['queued', 'submitted']))),
+        .where(and(eq(jobs.id, jobId), eq(jobs.status, 'queued'))),
     ]);
   }
   const job = await loadJob(db, jobId);
-  if (job) await settleFailure(db, job);
+  if (job?.status === 'canceled') {
+    try {
+      const instance = await env.GENERATION_WORKFLOW.get(jobId);
+      if ('terminate' in instance && typeof instance.terminate === 'function') {
+        await instance.terminate();
+      }
+    } catch {
+      // Workflow may not exist or already finished; status guard prevents late completion.
+    }
+    await settleFailure(db, job);
+  }
   return new Response(null, { status: 204, headers: PRIVATE_HEADERS });
 }
 
 async function sweepPhotos(env: JobsEnv, db: Db, now: number) {
   const rows = await db
-    .select()
+    .select({
+      photo: photos,
+      activeVendor: submissions.vendorExpiresAt,
+      deletedAt: submissions.deletedAt,
+      jobStatus: jobs.status,
+    })
     .from(photos)
+    .leftJoin(submissions, eq(submissions.photoId, photos.id))
+    .leftJoin(jobs, eq(jobs.id, submissions.jobId))
     .where(lte(photos.purgeAt, now))
     .orderBy(photos.purgeAt)
     .limit(100);
   await Promise.all(
-    rows.map(async (row) => {
+    rows.map(async ({ photo: row, activeVendor, deletedAt, jobStatus }) => {
+      if (
+        deletedAt === null &&
+        activeVendor !== null &&
+        activeVendor > now &&
+        (jobStatus === 'queued' || jobStatus === 'submitted')
+      ) {
+        return;
+      }
       try {
         await env.OUTPUTS.delete(row.key);
         await db.delete(photos).where(eq(photos.id, row.id));

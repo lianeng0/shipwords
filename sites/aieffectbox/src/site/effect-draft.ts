@@ -1,13 +1,14 @@
 export const DELIVERY_FORMAT = { width: 720, height: 1280, fps: 30 } as const;
-export const CHILD_NAME_LIMIT = 32;
+export const CHILD_NAME_LIMIT = 20;
 export const MAX_CHILD_NAMES = 3;
+
+const NAME_TOKEN = /\p{L}[\p{L}\p{M}]*(?:[’'-]\p{L}[\p{L}\p{M}]*)*/u;
+const FIRST_NAME_PATTERN = new RegExp(`^${NAME_TOKEN.source}(?: ${NAME_TOKEN.source})?$`, 'u');
 
 export function childFirstName(value: unknown) {
   if (typeof value !== 'string') return null;
   const name = value.trim().normalize('NFC').replace(/ +/g, ' ');
-  return name.length <= CHILD_NAME_LIMIT && /^\p{L}[\p{L}\p{M}]*(?:[ ’'-]\p{L}[\p{L}\p{M}]*)*$/u.test(name)
-    ? name
-    : null;
+  return name.length > 0 && name.length <= CHILD_NAME_LIMIT && FIRST_NAME_PATTERN.test(name) ? name : null;
 }
 
 export function childFirstNames(value: unknown) {
@@ -23,6 +24,12 @@ export function santaGreeting(names: readonly string[]) {
     ? `${others.join(', ')}${others.length > 1 ? ',' : ''} and ${last}`
     : last;
   return `Merry Christmas, ${spokenNames}!`;
+}
+
+export interface EffectFaqItem {
+  question: string;
+  answer: string;
+  previewOnly?: true;
 }
 
 export interface Effect {
@@ -44,7 +51,7 @@ export interface Effect {
     publishedOn: string;
   } & ({ audio: false } | { audio: true; captions: string }))[];
   guide?: { slug: string; title: string; paragraphs: readonly string[] };
-  faq?: readonly { question: string; answer: string }[];
+  faq?: readonly EffectFaqItem[];
   tiers: readonly {
     id: string;
     name: string;
@@ -53,6 +60,10 @@ export interface Effect {
     credits: number;
     modelId: string;
   }[];
+}
+
+export function visibleEffectFaq(effect: Pick<Effect, 'launched' | 'faq'>) {
+  return (effect.faq ?? []).filter((item) => !(effect.launched && item.previewOnly));
 }
 
 export const effects: readonly Effect[] = [
@@ -93,7 +104,7 @@ export const effects: readonly Effect[] = [
     name: 'Santa Caught on Camera Generator',
     description:
       'Use one photo of your room to create a Christmas Eve security-camera clip where Santa leaves a gift and says up to three children’s first names.',
-    launched: false,
+    launched: true,
     namedGreeting: true,
     photoInput: { label: 'Choose a room photo', previewAlt: 'Selected room photo' },
     illustration: {
@@ -106,6 +117,41 @@ export const effects: readonly Effect[] = [
       'Take a wide photo of your Christmas tree, fireplace, or doorway. Leave space where Santa can appear.',
       'Add one to three first names for a short spoken Christmas greeting. Use a photo of the room on its own.',
       'Generate your clip and open the dashboard to download it and watch with sound.',
+    ],
+    samples: [
+      {
+        src: '/samples/santa-living-room.mp4',
+        poster: '/samples/santa-living-room.webp',
+        seconds: 8,
+        width: 1344,
+        height: 768,
+        fps: 24,
+        publishedOn: '2026-12-06',
+        audio: true,
+        captions: '/samples/santa-living-room.vtt',
+      },
+      {
+        src: '/samples/santa-entryway.mp4',
+        poster: '/samples/santa-entryway.webp',
+        seconds: 8,
+        width: 1344,
+        height: 768,
+        fps: 24,
+        publishedOn: '2026-12-06',
+        audio: true,
+        captions: '/samples/santa-entryway.vtt',
+      },
+      {
+        src: '/samples/santa-cozy-room.mp4',
+        poster: '/samples/santa-cozy-room.webp',
+        seconds: 8,
+        width: 768,
+        height: 1344,
+        fps: 24,
+        publishedOn: '2026-12-06',
+        audio: true,
+        captions: '/samples/santa-cozy-room.vtt',
+      },
     ],
     guide: {
       slug: 'santa-camera-room-photo',
@@ -135,6 +181,7 @@ export const effects: readonly Effect[] = [
         question: 'Can I generate a Santa clip now?',
         answer:
           'While the effect is in preview, you can check your photo and see the greeting on this device.',
+        previewOnly: true,
       },
       {
         question: 'Is this real security-camera footage?',

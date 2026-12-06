@@ -1,22 +1,33 @@
-import { pageHead } from '@shipwords/core/seo';
 import { createFileRoute } from '@tanstack/react-router';
 import { m } from '~/paraglide/messages.js';
 import { LegalPage } from '~/site/legal';
+import { breadcrumbJsonLd, siteHead, siteIsLive } from '~/site/seo';
 import site from '../../site.config';
 
 export const Route = createFileRoute('/refunds')({
   head: () =>
-    pageHead(site, {
+    siteHead({
       title: m.legal_refunds_meta_title({ siteName: site.name }),
       description: m.legal_refunds_meta_description({ siteName: site.name }),
       path: '/refunds',
+      noindex: !siteIsLive,
+      jsonLd: [
+        breadcrumbJsonLd([
+          { name: site.name, path: '/' },
+          { name: 'Refund policy', path: '/refunds' },
+        ]),
+      ],
     }),
   component: RefundsPage,
 });
 
 function RefundsPage() {
   return (
-    <LegalPage title={m.legal_refunds_title()} intro={m.legal_refunds_intro({ siteName: site.name })}>
+    <LegalPage
+      title={m.legal_refunds_title()}
+      intro={m.legal_refunds_intro({ siteName: site.name })}
+      path="/refunds"
+    >
       <h2>{m.legal_refunds_failed_heading()}</h2>
       <p>{m.legal_refunds_failed_body()}</p>
 

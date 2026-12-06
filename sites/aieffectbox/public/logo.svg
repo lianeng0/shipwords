@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
+  <title>AIEffectBox</title>
+  <rect width="36" height="36" rx="9" fill="#122024"/>
+  <rect x="1" y="1" width="34" height="34" rx="8" stroke="#2b4c47" stroke-width="1.5"/>
+  <path d="M9 13.5V10.5A1.5 1.5 0 0 1 10.5 9h3M22.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3M27 22.5v3a1.5 1.5 0 0 1-1.5 1.5h-3M13.5 27h-3A1.5 1.5 0 0 1 9 25.5v-3" stroke="#e9b949" stroke-width="2" stroke-linecap="round"/>
+  <path d="M15 13.5L22.5 18 15 22.5v-9Z" fill="#eef3f0"/>
+  <circle cx="26" cy="10" r="2.25" fill="#d9483b"/>
+</svg>

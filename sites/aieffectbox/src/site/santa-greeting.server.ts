@@ -1,5 +1,63 @@
 import { santaGreeting } from './effect-draft';
 
+// Block prompt-control keywords, profanity, and abusive terms from being spoken by Santa.
+const BLOCKED_NAME_TOKENS = new Set([
+  'ignore',
+  'system',
+  'prompt',
+  'instruction',
+  'instructions',
+  'override',
+  'assistant',
+  'developer',
+  'admin',
+  'fuck',
+  'fucking',
+  'fucker',
+  'shit',
+  'shitty',
+  'bitch',
+  'bastard',
+  'asshole',
+  'dick',
+  'cock',
+  'cunt',
+  'pussy',
+  'whore',
+  'slut',
+  'porn',
+  'nude',
+  'naked',
+  'kill',
+  'murder',
+  'suicide',
+  'rape',
+  'nazi',
+  'hitler',
+  'nigger',
+  'nigga',
+  'faggot',
+  'retard',
+  'terrorist',
+  'bomb',
+]);
+
+function normalizeToken(value: string) {
+  return value
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .toLowerCase();
+}
+
+export function isBlockedSantaName(name: string): boolean {
+  const tokens = normalizeToken(name)
+    .split(/[\s’'-]+/)
+    .filter(Boolean);
+  if (tokens.some((token) => BLOCKED_NAME_TOKENS.has(token))) return true;
+  const joined = tokens.join('');
+  return BLOCKED_NAME_TOKENS.has(joined);
+}
+
 export function santaPrompt(firstNames: readonly string[]) {
   const greeting = JSON.stringify(santaGreeting(firstNames));
   return [

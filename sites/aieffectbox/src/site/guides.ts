@@ -1,0 +1,293 @@
+import { CHILD_NAME_LIMIT, effects, launchEffect } from './effect-draft';
+import { pageModified } from './page-dates';
+
+const launchTier = launchEffect.tiers[0];
+const launchSeconds = launchTier?.seconds ?? 8;
+const launchCredits = launchTier?.credits ?? 30;
+
+export interface GuideTable {
+  head: readonly string[];
+  rows: readonly (readonly string[])[];
+}
+
+export interface GuideSection {
+  heading: string;
+  paragraphs: readonly string[];
+  table?: GuideTable;
+  bullets?: readonly string[];
+}
+
+export interface GuideFaq {
+  question: string;
+  answer: string;
+}
+
+export interface SiteGuide {
+  slug: string;
+  kicker: string;
+  title: string;
+  description: string;
+  directAnswer: string;
+  effectSlug: string;
+  publishedOn: string;
+  reviewedOn: string;
+  sections: readonly GuideSection[];
+  faq: readonly GuideFaq[];
+}
+
+const primarySlug = (effects.find((entry) => entry.launched) ?? launchEffect).slug;
+
+export const SITE_GUIDES: readonly SiteGuide[] = [
+  {
+    slug: 'santa-camera-room-photo',
+    kicker: 'Framing guide',
+    title: 'How to take a photo for a Santa camera clip',
+    description:
+      'Camera angle, room lighting, and framing tips so one still photo produces a believable Christmas Eve Santa security-camera video.',
+    directAnswer:
+      'Stand near an upper corner or doorway and shoot a wide, steady photo of your empty living room with a clear floor path beside the Christmas tree or fireplace. Keep the tree lights or one soft lamp on, leave people and mirrors out of frame, and upload a JPG, PNG, or WebP file up to 10 MB.',
+    effectSlug: 'santa-caught-on-camera-generator',
+    publishedOn: '2026-12-03',
+    reviewedOn: pageModified('/guides/santa-camera-room-photo'),
+    sections: [
+      {
+        heading: 'Pick a high, wide corner angle',
+        paragraphs: [
+          'Real indoor security cameras sit slightly above eye level in a corner or near a doorway. Taking your room photo from a high corner creates natural floor depth and gives Santa room to enter and place a gift without crowding the frame.',
+          'Hold the phone steady and avoid extreme portrait zoom. Include the floor in front of the Christmas tree, hearth, or front entry so the gift lands cleanly in view.',
+        ],
+        table: {
+          head: ['Detail', 'Works best', 'Avoid'],
+          rows: [
+            ['Camera angle', 'Corner or doorway, eye level or higher', 'Low floor angle or tight close-up'],
+            [
+              'Floor space',
+              'Open 1–2 meter path near tree or hearth',
+              'Cluttered foreground blocking the tree',
+            ],
+            ['Lighting', 'Tree lights plus one soft nearby lamp', 'Pitch-black room or harsh camera flash'],
+            ['Subjects in frame', 'Empty room only', 'Children, adults, pets, or family mirrors'],
+            ['File format', 'Clear JPG, PNG, or WebP (≤ 10 MB)', 'Blurry screenshots or heavy watermarks'],
+          ],
+        },
+      },
+      {
+        heading: 'Keep evening light warm and readable',
+        paragraphs: [
+          'Turn off bright overhead ceiling lights if you want a late-night Christmas Eve look, but leave the Christmas tree lights and one dim hallway or table lamp glowing. Complete darkness hides room edges and makes motion look muddy.',
+          'Before uploading, glance around the frame for mail, school badges, house numbers, or reflective glass showing someone holding the phone.',
+        ],
+      },
+      {
+        heading: 'Test the crop on your device first',
+        paragraphs: [
+          'The photo picker on the Santa Caught on Camera Generator previews your image locally in your browser. Nothing is uploaded until you sign in and start a generation task, so you can compare two or three angles freely.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Can I shoot the room photo on my phone instead of a real security camera?',
+        answer:
+          'Yes. Any phone photo in JPG, PNG, or WebP up to 10 MB works well, especially when shot from a high corner with warm evening lighting.',
+      },
+      {
+        question: 'Should my child be in the room photo?',
+        answer:
+          'No. Always use a still photo of the empty room on its own. Keep children, adults, reflections, and personal details out of the image.',
+      },
+      {
+        question: 'Landscape or vertical phone photo?',
+        answer:
+          'A wide horizontal photo usually gives the clearest doorway-to-tree path for a home-camera look, though any sharp room photo up to 10 MB is accepted.',
+      },
+    ],
+  },
+  {
+    slug: 'santa-caught-on-camera-guide',
+    kicker: 'Effect overview',
+    title: 'Santa Caught on Camera: how spoken names, audio, and privacy work',
+    description:
+      'Everything to know before generating a personalized Santa security-camera clip: 1 to 3 spoken first names, clip length, credits, and honest AI disclosure.',
+    directAnswer: `AIEffectBox’s ${launchEffect.name} turns one room photo into a ${launchSeconds}-second fictional Christmas Eve clip with spoken English audio. You enter one to three children’s first names, preview the exact greeting line on screen before generating, and download the finished clip from your dashboard for seven days.`,
+    effectSlug: 'santa-caught-on-camera-generator',
+    publishedOn: '2026-12-06',
+    reviewedOn: pageModified('/guides/santa-caught-on-camera-guide'),
+    sections: [
+      {
+        heading: 'How the spoken greeting formats 1 to 3 names',
+        paragraphs: [
+          `Enter first names only — up to three names, 1–2 words and up to ${CHILD_NAME_LIMIT} characters each — in the exact order you want Santa to say them. The generator builds one short spoken English line and displays it on the page before you start a task.`,
+        ],
+        table: {
+          head: ['Names entered', 'Spoken greeting line'],
+          rows: [
+            ['1 child (Maya)', '“Merry Christmas, Maya!”'],
+            ['2 children (Maya, Liam)', '“Merry Christmas, Maya and Liam!”'],
+            ['3 children (Maya, Liam, Zoë)', '“Merry Christmas, Maya, Liam, and Zoë!”'],
+          ],
+        },
+      },
+      {
+        heading: 'Credits, failed tasks, and review before sharing',
+        paragraphs: [
+          `Each Santa clip uses ${launchCredits} credits from a one-time credit pack. Purchased credits never expire and work across effects on AIEffectBox. If a generation task fails, the ${launchCredits} credits return automatically to your account balance.`,
+          'Because AI video and speech synthesis can occasionally slip on unusual spellings or room geometry, watch the finished clip with sound before showing it to your family or sharing it online.',
+        ],
+      },
+      {
+        heading: 'Share responsibly as AI-generated holiday fiction',
+        paragraphs: [
+          'The clip is designed as playful Christmas Eve storytelling, not genuine surveillance footage. When posting publicly on social media or group chats where viewers might mistake it for a real home-camera recording, label it clearly as AI-generated.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Can Santa speak languages other than English?',
+        answer:
+          'Right now the spoken greeting is delivered in English. Accented Latin letters in first names (such as Élodie or Zoë) are supported.',
+      },
+      {
+        question: 'Are the children’s names sent to the video provider?',
+        answer:
+          'Yes. When you start a Santa clip, your room photo and the first names you entered are sent to the configured video generation service to produce the spoken greeting. Enter first names only—never surnames or contact details.',
+      },
+      {
+        question: 'What happens if a name is mispronounced or a render fails?',
+        answer:
+          'Tasks that end in technical failure return their credits automatically. For completed clips, review the result before sharing; unused credit pack refunds follow our refund policy.',
+      },
+    ],
+  },
+  {
+    slug: 'photo-privacy',
+    kicker: 'Privacy & safety',
+    title: 'Photo privacy and 24-hour deletion guide',
+    description:
+      'How AIEffectBox handles room photos, portraits, first names, 24-hour source expiry, 7-day video downloads, and instant dashboard deletion.',
+    directAnswer:
+      'Photo previews stay entirely on your device until you start a task. Once uploaded, source photos expire from AIEffectBox within 24 hours, finished videos remain downloadable behind your signed-in account for seven days, and clicking Delete media in your dashboard revokes access immediately.',
+    effectSlug: primarySlug,
+    publishedOn: '2026-12-03',
+    reviewedOn: pageModified('/guides/photo-privacy'),
+    sections: [
+      {
+        heading: 'Retention timeline at a glance',
+        paragraphs: [
+          'Every photo and finished clip is kept behind signed-in, owner-checked routes with private no-store headers—never in a public gallery.',
+        ],
+        table: {
+          head: ['Item', 'Access & retention window', 'Early removal'],
+          rows: [
+            [
+              'Local photo preview',
+              'Browser memory only; never uploaded before submit',
+              'Click Remove photo',
+            ],
+            [
+              'Uploaded source photo',
+              'Stops being accessible within 24 hours of upload',
+              'Delete media in dashboard',
+            ],
+            [
+              'Provider fetch link',
+              'Short-lived, task-scoped authorization token',
+              'Revoked on task deletion',
+            ],
+            [
+              'Finished video download',
+              'Available to the signed-in owner for 7 days',
+              'Delete media revokes immediately',
+            ],
+          ],
+        },
+      },
+      {
+        heading: 'Permissions and family safety rules',
+        paragraphs: [
+          'Only upload photos you have permission to use. For the Santa Caught on Camera Generator, upload a photo of the room by itself—never a child’s photo—and enter only first names with parent or guardian permission.',
+          'For portrait effects such as Photo Dance, obtain explicit permission from the person pictured, or parent/guardian consent for a minor.',
+        ],
+      },
+      {
+        heading: 'Deleting media before expiry',
+        paragraphs: [
+          'Open your Dashboard and click Delete media on any task to immediately revoke download links, block completion emails, and schedule storage removal. Tasks still waiting in the queue are canceled and refunded automatically; tasks already generating with the upstream provider remove access immediately and return credits only if generation fails.',
+          'Photo location/EXIF metadata is stripped on-device and server-side on upload. Copies you have already downloaded to your device or records held by third-party generation providers under their own policies are outside AIEffectBox’s direct control.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Does AIEffectBox publish my photo or finished video?',
+        answer:
+          'No. Downloads require signing into the account that created the task and are never published to a public feed.',
+      },
+      {
+        question: 'What happens if I upload a photo and close the tab without generating?',
+        answer:
+          'Selecting a photo only previews it locally. Even if an upload started before a failed or abandoned submission, our background cleanup sweeps expired source photos within 24 hours.',
+      },
+    ],
+  },
+  {
+    slug: 'choose-a-photo-for-photo-dance',
+    kicker: 'Portrait guide',
+    title: 'How to choose a photo for Photo Dance',
+    description:
+      'Lighting, framing, and file guidelines for creating a 720 × 1280 vertical dance video from a single portrait photo.',
+    directAnswer:
+      'Choose a sharp, front-facing JPG, PNG, or WebP portrait (up to 10 MB) showing one clearly lit person with even lighting on both sides of the face and an uncluttered background.',
+    effectSlug: 'photo-dance',
+    publishedOn: '2026-12-02',
+    reviewedOn: pageModified('/guides/choose-a-photo-for-photo-dance'),
+    sections: [
+      {
+        heading: 'Portrait checklist',
+        paragraphs: [
+          'Start with a sharp portrait of one person facing the camera. Make sure the face is clearly visible, unobstructed by sunglasses or hands, and lit evenly on both sides.',
+          'Choose a JPG, PNG, or WebP file up to 10 MB. Use the on-device preview to check framing before starting a video.',
+        ],
+        table: {
+          head: ['Check', 'Recommended', 'Avoid'],
+          rows: [
+            ['People in frame', 'One centered person', 'Group photos or background crowds'],
+            ['Face visibility', 'Front-facing, clear features', 'Heavy side profile or sunglasses'],
+            ['Lighting', 'Even indoor or daylight', 'Strong backlight or deep shadows'],
+            ['Output format', '720 × 1280 vertical MP4, 30 fps', 'Heavily compressed thumbnails'],
+          ],
+        },
+      },
+    ],
+    faq: [
+      {
+        question: 'What file types work for Photo Dance?',
+        answer: 'JPG, PNG, and WebP images up to 10 MB.',
+      },
+    ],
+  },
+];
+
+export function findGuide(slug: string): SiteGuide | undefined {
+  return SITE_GUIDES.find((guide) => guide.slug === slug);
+}
+
+export function isGuidePublished(guide: SiteGuide, catalog = effects): boolean {
+  if (guide.slug === 'photo-privacy') return catalog.some((entry) => entry.launched);
+  const effect = catalog.find((entry) => entry.slug === guide.effectSlug);
+  return !!effect?.launched;
+}
+
+export function publishedGuides(catalog = effects): SiteGuide[] {
+  return SITE_GUIDES.filter((guide) => isGuidePublished(guide, catalog));
+}
+
+/** Guides surfaced in visible site navigation: published guides once live, or flagship + privacy guides during preview. */
+export function visibleGuides(): SiteGuide[] {
+  const live = publishedGuides();
+  if (live.length > 0) return live;
+  return SITE_GUIDES.filter(
+    (guide) => guide.effectSlug === launchEffect.slug || guide.slug === 'photo-privacy',
+  );
+}

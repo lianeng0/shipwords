@@ -1,8 +1,13 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { useAccount } from '@shipwords/core/react/account';
+import { createFileRoute, getRouteApi, Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { auth } from '~/lib/auth';
-import { findEffect } from '~/site/effect-draft';
+import { authClient } from '~/lib/auth';
+import { track } from '~/lib/track';
+import { findEffect, launchEffect } from '~/site/effect-draft';
 import { EmailSignIn } from '~/site/email-sign-in';
+import { siteHead } from '~/site/seo';
+
+const root = getRouteApi('__root__');
 
 type Task = {
   id: string;
@@ -20,12 +25,43 @@ export const Route = createFileRoute('/dashboard')({
   validateSearch: (search: Record<string, unknown>) => ({
     job: typeof search.job === 'string' ? search.job : undefined,
   }),
-  head: () => ({ meta: [{ title: 'Dashboard | AIEffectBox' }, { name: 'robots', content: 'noindex' }] }),
+  head: () =>
+    siteHead({
+      title: 'Dashboard | AIEffectBox',
+      description: 'Check generation status, download finished clips, and delete task media.',
+      path: '/dashboard',
+      noindex: true,
+    }),
   component: Dashboard,
 });
 
+function statusClass(status: string) {
+  if (status === 'succeeded') return 'status-pill status-succeeded';
+  if (status === 'failed' || status === 'canceled') return 'status-pill status-failed';
+  return 'status-pill status-queued';
+}
+
+function statusLabel(status: string) {
+  switch (status) {
+    case 'queued':
+      return 'Queued';
+    case 'submitted':
+      return 'Generating…';
+    case 'succeeded':
+      return 'Ready';
+    case 'failed':
+      return 'Failed';
+    case 'canceled':
+      return 'Canceled';
+    default:
+      return status;
+  }
+}
+
 function Dashboard() {
+  const auth = authClient(root.useLoaderData().googleClientId);
   const session = auth.useSession();
+  const account = useAccount();
   const viewer = session.data?.user;
   const viewerId = viewer?.id;
   const { job } = Route.useSearch();
@@ -65,9 +101,17 @@ function Dashboard() {
     };
   }, [viewerId]);
 
+  useEffect(() => {
+    if (!job || !tasks?.some((task) => task.id === job)) return;
+    document.getElementById(job)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [job, tasks]);
+
   async function remove(task: Task) {
-    if (!window.confirm('Remove the photo and videos for this task? A task in progress will be canceled.'))
-      return;
+    const prompt =
+      task.status === 'submitted'
+        ? 'Remove media access for this generating task? Access and notifications stop immediately, but credits are only returned if generation fails.'
+        : 'Remove the photo and videos for this task? A task still waiting in the queue will be canceled and refunded.';
+    if (!window.confirm(prompt)) return;
     setRemoving(task.id);
     setError('');
     try {
@@ -92,66 +136,123 @@ function Dashboard() {
 
   return (
     <section className="content">
-      <h1>Dashboard</h1>
+      <header className="effect-header">
+        <p className="kicker">Account</p>
+        <h1>Dashboard</h1>
+        <p className="lead">
+          Track active tasks, download completed videos within seven days, or revoke access immediately.
+        </p>
+      </header>
       {session.isPending ? (
-        <p>Checking session…</p>
+        <p className="muted">Checking session…</p>
       ) : !viewer ? (
-        <EmailSignIn />
+        <div className="task-card login">
+          <h2>Sign in to view your tasks</h2>
+          <EmailSignIn />
+        </div>
       ) : (
         <>
-          <p>
-            {viewer.email} ·{' '}
-            <button
-              type="button"
-              onClick={() => {
-                setSnapshot(null);
-                void auth.signOut();
-              }}
-            >
-              Sign out
-            </button>
-          </p>
-          <p>
-            <Link to="/pricing">View credit packs</Link>
-          </p>
-          {error && <p role="alert">{error}</p>}
+          <div className="account-bar">
+            <div className="account-bar-info">
+              <span>{viewer.email}</span>
+              {account.data && <span className="balance-pill">{account.data.balance.available} credits</span>}
+            </div>
+            <div className="task-actions" style={{ marginTop: 0 }}>
+              <Link to="/pricing" className="button button-secondary">
+                Credit packs
+              </Link>
+              <button
+                type="button"
+                className="button button-secondary"
+                onClick={() => {
+                  setSnapshot(null);
+                  void auth.signOut();
+                }}
+              >
+                Sign out
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+
           {tasks === null ? (
-            <p>Loading your tasks…</p>
+            <p className="muted">Loading your tasks…</p>
           ) : tasks.length === 0 ? (
-            <p>No video tasks yet.</p>
+            <div className="task-card">
+              <h3>No video tasks yet</h3>
+              <p className="muted">
+                Start from an effect page to preview a photo and create your first clip.
+              </p>
+              <Link to="/effects/$slug" params={{ slug: launchEffect.slug }} className="button">
+                Open {launchEffect.name}
+              </Link>
+            </div>
           ) : (
             <ul className="task-list">
-              {tasks.map((task) => (
-                <li className="task-card" key={task.id} data-selected={task.id === job} id={task.id}>
-                  <strong>{findEffect(task.slug)?.name ?? task.slug}</strong>
-                  <p>
-                    {task.seconds}s · {task.status} · {task.costCredits} credits · {task.refundedCredits}{' '}
-                    returned
-                  </p>
-                  {task.deleted ? (
-                    <p>Media removed.</p>
-                  ) : (
-                    <>
-                      {task.downloadUntil !== null && (
-                        <p>
-                          Download until{' '}
-                          {new Date(task.downloadUntil).toISOString().slice(0, 16).replace('T', ' ')} UTC.
-                        </p>
-                      )}
-                      <div className="task-actions">
-                        {task.downloads.map((url, index) => (
-                          <a key={url} href={url}>
-                            {index === 0 ? 'Download video' : 'Download silent video'}
-                          </a>
-                        ))}
-                        <button type="button" disabled={!!removing} onClick={() => void remove(task)}>
-                          Delete media
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </li>
-              ))}
+              {tasks.map((task) => {
+                const downloadActive =
+                  task.downloads.length > 0 && task.downloadUntil !== null && task.downloadUntil > Date.now();
+                const downloadExpired =
+                  task.status === 'succeeded' && !task.deleted && task.downloads.length === 0;
+                return (
+                  <li className="task-card" key={task.id} data-selected={task.id === job} id={task.id}>
+                    <div className="task-card-head">
+                      <strong>{findEffect(task.slug)?.name ?? task.slug}</strong>
+                      <span className={statusClass(task.status)}>{statusLabel(task.status)}</span>
+                    </div>
+                    <p className="mono muted">
+                      {task.seconds}s · {task.costCredits} credits
+                      {task.refundedCredits > 0 ? ` · ${task.refundedCredits} returned` : ''}
+                    </p>
+                    {task.deleted ? (
+                      <p className="muted">Media removed.</p>
+                    ) : (
+                      <>
+                        {downloadActive && task.downloadUntil !== null && (
+                          <p className="muted">
+                            Download available until{' '}
+                            <span className="mono">
+                              {new Date(task.downloadUntil).toISOString().slice(0, 16).replace('T', ' ')} UTC
+                            </span>
+                            .
+                          </p>
+                        )}
+                        {downloadExpired && <p className="muted">Download window expired.</p>}
+                        <div className="task-actions">
+                          {task.downloads.map((url, index) => (
+                            <a
+                              key={url}
+                              href={url}
+                              className={index === 0 ? 'button' : 'button button-secondary'}
+                              onClick={() =>
+                                track('result_download', {
+                                  slug: task.slug,
+                                  kind: index === 0 ? 'video' : 'silent',
+                                })
+                              }
+                            >
+                              {index === 0 ? 'Download video' : 'Download silent video'}
+                            </a>
+                          ))}
+                          <button
+                            type="button"
+                            className="button button-danger"
+                            disabled={!!removing}
+                            onClick={() => void remove(task)}
+                          >
+                            {removing === task.id ? 'Removing…' : 'Delete media'}
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </>

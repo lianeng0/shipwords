@@ -11,7 +11,7 @@ import { and, desc, eq, isNull, lte, sql } from 'drizzle-orm';
 import site from '../../site.config';
 import models from '../models.server';
 import { childFirstNames, effects, findEffect } from './effect-draft';
-import { santaPrompt } from './santa-greeting.server';
+import { isBlockedSantaName, santaPrompt } from './santa-greeting.server';
 import { photos, submissions } from './schema';
 
 export const MINUTE = 60_000;
@@ -115,11 +115,11 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
             : null,
       )
     : null;
-  if (effect?.namedGreeting && !firstNames)
+  if (effect?.namedGreeting && (!firstNames || firstNames.some(isBlockedSantaName)))
     return errorResponse(
       400,
       'invalid_first_name',
-      'Enter one to three first names, up to 32 characters each.',
+      'Enter one to three standard first names (1–2 words, up to 20 characters each).',
     );
   const digest = await hash(JSON.stringify([userId, body.requestKey.toLowerCase()]));
   const jobId = `job_${digest.slice(0, 32)}`;
@@ -152,8 +152,15 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
     .select()
     .from(photos)
     .where(and(eq(photos.id, body.photoId), eq(photos.userId, userId)));
-  if (!photo?.ready || photo.retired || photo.expiresAt <= now + 60 * MINUTE) {
+  if (!photo?.ready || photo.retired || photo.purgeAt <= now + 60 * MINUTE) {
     return errorResponse(400, 'photo_expired', 'Choose a new photo before starting this task.');
+  }
+  if (
+    model.upstream === 'minimax-h3' &&
+    !localTest(env) &&
+    !(env as JobsEnv & { MINIMAX_H3_RATES?: string }).MINIMAX_H3_RATES
+  ) {
+    console.error('AIEffectBox: MINIMAX_H3_RATES is not configured for minimax-h3 submission');
   }
   const vendorToken = newId('vendor');
   const toVendor = (key: string) => vendorPath(baseUrl(env), vendorToken, key);
@@ -198,7 +205,7 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
         version: tier.version,
         seconds: tier.seconds,
         vendorToken,
-        vendorExpiresAt: Math.min(photo.expiresAt, now + 60 * MINUTE),
+        vendorExpiresAt: Math.min(photo.purgeAt, now + 60 * MINUTE),
       }),
     ]);
   } catch (error) {

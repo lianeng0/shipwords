@@ -2,13 +2,21 @@ import { safeRelativePath } from '@shipwords/core/http';
 import { waitForOrder } from '@shipwords/core/react/account';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import { track } from '~/lib/track';
+import { siteHead } from '~/site/seo';
 
 export const Route = createFileRoute('/billing/return')({
   validateSearch: (search: Record<string, unknown>) => ({
     order: typeof search.order === 'string' ? search.order : '',
     next: safeRelativePath(search.next, '/dashboard'),
   }),
-  head: () => ({ meta: [{ title: 'Payment | AIEffectBox' }, { name: 'robots', content: 'noindex' }] }),
+  head: () =>
+    siteHead({
+      title: 'Payment | AIEffectBox',
+      description: 'Confirming your credit pack purchase on AIEffectBox.',
+      path: '/billing/return',
+      noindex: true,
+    }),
   component: PaymentReturn,
 });
 
@@ -21,7 +29,10 @@ function PaymentReturn() {
     void waitForOrder(order)
       .catch(() => 'pending' as const)
       .then((value) => {
-        if (current) setStatus(value);
+        if (current) {
+          setStatus(value);
+          if (value === 'paid') track('payment_confirmed');
+        }
       });
     return () => {
       current = false;
@@ -29,15 +40,22 @@ function PaymentReturn() {
   }, [order]);
   return (
     <section className="content">
-      <h1>Payment</h1>
-      <p role="status">
-        {status === 'paid'
-          ? 'Your credits are available.'
-          : status === 'checking'
-            ? 'Checking your payment…'
-            : 'Payment confirmation is pending. Check your balance shortly.'}
-      </p>
-      <a href={next}>Continue to AIEffectBox</a>
+      <div className="sheet legal">
+        <p className="kicker">Billing</p>
+        <h1>Payment</h1>
+        <p role="status">
+          {status === 'paid'
+            ? 'Your credits are available.'
+            : status === 'checking'
+              ? 'Checking your payment…'
+              : 'Payment confirmation is pending. Check your balance shortly.'}
+        </p>
+        <p>
+          <a href={next} className="button">
+            Continue to AIEffectBox
+          </a>
+        </p>
+      </div>
     </section>
   );
 }

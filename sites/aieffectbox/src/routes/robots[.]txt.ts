@@ -8,7 +8,7 @@ export const Route = createFileRoute('/robots.txt')({
     handlers: {
       GET: () =>
         effects.some((effect) => effect.launched)
-          ? robotsTxt(site, ['/api/', '/dashboard', '/files/', '/vendor/', '/billing/'])
+          ? robotsTxt(site, ['/api/', '/dashboard', '/files/', '/vendor/', '/billing/', '/login'])
           : new Response('User-agent: *\nDisallow: /\n', {
               headers: { 'content-type': 'text/plain; charset=utf-8' },
             }),

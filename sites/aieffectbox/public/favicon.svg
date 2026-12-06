@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><title>Logo</title><rect width="32" height="32" rx="8" fill="#2563eb"/><circle cx="16" cy="16" r="7" fill="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <title>AIEffectBox</title>
+  <rect width="32" height="32" rx="8" fill="#0b1416"/>
+  <rect x="2.5" y="2.5" width="27" height="27" rx="6" stroke="#264642" stroke-width="1.5"/>
+  <path d="M8 12V9.5A1.5 1.5 0 0 1 9.5 8H12M20 8h2.5A1.5 1.5 0 0 1 24 9.5V12M24 20v2.5a1.5 1.5 0 0 1-1.5 1.5H20M12 24H9.5A1.5 1.5 0 0 1 8 22.5V20" stroke="#e9b949" stroke-width="2" stroke-linecap="round"/>
+  <path d="M13.5 12.25L20 16l-6.5 3.75v-7.5Z" fill="#eef3f0"/>
+  <circle cx="23.5" cy="9" r="2" fill="#d9483b"/>
+</svg>

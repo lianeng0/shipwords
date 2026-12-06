@@ -1,4 +1,9 @@
-import { emailOTPClient } from 'better-auth/client/plugins';
-import { createAuthClient } from 'better-auth/react';
+import { createSiteAuthClient, type SiteAuthClient } from '@shipwords/core/react/auth-client';
 
-export const auth = createAuthClient({ plugins: [emailOTPClient()] });
+let client: SiteAuthClient | null = null;
+
+/** Browser auth client, created from the public config on first use. */
+export function authClient(googleClientId: string | null): SiteAuthClient {
+  client ??= createSiteAuthClient({ googleClientId });
+  return client;
+}

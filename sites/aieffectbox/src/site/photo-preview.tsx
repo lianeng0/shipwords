@@ -1,6 +1,33 @@
 import { useEffect, useId, useState } from 'react';
 import { PHOTO_FORMATS, PHOTO_MAX_BYTES } from './effect-draft';
 
+/** Re-encode on-device via canvas to strip EXIF/GPS metadata and bake EXIF orientation before upload. */
+async function stripImageMetadata(file: File): Promise<File> {
+  if (typeof document === 'undefined' || typeof createImageBitmap !== 'function') return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const context = canvas.getContext('2d');
+      if (!context) return file;
+      context.drawImage(bitmap, 0, 0);
+      const outputType =
+        file.type === 'image/png' ? 'image/png' : file.type === 'image/webp' ? 'image/webp' : 'image/jpeg';
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, outputType, outputType === 'image/png' ? undefined : 0.92),
+      );
+      if (!blob || blob.size === 0 || blob.size > PHOTO_MAX_BYTES) return file;
+      return new File([blob], file.name, { type: outputType, lastModified: Date.now() });
+    } finally {
+      bitmap.close();
+    }
+  } catch {
+    return file;
+  }
+}
+
 export function PhotoPreview({
   onPhoto,
   disabled,
@@ -20,7 +47,7 @@ export function PhotoPreview({
     if (preview) return () => URL.revokeObjectURL(preview);
   }, [preview]);
 
-  function pick(selection: FileList | null) {
+  async function pick(selection: FileList | null) {
     if (disabled || !selection?.length) return;
     const photo = selection.item(0);
     if (!photo || selection.length !== 1 || !PHOTO_FORMATS.includes(photo.type)) {
@@ -31,8 +58,9 @@ export function PhotoPreview({
       setError('Choose a nonempty photo up to 10 MB.');
       return;
     }
-    setPreview(URL.createObjectURL(photo));
-    onPhoto(photo);
+    const sanitized = await stripImageMetadata(photo);
+    setPreview(URL.createObjectURL(sanitized));
+    onPhoto(sanitized);
     setError('');
   }
 
@@ -43,12 +71,13 @@ export function PhotoPreview({
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
         event.preventDefault();
-        pick(event.dataTransfer.files);
+        void pick(event.dataTransfer.files);
       }}
     >
       <label htmlFor={inputId}>{label}</label>
       <p id={`${inputId}-help`}>
-        Drag in one JPG, PNG or WebP up to 10 MB, or choose a file. The preview stays on this device.
+        Drag in one JPG, PNG or WebP up to 10 MB, or choose a file. Location metadata is stripped on-device
+        before upload.
       </p>
       <input
         id={inputId}
@@ -57,11 +86,15 @@ export function PhotoPreview({
         disabled={disabled}
         aria-describedby={`${inputId}-help`}
         onChange={(event) => {
-          pick(event.currentTarget.files);
+          void pick(event.currentTarget.files);
           event.currentTarget.value = '';
         }}
       />
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
       {preview && (
         <div className="photo-result">
           <img

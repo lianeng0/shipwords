@@ -8,7 +8,7 @@ export function SampleVideo({
   name: string;
 }) {
   return (
-    <figure className="task-card">
+    <figure className="sample-figure">
       {/* biome-ignore lint/a11y/useMediaCaption: Every sample with audio requires the conditional captions track below. */}
       <video
         src={sample.src}
@@ -26,7 +26,7 @@ export function SampleVideo({
       </video>
       <figcaption>
         {sample.seconds}s · {sample.width} × {sample.height} · {sample.fps} fps ·{' '}
-        {sample.audio ? 'With audio' : 'Silent'}
+        {sample.audio ? 'With audio & captions' : 'Silent'} · Published {sample.publishedOn}
       </figcaption>
     </figure>
   );

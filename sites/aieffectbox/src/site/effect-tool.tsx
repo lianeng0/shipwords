@@ -1,7 +1,8 @@
 import { postJson } from '@shipwords/core/react/account';
-import { Link } from '@tanstack/react-router';
+import { getRouteApi, Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
-import { auth } from '~/lib/auth';
+import { authClient } from '~/lib/auth';
+import { track } from '~/lib/track';
 import {
   CHILD_NAME_LIMIT,
   childFirstName,
@@ -13,10 +14,12 @@ import {
 import { EmailSignIn } from './email-sign-in';
 import { PhotoPreview } from './photo-preview';
 
-type RequestDraft = { photoId: string; requestKey: string; tier: string };
+type RequestDraft = { photoId: string; requestKey: string; tier: string; firstNames?: string[] };
 const nameFields = Array.from({ length: MAX_CHILD_NAMES }, (_, index) => `santa-first-name-${index + 1}`);
+const root = getRouteApi('__root__');
 
 export function EffectTool({ effect, available }: { effect: Effect; available: boolean }) {
+  const auth = authClient(root.useLoaderData().googleClientId);
   const session = auth.useSession();
   const viewer = session.data?.user;
   const [file, setFile] = useState<File | null>(null);
@@ -30,7 +33,7 @@ export function EffectTool({ effect, available }: { effect: Effect; available: b
   const inFlight = useRef(false);
   const storageKey = `aieffectbox:${effect.slug}:${viewer?.id ?? ''}`;
   const tier = effect.tiers.find((item) => item.id === tierId);
-  const firstNames = childFirstNames(nameInputs.filter((name) => name.trim()));
+  const firstNames = draft?.firstNames ?? childFirstNames(nameInputs.filter((name) => name.trim()));
   const nameReady = !effect.namedGreeting || !!firstNames;
 
   useEffect(() => {
@@ -45,6 +48,9 @@ export function EffectTool({ effect, available }: { effect: Effect; available: b
         const value = JSON.parse(saved) as RequestDraft;
         setDraft(value);
         setTierId(value.tier);
+        if (value.firstNames?.length) {
+          setNameInputs(nameFields.map((_, index) => value.firstNames?.[index] ?? ''));
+        }
       }
     } catch {
       // A browser may restrict session storage.
@@ -63,6 +69,7 @@ export function EffectTool({ effect, available }: { effect: Effect; available: b
 
   async function generate() {
     if (!viewer || !tier || !nameReady || inFlight.current || (!draft && (!file || !consent))) return;
+    track('generate_click', { slug: effect.slug, tier: tier.id });
     inFlight.current = true;
     setBusy(true);
     setError('');
@@ -76,17 +83,25 @@ export function EffectTool({ effect, available }: { effect: Effect; available: b
         });
         const result = (await uploaded.json()) as { photoId?: string; error?: { message: string } };
         if (!uploaded.ok || !result.photoId) throw new Error(result.error?.message ?? 'Upload failed.');
-        intent = { photoId: result.photoId, requestKey: crypto.randomUUID(), tier: tier.id };
+        intent = {
+          photoId: result.photoId,
+          requestKey: crypto.randomUUID(),
+          tier: tier.id,
+          ...(effect.namedGreeting && firstNames ? { firstNames } : {}),
+        };
         save(intent);
       }
       if (!intent) return;
       const result = await postJson<{ jobId: string }>('/api/jobs', {
-        ...intent,
+        photoId: intent.photoId,
+        requestKey: intent.requestKey,
+        tier: intent.tier,
         slug: effect.slug,
-        ...(effect.namedGreeting && { firstNames }),
+        ...(effect.namedGreeting && { firstNames: intent.firstNames ?? firstNames }),
       });
       save(null);
       setNameInputs(nameFields.map(() => ''));
+      track('generate_started', { slug: effect.slug, tier: intent.tier });
       setJob(result.jobId);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not start the video.');
@@ -96,47 +111,70 @@ export function EffectTool({ effect, available }: { effect: Effect; available: b
     }
   }
 
+  const creditRelatedError = /credit/i.test(error);
+
   return (
     <>
-      <PhotoPreview {...effect.photoInput} onPhoto={setFile} disabled={busy} />
+      {draft ? (
+        <p className="preview-notice">
+          Your uploaded photo is saved and ready to retry. Clear the saved request below if you want to choose
+          a different photo or names.
+        </p>
+      ) : (
+        <PhotoPreview {...effect.photoInput} onPhoto={setFile} disabled={busy} />
+      )}
       {effect.namedGreeting && !job && (
         <div className="santa-greeting">
           {nameFields.map((id, index) => {
             const value = nameInputs[index] ?? '';
+            const invalid = !!value.trim() && !childFirstName(value);
+            const errId = `${id}-err`;
             return (
               <div className="santa-name-field" key={id}>
                 <label htmlFor={id}>
-                  {index === 0 ? 'Child’s first name' : `Child ${index + 1}’s first name (optional)`}
+                  {index === 0
+                    ? 'Child’s first name (required)'
+                    : `Child ${index + 1}’s first name (optional)`}
                 </label>
                 <input
                   id={id}
                   type="text"
                   autoComplete="off"
+                  required={index === 0}
+                  aria-required={index === 0}
                   maxLength={CHILD_NAME_LIMIT}
                   value={value}
-                  disabled={busy}
-                  placeholder={index === 0 ? 'e.g. Maya' : undefined}
-                  aria-describedby="santa-name-help"
-                  aria-invalid={!!value.trim() && !childFirstName(value)}
+                  disabled={busy || !!draft}
+                  placeholder={index === 0 ? 'e.g. Maya' : index === 1 ? 'e.g. Liam' : 'e.g. Zoë'}
+                  aria-describedby={invalid ? `${errId} santa-name-help` : 'santa-name-help'}
+                  aria-invalid={invalid}
                   onChange={(event) => {
                     const name = event.target.value;
                     setNameInputs((names) => names.map((current, slot) => (slot === index ? name : current)));
                   }}
                 />
+                {invalid && (
+                  <p id={errId} className="field-error" role="alert">
+                    Use 1–2 words of letters only, up to {CHILD_NAME_LIMIT} characters.
+                  </p>
+                )}
               </div>
             );
           })}
-          <p id="santa-name-help">
+          <p id="santa-name-help" className="greeting-preview">
             {firstNames
               ? `Santa’s line: “${santaGreeting(firstNames)}”`
-              : 'Enter up to three first names. Santa’s greeting is spoken in English.'}
+              : 'Enter up to three first names (1–2 words each). Santa’s greeting is spoken in English.'}
           </p>
         </div>
       )}
-      {tier && available && (
-        <p>
-          {tier.seconds} seconds · {tier.credits} credits ·{' '}
-          {effect.namedGreeting ? 'Video with spoken audio' : '720 × 1280 MP4'}
+      {tier && (
+        <p className="spec-bar">
+          <span>{tier.seconds} seconds</span>
+          <span>·</span>
+          <span>{tier.credits} credits</span>
+          <span>·</span>
+          <span>{effect.namedGreeting ? 'Spoken English audio' : '720 × 1280 MP4'}</span>
         </p>
       )}
       {effect.tiers.length > 1 && (
@@ -158,9 +196,10 @@ export function EffectTool({ effect, available }: { effect: Effect; available: b
       {available ? (
         <>
           {job ? (
-            <p role="status">
+            <p className="preview-notice" role="status">
+              Your video task has started.{' '}
               <Link to="/dashboard" search={{ job }}>
-                View your task
+                View your task →
               </Link>
             </p>
           ) : !viewer && !session.isPending ? (
@@ -174,34 +213,55 @@ export function EffectTool({ effect, available }: { effect: Effect; available: b
                     checked={consent}
                     onChange={(event) => setConsent(event.target.checked)}
                   />
-                  {effect.namedGreeting
-                    ? 'I have permission to use this room photo and these first names. They are sent to the video provider when I generate.'
-                    : 'I have permission to use this photo, including parent or guardian permission for a child’s photo.'}
+                  <span>
+                    {effect.namedGreeting
+                      ? 'I have permission to use this room photo and these first names. They are sent to the video provider when I generate.'
+                      : 'I have permission to use this photo, including parent or guardian permission for a child’s photo.'}
+                  </span>
                 </label>
               )}
-              <button
-                type="button"
-                className="button"
-                disabled={busy || !viewer || !nameReady || (!draft && (!file || !consent))}
-                onClick={() => void generate()}
-              >
-                {busy ? 'Starting video…' : draft ? 'Retry saved request' : 'Generate video'}
-              </button>
-              {draft && (
-                <button type="button" disabled={busy} onClick={() => save(null)}>
-                  Clear saved request
+              <div className="task-actions">
+                <button
+                  type="button"
+                  className="button"
+                  disabled={busy || !viewer || !nameReady || (!draft && (!file || !consent))}
+                  onClick={() => void generate()}
+                >
+                  {busy ? 'Starting video…' : draft ? 'Retry saved request' : 'Generate video'}
                 </button>
-              )}
+                {draft && (
+                  <button
+                    type="button"
+                    className="button button-secondary"
+                    disabled={busy}
+                    onClick={() => save(null)}
+                  >
+                    Clear saved request
+                  </button>
+                )}
+              </div>
             </>
           )}
           {error && (
-            <p role="alert">
-              {error} <Link to="/pricing">View credit packs</Link>
+            <p className="error" role="alert">
+              {error}
+              {creditRelatedError && (
+                <>
+                  {' '}
+                  <Link to="/pricing" search={{ return: `/effects/${effect.slug}` }}>
+                    View credit packs
+                  </Link>
+                </>
+              )}
             </p>
           )}
         </>
       ) : (
-        <p>Video generation will open when this effect is ready.</p>
+        <p className="preview-notice">
+          {effect.namedGreeting
+            ? 'Preview mode: check your room photo and spoken greeting line on this device. Video generation opens once verified samples are published.'
+            : 'Preview mode: check your portrait framing on this device. Video generation opens once verified samples are published.'}
+        </p>
       )}
     </>
   );

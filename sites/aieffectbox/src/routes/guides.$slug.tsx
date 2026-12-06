@@ -1,54 +1,141 @@
-import { pageHead } from '@shipwords/core/seo';
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
-import { effectDraft, effects } from '~/site/effect-draft';
+import { findEffect } from '~/site/effect-draft';
+import { findGuide, isGuidePublished, visibleGuides } from '~/site/guides';
+import { formatReviewDate } from '~/site/page-dates';
+import { Breadcrumbs, FactTable } from '~/site/product-facts';
+import { articleJsonLd, breadcrumbJsonLd, faqJsonLd, siteHead } from '~/site/seo';
 import site from '../../site.config';
-
-const privacy = {
-  slug: 'photo-privacy',
-  title: 'Photo privacy guide',
-  paragraphs: [
-    'The preview reads the photo on your device. A photo is uploaded when you start a generation task.',
-    'Original photos stop being available within 24 hours of upload. Finished videos are available for seven days. Use Delete media in your dashboard to remove access sooner.',
-    'Use a photo you have permission to use. Ask a parent or guardian before using a child’s photo.',
-  ],
-};
 
 export const Route = createFileRoute('/guides/$slug')({
   loader: ({ params }) => {
-    const effect = effects.find((entry) => entry.guide?.slug === params.slug);
-    if (params.slug === privacy.slug) {
-      return {
-        guide: privacy,
-        effectSlug: (effects.find((entry) => entry.launched) ?? effectDraft).slug,
-        published: effects.some((entry) => entry.launched),
-      };
-    }
-    if (!effect?.guide) throw notFound();
-    return { guide: effect.guide, effectSlug: effect.slug, published: effect.launched };
+    const guide = findGuide(params.slug);
+    if (!guide) throw notFound();
+    return {
+      guide,
+      published: isGuidePublished(guide),
+      effectName: findEffect(guide.effectSlug)?.name ?? 'effect generator',
+    };
   },
-  head: ({ loaderData }) =>
-    loaderData
-      ? pageHead(site, {
-          title: `${loaderData.guide.title} | AIEffectBox`,
-          description: loaderData.guide.paragraphs[0] ?? '',
-          path: `/guides/${loaderData.guide.slug}`,
-          noindex: !loaderData.published,
-        })
-      : {},
-  component: Guide,
+  head: ({ loaderData }) => {
+    if (!loaderData) return {};
+    const { guide, published } = loaderData;
+    const path = `/guides/${guide.slug}`;
+    return siteHead({
+      title: `${guide.title} | AIEffectBox`,
+      description: guide.description,
+      path,
+      ogType: 'article',
+      noindex: !published,
+      jsonLd: [
+        breadcrumbJsonLd([
+          { name: site.name, path: '/' },
+          { name: guide.title, path },
+        ]),
+        ...(published
+          ? [
+              articleJsonLd({
+                title: guide.title,
+                description: guide.description,
+                path,
+                datePublished: guide.publishedOn,
+                dateModified: guide.reviewedOn,
+              }),
+              ...(guide.faq.length ? [faqJsonLd(guide.faq)] : []),
+            ]
+          : []),
+      ],
+    });
+  },
+  component: GuidePage,
 });
 
-function Guide() {
-  const { guide, effectSlug } = Route.useLoaderData();
+function GuidePage() {
+  const { guide, effectName } = Route.useLoaderData();
+  const siblingGuides = visibleGuides().filter((item) => item.slug !== guide.slug);
+
   return (
-    <section className="content">
-      <h1>{guide.title}</h1>
-      {guide.paragraphs.map((paragraph) => (
-        <p key={paragraph}>{paragraph}</p>
-      ))}
-      <Link to="/effects/$slug" params={{ slug: effectSlug }}>
-        Open the effect
-      </Link>
-    </section>
+    <div className="content">
+      <Breadcrumbs
+        items={[
+          { name: site.name, path: '/' },
+          { name: guide.title, path: `/guides/${guide.slug}` },
+        ]}
+      />
+      <article className="sheet guide-article">
+        <p className="kicker">{guide.kicker}</p>
+        <h1>{guide.title}</h1>
+        <div className="guide-meta">
+          <span className="mono muted">Last reviewed {formatReviewDate(guide.reviewedOn)}</span>
+          <span className="muted">
+            By <Link to="/about">AIEffectBox editorial team</Link>
+          </span>
+        </div>
+
+        <div className="direct-answer">
+          <strong>Quick answer</strong>
+          <p>{guide.directAnswer}</p>
+        </div>
+
+        {guide.sections.map((section) => (
+          <section key={section.heading}>
+            <h2>{section.heading}</h2>
+            {section.paragraphs.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+            {section.table && <FactTable head={section.table.head} rows={section.table.rows} />}
+            {section.bullets && (
+              <ul>
+                {section.bullets.map((bullet) => (
+                  <li key={bullet}>{bullet}</li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ))}
+
+        {!!guide.faq.length && (
+          <section className="faq">
+            <h2>Frequently asked questions</h2>
+            <div className="faq-list">
+              {guide.faq.map(({ question, answer }) => (
+                <details key={question}>
+                  <summary>{question}</summary>
+                  <p>{answer}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <div className="guide-cta">
+          <Link to="/effects/$slug" params={{ slug: guide.effectSlug }} className="button">
+            Open {effectName}
+          </Link>
+          <span className="muted">Preview your photo on-device before signing in or spending credits.</span>
+        </div>
+
+        <nav className="guide-more" aria-label="More guides">
+          <h2>More on AIEffectBox</h2>
+          <ul>
+            {siblingGuides.map((item) => (
+              <li key={item.slug}>
+                <Link to="/guides/$slug" params={{ slug: item.slug }}>
+                  {item.title}
+                </Link>
+                <span className="muted"> — {item.description}</span>
+              </li>
+            ))}
+            <li>
+              <Link to="/pricing">Credit packs & pricing</Link>
+              <span className="muted"> — One-time packs that never expire; failed tasks refund credits.</span>
+            </li>
+            <li>
+              <Link to="/about">About AIEffectBox</Link>
+              <span className="muted"> — Editorial standards, AI disclosure, and contact.</span>
+            </li>
+          </ul>
+        </nav>
+      </article>
+    </div>
   );
 }

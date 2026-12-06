@@ -1,22 +1,29 @@
-import { pageHead } from '@shipwords/core/seo';
 import { createFileRoute } from '@tanstack/react-router';
 import { m } from '~/paraglide/messages.js';
 import { LegalPage } from '~/site/legal';
+import { breadcrumbJsonLd, siteHead, siteIsLive } from '~/site/seo';
 import site from '../../site.config';
 
 export const Route = createFileRoute('/dmca')({
   head: () =>
-    pageHead(site, {
+    siteHead({
       title: m.legal_dmca_meta_title({ siteName: site.name }),
       description: m.legal_dmca_meta_description({ siteName: site.name }),
       path: '/dmca',
+      noindex: !siteIsLive,
+      jsonLd: [
+        breadcrumbJsonLd([
+          { name: site.name, path: '/' },
+          { name: 'DMCA and takedowns', path: '/dmca' },
+        ]),
+      ],
     }),
   component: DmcaPage,
 });
 
 function DmcaPage() {
   return (
-    <LegalPage title={m.legal_dmca_title()} intro={m.legal_dmca_intro({ siteName: site.name })}>
+    <LegalPage title={m.legal_dmca_title()} intro={m.legal_dmca_intro({ siteName: site.name })} path="/dmca">
       <h2>{m.legal_dmca_notice_heading()}</h2>
       <p>{m.legal_dmca_notice_body()}</p>
 
