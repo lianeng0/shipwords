@@ -1,0 +1,188 @@
+export const CHILD_NAME_LIMIT = 20;
+export const MAX_CHILD_NAMES = 3;
+export const PHOTO_FORMATS = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
+export const SITE_LAUNCHED = true;
+
+const NAME_TOKEN = /\p{L}[\p{L}\p{M}]*(?:[’'-]\p{L}[\p{L}\p{M}]*)*/u;
+const FIRST_NAME_PATTERN = new RegExp(`^${NAME_TOKEN.source}(?: ${NAME_TOKEN.source})?$`, 'u');
+
+export function childFirstName(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const name = value.trim().normalize('NFC').replace(/ +/g, ' ');
+  return name.length > 0 && name.length <= CHILD_NAME_LIMIT && FIRST_NAME_PATTERN.test(name) ? name : null;
+}
+
+export function childFirstNames(value: unknown): string[] | null {
+  if (!Array.isArray(value) || value.length < 1 || value.length > MAX_CHILD_NAMES) return null;
+  const names = value.map(childFirstName);
+  return names.every((name): name is string => name !== null) ? names : null;
+}
+
+export function santaGreeting(names: readonly string[]): string {
+  const last = names.at(-1);
+  const others = names.slice(0, -1);
+  const spokenNames = others.length
+    ? `${others.join(', ')}${others.length > 1 ? ',' : ''} and ${last}`
+    : last;
+  return `Merry Christmas, ${spokenNames}!`;
+}
+
+export type SceneId = 'living-room' | 'doorbell-camera' | 'security-camera';
+
+export interface SantaScene {
+  id: SceneId;
+  label: string;
+  shortLabel: string;
+  camCode: string;
+  path: '/' | '/santa-doorbell-camera' | '/santa-security-camera';
+  headline: string;
+  summary: string;
+  photoLabel: string;
+  photoHint: string;
+  sampleSrc: string;
+}
+
+export const SANTA_SCENES: readonly SantaScene[] = [
+  {
+    id: 'living-room',
+    label: 'Living Room / Tree',
+    shortLabel: 'Living Room',
+    camCode: 'CAM 01 · LIVING ROOM',
+    path: '/',
+    headline: 'Santa Caught on Camera Generator',
+    summary:
+      'Wide living-room or Christmas tree angle where Santa walks into frame, leaves a wrapped gift, and speaks your child’s name.',
+    photoLabel: 'Choose a room photo',
+    photoHint:
+      'Upload one empty photo of your living room, Christmas tree, or fireplace (JPG, PNG, or WebP).',
+    sampleSrc: '/samples/santa-living-room.mp4',
+  },
+  {
+    id: 'doorbell-camera',
+    label: 'Doorbell Camera',
+    shortLabel: 'Doorbell Cam',
+    camCode: 'DOORBELL · FRONT ENTRY',
+    path: '/santa-doorbell-camera',
+    headline: 'Santa Caught on Doorbell Camera Generator',
+    summary:
+      'Front-porch or entryway doorbell camera angle where Santa arrives at the door, places a present down, and says your child’s name.',
+    photoLabel: 'Choose a front porch or doorway photo',
+    photoHint:
+      'Upload one empty photo of your front porch, stoop, or entryway — works with a Ring-style doorbell view or a phone photo.',
+    sampleSrc: '/samples/santa-entryway.mp4',
+  },
+  {
+    id: 'security-camera',
+    label: 'Indoor Security Cam',
+    shortLabel: 'Security Cam',
+    camCode: 'CAM 02 · INDOOR SECURITY',
+    path: '/santa-security-camera',
+    headline: 'Santa Caught on Security Camera Generator',
+    summary:
+      'High-corner indoor security-cam perspective capturing Santa crossing your room, placing a gift, and softly speaking 1–3 first names.',
+    photoLabel: 'Choose a high-corner room photo',
+    photoHint:
+      'Upload one wide photo taken from an upper corner of your living room, hallway, or den (no people in frame).',
+    sampleSrc: '/samples/santa-cozy-room.mp4',
+  },
+];
+
+export function findScene(id: string | undefined): SantaScene | undefined {
+  return SANTA_SCENES.find((scene) => scene.id === id);
+}
+
+export const DEFAULT_SCENE = SANTA_SCENES[0]!;
+
+export interface SantaTier {
+  id: string;
+  name: string;
+  version: number;
+  seconds: number;
+  credits: number;
+  modelId: string;
+}
+
+export const SANTA_TIERS: readonly SantaTier[] = [
+  {
+    id: 'named-greeting',
+    name: '8s Santa Cam video (with spoken audio)',
+    version: 1,
+    seconds: 8,
+    credits: 30,
+    modelId: 'santa-cam-v1',
+  },
+];
+
+export const DEFAULT_TIER = SANTA_TIERS[0]!;
+
+export interface SantaSample {
+  id: string;
+  title: string;
+  sceneId: SceneId;
+  captionLine: string;
+  src: string;
+  poster: string;
+  captions: string;
+  seconds: number;
+  width: number;
+  height: number;
+  fps: number;
+  audio: true;
+  publishedOn: string;
+}
+
+export const SANTA_SAMPLES: readonly SantaSample[] = [
+  {
+    id: 'living-room',
+    title: 'Living Room Tree Cam (2 names)',
+    sceneId: 'living-room',
+    captionLine: '“Merry Christmas, Maya and Liam!”',
+    src: '/samples/santa-living-room.mp4',
+    poster: '/samples/santa-living-room.webp',
+    captions: '/samples/santa-living-room.vtt',
+    seconds: 8,
+    width: 1344,
+    height: 768,
+    fps: 24,
+    audio: true,
+    publishedOn: '2026-12-06',
+  },
+  {
+    id: 'entryway',
+    title: 'Front Entryway Doorbell Cam (3 names)',
+    sceneId: 'doorbell-camera',
+    captionLine: '“Merry Christmas, Clay, Noah, and Leo!”',
+    src: '/samples/santa-entryway.mp4',
+    poster: '/samples/santa-entryway.webp',
+    captions: '/samples/santa-entryway.vtt',
+    seconds: 8,
+    width: 1344,
+    height: 768,
+    fps: 24,
+    audio: true,
+    publishedOn: '2026-12-06',
+  },
+  {
+    id: 'cozy-room',
+    title: 'Indoor Vertical Security Cam (1 name)',
+    sceneId: 'security-camera',
+    captionLine: '“Merry Christmas, Emma!”',
+    src: '/samples/santa-cozy-room.mp4',
+    poster: '/samples/santa-cozy-room.webp',
+    captions: '/samples/santa-cozy-room.vtt',
+    seconds: 8,
+    width: 768,
+    height: 1344,
+    fps: 24,
+    audio: true,
+    publishedOn: '2026-12-06',
+  },
+];
+
+export const HERO_ILLUSTRATION = {
+  src: '/santa-camera.webp',
+  alt: 'Illustrated Christmas Eve security-camera view of Santa placing a present under a lit tree',
+  width: 1200,
+  height: 800,
+} as const;

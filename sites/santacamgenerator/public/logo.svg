@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
+  <title>SantaCamGenerator</title>
+  <rect x="2" y="2" width="32" height="32" rx="9" fill="#141922"/>
+  <rect x="6" y="7" width="24" height="22" rx="5" stroke="#EEF1F5" stroke-width="1.6" stroke-opacity="0.28"/>
+  <circle cx="18" cy="18" r="6.5" stroke="#FFFFFF" stroke-width="2.2"/>
+  <circle cx="18" cy="18" r="2.6" fill="#1B5E4A"/>
+  <circle cx="26.5" cy="10.5" r="2.3" fill="#C42836"/>
+</svg>

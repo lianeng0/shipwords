@@ -1,0 +1,56 @@
+# SantaCamGenerator
+
+- **Status**: Live (Stripe checkout pending)
+- **Domain**: santacamgenerator.com
+- **Target keyword**: `santa caught on camera` / `santa cam generator` (transactional AI Santa camera video generator from one room or porch photo)
+- **Competitors**: Generic Christmas video apps and mobile-only overlay apps that require app-store downloads or only paste static 2D Santa stickers onto clips
+- **Launch date**: 2026-12-08
+- **Payment account**: Stripe (configured per site; independent from other ShipWords sites)
+- **Metrics**: GA4 (`G-2JQHJ1EMHS`, configured in `site.config.ts`; production-only, opt-out via `https://santacamgenerator.com/?analytics=off` and restore via `/?analytics=on`), GSC
+- **Created**: 2026-12-08
+
+## Architecture & Resource Isolation
+
+SantaCamGenerator runs on `santacamgenerator.com` with its own isolated Cloudflare resources:
+- Worker: `santacamgenerator`
+- D1 database: `santacamgenerator`
+- R2 bucket: `santacamgenerator-outputs`
+- Workflow: `santacamgenerator-generation`
+- Support & sender domain: `support@santacamgenerator.com` / `noreply@santacamgenerator.com`
+
+It uses the native-audio MiniMax H3 generation pipeline (`@shipwords/jobs`) directly from a single room or porch photo (`first_frame`) with 1–3 spoken English first names and scene-aware camera prompts (`living-room`, `doorbell-camera`, `security-camera`). No portrait dance model or container composer is required.
+
+## SEO Route Map
+
+| Route                                               | Target Cluster / Role                                                                                                                            |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/`                                                 | P0 transactional hub (`santa caught on camera generator`, `ai santa caught on camera`, `santa cam generator`, `free` preview, `app` web utility) |
+| `/santa-doorbell-camera`                            | P1 scene preset (`santa doorbell camera video`, `santa on doorbell camera`, `santa caught on doorbell camera`)                                   |
+| `/santa-security-camera`                            | P1 scene preset (`santa on security camera`, `santa caught on security camera`, `santa in my house video`, `santa cam video of my house`)        |
+| `/guides/how-to-make-santa-caught-on-camera-video`  | P2 tutorial & TikTok sharing guide (`how to make a santa caught on camera video`, `how to catch santa on camera`)                                |
+| `/guides/santa-caught-on-camera-in-real-life`       | P2 honest AI explainer (`santa caught on camera in real life` — clearly labeled AI-generated holiday fiction)                                    |
+| `/guides/photo-privacy`                             | Photo privacy, EXIF stripping, 24-hour source photo expiry, and instant deletion                                                                 |
+| `/samples`                                          | Verified unedited 8-second sample outputs with measured technical metadata and `VideoObject` JSON-LD                                             |
+| `/pricing`                                          | One-time credit packs (`30 / 90 / 300 credits`), Stripe checkout, refund distinction                                                             |
+| `/dashboard`                                        | Signed-in task status, 7-day owner-only downloads, instant media deletion (`noindex`)                                                            |
+| `/about`, `/privacy`, `/terms`, `/refunds`, `/dmca` | Editorial standards, contact, and payment-compliant legal pages                                                                                  |
+
+## Local Development
+
+1. From repo root: `pnpm install`
+2. Configure ignored local `.dev.vars` (copy `.dev.vars.example` to `~/.config/shipwords/santacamgenerator.dev.vars`, then run `pnpm setup:worktree`). Set `APP_URL=http://127.0.0.1:5120` and `UPSTREAM_MOCK=1` for local mock testing.
+3. Run `pnpm db:migrate:local` and `pnpm dev` inside `sites/santacamgenerator`.
+4. Verify with `pnpm test`, `pnpm typecheck`, `pnpm build`, and `node ../../tools/check-site.mjs .`.
+
+## Before Production Launch
+
+1. Create Cloudflare resources (after user confirmation):
+   - `pnpm wrangler d1 create santacamgenerator` (put the printed `database_id` into `wrangler.jsonc`)
+   - `pnpm wrangler r2 bucket create santacamgenerator-outputs`
+   - `pnpm db:migrate:remote`
+2. Configure Worker secrets (`BETTER_AUTH_SECRET`, `MINIMAX_API_KEY`, `MINIMAX_H3_RATES`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, optional `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`, `GUEST_COOKIE_SECRET`).
+3. Configure Cloudflare Email Routing for `support@santacamgenerator.com` and `noreply@santacamgenerator.com`, custom domain `santacamgenerator.com`, and GA4/Rybbit analytics if desired.
+
+## Log
+
+- 2026-12-08 Created standalone site from `templates/ai-site`, built Winter Daylight & Smart-Home Viewfinder UI, 3 camera scene presets, free on-device camera-frame preview, P0/P1/P2 SEO routes, legal policies, and Vitest suite.
