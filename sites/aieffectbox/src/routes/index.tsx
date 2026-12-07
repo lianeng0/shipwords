@@ -1,5 +1,6 @@
 import { absoluteUrl } from '@shipwords/core/seo';
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { track } from '~/lib/track';
 import { effects, launchEffect } from '~/site/effect-draft';
 import { visibleGuides } from '~/site/guides';
 import { FaqSection, ProductFacts } from '~/site/product-facts';
@@ -247,7 +248,9 @@ function Home() {
                   <Link
                     to="/pricing"
                     className={isPopular ? 'button' : 'button button-secondary'}
-                    data-rybbit-event="pricing_open"
+                    onClick={() =>
+                      track('pricing_open', { ui_location: 'home_plan', product_id: product.id })
+                    }
                   >
                     View pricing details
                   </Link>

@@ -2,9 +2,10 @@ import { analyticsScripts } from '@shipwords/core/analytics';
 import { captureAttribution } from '@shipwords/core/react/attribution';
 import { createRootRoute, HeadContent, Link, Outlet, Scripts } from '@tanstack/react-router';
 import { type ReactNode, useEffect } from 'react';
+import { analyticsPreferenceScript } from '~/lib/analytics-preferences';
 import { authClient } from '~/lib/auth';
 import { getPublicConfig } from '~/lib/public-config';
-import { identify } from '~/lib/track';
+import { identify, track } from '~/lib/track';
 import { m } from '~/paraglide/messages.js';
 import { getLocale, setLocale } from '~/paraglide/runtime.js';
 import { launchEffect } from '~/site/effect-draft';
@@ -18,7 +19,7 @@ import site from '../../site.config';
 export const Route = createRootRoute({
   loader: () => getPublicConfig(),
   staleTime: 5 * 60_000,
-  head: () => ({
+  head: ({ loaderData }) => ({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
@@ -42,8 +43,11 @@ export const Route = createRootRoute({
       },
       { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
     ],
-    // Analytics scripts are skipped in local dev so dev traffic stays out of reports.
-    scripts: import.meta.env.DEV ? [] : analyticsScripts(site),
+    // Analytics scripts are skipped in local dev and non-production builds so test traffic stays out of reports.
+    scripts:
+      import.meta.env.DEV || !loaderData?.analyticsEnabled
+        ? []
+        : [{ children: analyticsPreferenceScript }, ...analyticsScripts(site)],
   }),
   shellComponent: Document,
   component: Layout,
@@ -134,7 +138,7 @@ function Layout() {
           <Link to="/effects/$slug" params={{ slug: launchEffect.slug }}>
             Santa Camera
           </Link>
-          <Link to="/pricing" data-rybbit-event="pricing_open">
+          <Link to="/pricing" onClick={() => track('pricing_open', { ui_location: 'nav' })}>
             {m.common_nav_pricing()}
           </Link>
           <Link to="/dashboard" search={{ job: undefined }}>
