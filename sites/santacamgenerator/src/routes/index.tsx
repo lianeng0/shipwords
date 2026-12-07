@@ -122,23 +122,25 @@ function HomePage() {
 
   return (
     <div className="stack">
-      <header className="hero-head">
-        <p className="kicker">AI Santa Cam · Web app, no download</p>
-        <h1>Santa Caught on Camera Generator</h1>
-        <p className="lead">
-          Create an AI Santa video from one photo of your room — Santa on your security camera, saying your
-          child&apos;s name. Test your camera angle with our free on-device frame preview before you spend a
-          credit.
-        </p>
-        <ul className="trust-pills">
-          <li>Free on-device frame preview</li>
-          <li>8s spoken English MP4 · No watermark</li>
-          <li>EXIF stripped · 24h photo auto-delete</li>
-          <li>Failed renders refund credits</li>
-        </ul>
-      </header>
+      <div className="festive-hero">
+        <header className="hero-head">
+          <p className="kicker">✦ Christmas Eve AI Santa Cam · Web app, no download</p>
+          <h1>Santa Caught on Camera Generator</h1>
+          <p className="lead">
+            Create an AI Santa video from one photo of your room — Santa on your security camera, saying your
+            child&apos;s name. Test your camera angle with our free on-device frame preview before you spend a
+            credit.
+          </p>
+          <ul className="trust-pills">
+            <li>Free on-device frame preview</li>
+            <li>8s spoken English MP4 · No watermark</li>
+            <li>EXIF stripped · 24h photo auto-delete</li>
+            <li>Failed renders refund credits</li>
+          </ul>
+        </header>
 
-      <SantaStudio initialScene="living-room" available={available} test={test} />
+        <SantaStudio initialScene="living-room" available={available} test={test} />
+      </div>
 
       <section className="section" id="camera-views">
         <div className="section-head">

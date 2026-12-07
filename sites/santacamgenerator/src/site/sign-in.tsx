@@ -26,10 +26,8 @@ type Gsi = {
   cancel(): void;
 };
 
-// The Google script is initialized once per page: the One Tap prompt on load and the dialog button share one callback,
-// otherwise a second initialize wipes the earlier button. The idToken goes to better-auth's one-tap callback to create the session.
 let gsiReady: Promise<Gsi> | null = null;
-let afterGoogle: (ok: boolean) => void = () => undefined;
+const googleListeners = new Set<(ok: boolean) => void>();
 
 function googleIdentity(clientId: string): Promise<Gsi> {
   gsiReady ??= loadGsi().then((gsi) => {
@@ -46,7 +44,7 @@ function googleIdentity(clientId: string): Promise<Gsi> {
         });
         if (!result.error) auth.$store.notify('$sessionSignal');
         track(result.error ? 'sign_in_failed' : 'sign_in', { method: 'google' });
-        afterGoogle(!result.error);
+        for (const listener of googleListeners) listener(!result.error);
       },
     });
     return gsi;
@@ -139,15 +137,15 @@ export function SignInPanel({ onDone }: { onDone: () => void }) {
   done.current = onDone;
 
   useEffect(() => {
-    // Official Google button: opens Google's popup without navigating. Dismiss One Tap first so both prompts never show at once.
     const clientId = config.googleClientId;
     const container = google.current;
     if (!clientId || !container) return;
     let cancelled = false;
-    afterGoogle = (ok) => {
+    const onGoogle = (ok: boolean) => {
       if (ok) done.current();
       else setError(m.common_sign_in_google_failed());
     };
+    googleListeners.add(onGoogle);
     void googleIdentity(clientId)
       .then((gsi) => {
         if (cancelled) return;
@@ -165,7 +163,7 @@ export function SignInPanel({ onDone }: { onDone: () => void }) {
       .catch(() => setError(m.common_sign_in_google_unavailable()));
     return () => {
       cancelled = true;
-      afterGoogle = () => undefined;
+      googleListeners.delete(onGoogle);
     };
   }, [config.googleClientId]);
 
@@ -173,12 +171,17 @@ export function SignInPanel({ onDone }: { onDone: () => void }) {
     event.preventDefault();
     setBusy(true);
     setError(null);
-    const result = await auth.emailOtp.sendVerificationOtp({ email, type: 'sign-in' });
-    setBusy(false);
-    if (result.error) setError(result.error.message ?? m.common_sign_in_send_failed());
-    else {
-      track('sign_in_code_sent');
-      setStep('code');
+    try {
+      const result = await auth.emailOtp.sendVerificationOtp({ email, type: 'sign-in' });
+      if (result.error) setError(result.error.message ?? m.common_sign_in_send_failed());
+      else {
+        track('sign_in_code_sent');
+        setStep('code');
+      }
+    } catch {
+      setError(m.common_sign_in_send_failed());
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -186,11 +189,17 @@ export function SignInPanel({ onDone }: { onDone: () => void }) {
     event.preventDefault();
     setBusy(true);
     setError(null);
-    const result = await auth.signIn.emailOtp({ email, otp });
-    setBusy(false);
-    track(result.error ? 'sign_in_failed' : 'sign_in', { method: 'email' });
-    if (result.error) setError(result.error.message ?? m.common_sign_in_invalid_code());
-    else onDone();
+    try {
+      const result = await auth.signIn.emailOtp({ email, otp: otp.trim() });
+      track(result.error ? 'sign_in_failed' : 'sign_in', { method: 'email' });
+      if (result.error) setError(result.error.message ?? m.common_sign_in_invalid_code());
+      else onDone();
+    } catch {
+      track('sign_in_failed', { method: 'email' });
+      setError(m.common_sign_in_invalid_code());
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -202,44 +211,59 @@ export function SignInPanel({ onDone }: { onDone: () => void }) {
         </>
       )}
       {step === 'email' ? (
-        <form onSubmit={sendCode}>
+        <form className="action-form" onSubmit={sendCode}>
           <label>
             {m.common_sign_in_email()}
             <input
               type="email"
+              placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
               autoComplete="email"
             />
           </label>
-          <button type="submit" className="primary" disabled={busy}>
+          <button type="submit" className="button" disabled={busy}>
             {busy ? m.common_sign_in_sending() : m.common_sign_in_send_code()}
           </button>
         </form>
       ) : (
-        <form onSubmit={verify}>
-          <p>{m.common_sign_in_code_sent({ email })}</p>
+        <form className="action-form" onSubmit={verify}>
+          <p className="muted">{m.common_sign_in_code_sent({ email })}</p>
           <label>
             {m.common_sign_in_code()}
             <input
               inputMode="numeric"
               pattern="[0-9]{6}"
+              placeholder="123456"
               value={otp}
               onChange={(e) => setOtp(e.target.value)}
               required
               autoComplete="one-time-code"
             />
           </label>
-          <button type="submit" className="primary" disabled={busy}>
+          <button type="submit" className="button" disabled={busy}>
             {busy ? m.common_sign_in_signing_in() : m.common_sign_in_submit()}
           </button>
-          <button type="button" className="link-button" onClick={() => setStep('email')}>
+          <button
+            type="button"
+            className="link-button"
+            disabled={busy}
+            onClick={() => {
+              setStep('email');
+              setOtp('');
+              setError(null);
+            }}
+          >
             {m.common_sign_in_other_email()}
           </button>
         </form>
       )}
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

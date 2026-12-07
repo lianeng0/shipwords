@@ -102,7 +102,7 @@ describe('SantaCamGenerator SEO and GEO outputs', () => {
     expect(head.meta).toEqual(
       expect.arrayContaining([
         { property: 'og:locale', content: 'en_US' },
-        { name: 'theme-color', content: '#F6F7F9' },
+        { name: 'theme-color', content: '#113329' },
       ]),
     );
     expect(head.scripts).toHaveLength(5);

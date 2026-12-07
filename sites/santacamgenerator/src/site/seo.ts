@@ -5,7 +5,7 @@ import { pageModified } from './page-dates';
 import { DEFAULT_TIER, HERO_ILLUSTRATION, SANTA_SAMPLES, SANTA_SCENES, SITE_LAUNCHED } from './santa-config';
 
 export const CONTACT_EMAIL = 'support@santacamgenerator.com';
-export const THEME_COLOR = '#F6F7F9';
+export const THEME_COLOR = '#113329';
 export const DEFAULT_OG_IMAGE = HERO_ILLUSTRATION.src;
 export const DEFAULT_OG_ALT = HERO_ILLUSTRATION.alt;
 

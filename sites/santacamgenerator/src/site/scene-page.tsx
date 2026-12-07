@@ -46,18 +46,20 @@ export function SceneLandingView({
         ]}
       />
 
-      <header className="hero-head">
-        <p className="kicker">{content.kicker}</p>
-        <h1>{content.h1}</h1>
-        <p className="lead">{content.lead}</p>
-        <ul className="trust-pills">
-          <li>Free on-device frame preview</li>
-          <li>Speaks 1–3 children’s first names</li>
-          <li>No watermark · 24h photo auto-delete</li>
-        </ul>
-      </header>
+      <div className="festive-hero">
+        <header className="hero-head">
+          <p className="kicker">✦ {content.kicker}</p>
+          <h1>{content.h1}</h1>
+          <p className="lead">{content.lead}</p>
+          <ul className="trust-pills">
+            <li>Free on-device frame preview</li>
+            <li>Speaks 1–3 children’s first names</li>
+            <li>No watermark · 24h photo auto-delete</li>
+          </ul>
+        </header>
 
-      <SantaStudio initialScene={content.sceneId} available={available} test={test} />
+        <SantaStudio initialScene={content.sceneId} available={available} test={test} />
+      </div>
 
       <section className="panel">
         <p className="kicker">Camera framing tips</p>

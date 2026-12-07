@@ -6,7 +6,7 @@ Each site in ShipWords looks clearly distinct:
 - `tinydeskai-example`: stage-black `#0f0c0a` + amber gig posters (`Fraunces` / `Anton`)
 - `baby-dance`: warm peach-cream `#FFF8F0` + coral rounded album cards (`Nunito`)
 - `aieffectbox`: dark nocturnal slate-pine `#0b1416` + gold CTAs (`Bricolage Grotesque` / `Plus Jakarta Sans`)
-- **`santacamgenerator`**: **Winter Daylight Almanac & Smart-Home Viewfinder** — crisp frost-birch light canvas, matte charcoal hardware camera bezel, cranberry-holly primary actions, and evergreen pine trust signals.
+- **`santacamgenerator`**: **Christmas Eve Pine & Candlelight Snow** — warm snow-ivory canvas (`#FAF6EE`), deep evergreen pine hero canopy (`#0F3026` → `#154234`) with fairy-light gold glow and subtle snowflake texture, holly-crimson primary actions (`#B91C2E`), and a gilded dark viewfinder monitor.
 
 ## Mood
 
