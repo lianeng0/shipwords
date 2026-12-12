@@ -8,7 +8,7 @@ import { r2Response } from '@shipwords/jobs/r2-range';
 import { jobs } from '@shipwords/jobs/schema';
 import type { JobsEnv } from '@shipwords/jobs/workflow';
 import { and, eq, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm';
-import { PHOTO_FORMATS, PHOTO_MAX_BYTES } from './santa-config';
+import { PHOTO_FORMATS, PHOTO_MAX_BYTES, PHOTO_MIN_SIDE } from './santa-config';
 import { photos, submissions } from './schema';
 import {
   commerceEnabled,
@@ -114,8 +114,12 @@ export async function uploadPhoto(env: JobsEnv, userId: string, request: Request
   }
   const bytes = actualType === 'image/jpeg' ? stripJpegMetadata(rawBytes) : rawBytes;
   const image = imageSize(bytes);
-  if (!image || Math.min(image.width, image.height) < 160) {
-    return errorResponse(422, 'invalid_photo', 'Choose a clear photo at least 160 pixels wide and high.');
+  if (!image || Math.min(image.width, image.height) < PHOTO_MIN_SIDE) {
+    return errorResponse(
+      422,
+      'invalid_photo',
+      `Choose a clear photo at least ${PHOTO_MIN_SIDE} pixels wide and high.`,
+    );
   }
 
   const now = Date.now();
@@ -174,7 +178,7 @@ export async function download(
   return (
     (await r2Response(env.OUTPUTS, output.key, request, {
       ...PRIVATE_HEADERS,
-      'content-disposition': `attachment; filename="santacamgenerator-${entry.scene}-${Number(rawIndex) + 1}.mp4"`,
+      'content-disposition': `${new URL(request.url).searchParams.get('play') === '1' ? 'inline' : 'attachment'}; filename="santacamgenerator-${entry.scene}-${Number(rawIndex) + 1}.mp4"`,
     })) ?? missing()
   );
 }
@@ -213,7 +217,10 @@ export async function removeTaskMedia(env: JobsEnv, userId: string, jobId: strin
     }
     await settleFailure(db, job);
   }
-  return new Response(null, { status: 204, headers: PRIVATE_HEADERS });
+  return new Response(null, {
+    status: 204,
+    headers: { ...PRIVATE_HEADERS, 'X-Task-Status': job?.status ?? 'removed' },
+  });
 }
 
 async function sweepPhotos(env: JobsEnv, db: Db, now: number) {

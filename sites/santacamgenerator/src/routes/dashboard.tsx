@@ -1,11 +1,11 @@
-import { useAccount } from '@shipwords/core/react/account';
 import { createFileRoute, getRouteApi, Link } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { authClient } from '~/lib/auth';
-import { track } from '~/lib/track';
+import { notifyAccountRefresh, useViewerAccount } from '~/lib/studio-state';
+import { track, trackOutcome } from '~/lib/track';
 import { EmailSignIn } from '~/site/email-sign-in';
-import { findScene } from '~/site/santa-config';
-import { siteHead } from '~/site/seo';
+import { DEFAULT_TIER, findScene } from '~/site/santa-config';
+import { formatMoney, siteHead } from '~/site/seo';
 import site from '../../site.config';
 
 const root = getRouteApi('__root__');
@@ -62,28 +62,45 @@ function statusLabel(status: string) {
 function DashboardPage() {
   const auth = authClient(root.useLoaderData().googleClientId);
   const session = auth.useSession();
-  const account = useAccount();
   const viewer = session.data?.user;
   const viewerId = viewer?.id;
+  const account = useViewerAccount(viewerId);
+  const remainingClips = Math.floor((account.data?.balance.available ?? 0) / DEFAULT_TIER.credits);
+  const lowCredits = account.data !== null && account.data.balance.available < DEFAULT_TIER.credits;
   const { job } = Route.useSearch();
   const [snapshot, setSnapshot] = useState<{ userId: string; tasks: Task[] } | null>(null);
   const tasks = snapshot?.userId === viewerId ? (snapshot?.tasks ?? null) : null;
   const [error, setError] = useState('');
+  const mediaRevision = useRef(0);
+  const focusedJob = useRef('');
   const [removing, setRemoving] = useState('');
 
   useEffect(() => {
     if (!viewerId) return;
     const userId = viewerId;
+    const pending = new Set<string>();
     let current = true;
     let timer: ReturnType<typeof setTimeout>;
     async function load() {
       let delay = 15_000;
       try {
         if (document.hidden) return;
+        const revision = mediaRevision.current;
         const response = await fetch('/api/jobs');
         if (!response.ok) throw new Error('Could not load your tasks.');
         const payload = (await response.json()) as { tasks: Task[] };
-        if (current) {
+        if (current && revision === mediaRevision.current) {
+          for (const task of payload.tasks) {
+            if (task.status === 'queued' || task.status === 'submitted') {
+              pending.add(task.id);
+              continue;
+            }
+            const wasPending = pending.delete(task.id);
+            if (wasPending && task.refundedCredits > 0) notifyAccountRefresh();
+            if (task.status === 'succeeded' && task.downloads.length && (wasPending || task.id === job)) {
+              trackOutcome('result_ready', task.id, { scene: task.scene });
+            }
+          }
           setSnapshot({ userId, tasks: payload.tasks });
           if (payload.tasks.some((task) => task.status === 'queued' || task.status === 'submitted')) {
             delay = 4000;
@@ -101,10 +118,11 @@ function DashboardPage() {
       current = false;
       clearTimeout(timer);
     };
-  }, [viewerId]);
+  }, [viewerId, job]);
 
   useEffect(() => {
-    if (!job || !tasks?.some((task) => task.id === job)) return;
+    if (!job || focusedJob.current === job || !tasks?.some((task) => task.id === job)) return;
+    focusedJob.current = job;
     document.getElementById(job)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [job, tasks]);
 
@@ -119,12 +137,18 @@ function DashboardPage() {
     try {
       const response = await fetch(`/api/jobs/${task.id}`, { method: 'DELETE' });
       if (!response.ok) throw new Error('Could not delete the media.');
+      // The job may have started while the confirmation dialog was open.
+      mediaRevision.current++;
+      const status = response.headers.get('X-Task-Status') ?? 'removed';
+      notifyAccountRefresh();
       setSnapshot((current) =>
         current && current.userId === viewerId
           ? {
               ...current,
               tasks: current.tasks.map((item) =>
-                item.id === task.id ? { ...item, deleted: true, downloads: [] } : item,
+                item.id === task.id
+                  ? { ...item, status, deleted: true, downloads: [], downloadUntil: null }
+                  : item,
               ),
             }
           : current,
@@ -158,11 +182,20 @@ function DashboardPage() {
           <div className="account-bar">
             <div className="account-bar-info">
               <span>{viewer.email}</span>
-              {account.data && <span className="balance-pill">{account.data.balance.available} credits</span>}
+              {account.data && (
+                <span className={lowCredits ? 'balance-pill balance-pill-low' : 'balance-pill'}>
+                  {account.data.balance.available} credits · {remainingClips}{' '}
+                  {remainingClips === 1 ? 'clip' : 'clips'}
+                </span>
+              )}
             </div>
             <div className="studio-actions" style={{ marginTop: 0 }}>
-              <Link to="/pricing" className="button button-secondary">
-                Credit packs
+              <Link
+                to="/pricing"
+                search={{ return: '/?resume=1#generator' }}
+                className={lowCredits ? 'button' : 'button button-secondary'}
+              >
+                {lowCredits ? 'Buy credit pack' : 'Credit packs'}
               </Link>
               <button
                 type="button"
@@ -183,6 +216,63 @@ function DashboardPage() {
             </p>
           )}
 
+          <section className="panel order-history">
+            <details>
+              <summary>Recent payments & receipts</summary>
+              {!account.data ? (
+                account.loading ? (
+                  <p>Loading payments…</p>
+                ) : (
+                  <button type="button" className="text-action" onClick={() => void account.refresh()}>
+                    Reload payments
+                  </button>
+                )
+              ) : account.data.orders.length === 0 ? (
+                <p>No paid orders yet.</p>
+              ) : (
+                account.data.orders.map((order) => (
+                  <div className="order-row" key={order.id}>
+                    <div>
+                      <strong>
+                        {site.products.find((pack) => pack.id === order.productId)?.name ?? order.productId} ·{' '}
+                        {formatMoney(order.amountPaid, order.currency)}
+                      </strong>
+                      <p>
+                        {new Date(order.createdAt).toLocaleDateString('en-US')} ·{' '}
+                        {order.amountRefunded > 0
+                          ? `Refunded ${formatMoney(order.amountRefunded, order.currency)}`
+                          : 'Paid'}
+                        {order.dispute && ` · Dispute ${order.dispute}`}
+                      </p>
+                      <span className="mono">Order ID {order.id}</span>
+                    </div>
+                    <a
+                      className="button button-secondary"
+                      target="_blank"
+                      rel="noreferrer"
+                      href={`/api/billing/receipt?order=${encodeURIComponent(order.id)}`}
+                    >
+                      View receipt
+                    </a>
+                  </div>
+                ))
+              )}
+            </details>
+          </section>
+          <div className="task-card-head">
+            <h2>My videos</h2>
+            <Link to="/" hash="generator" className="button button-secondary">
+              Create another video
+            </Link>
+          </div>
+          {tasks?.some(
+            (task) => !task.deleted && (task.status === 'queued' || task.status === 'submitted'),
+          ) && (
+            <p className="notice-box" role="status">
+              This list updates automatically while you’re here. You can close the page. We’ll email you when
+              your video is ready or if generation fails.
+            </p>
+          )}
           {tasks === null ? (
             <p className="muted">Loading your tasks…</p>
           ) : tasks.length === 0 ? (
@@ -208,7 +298,11 @@ function DashboardPage() {
                   <li className="task-card" key={task.id} data-selected={task.id === job} id={task.id}>
                     <div className="task-card-head">
                       <strong>{sceneInfo ? `Santa Cam · ${sceneInfo.label}` : task.scene}</strong>
-                      <span className={statusClass(task.status)}>{statusLabel(task.status)}</span>
+                      <span className={statusClass(task.status)}>
+                        {task.deleted && task.status !== 'canceled' && task.status !== 'failed'
+                          ? 'Removed'
+                          : statusLabel(task.status)}
+                      </span>
                     </div>
                     <p className="mono muted">
                       {task.seconds}s · {task.costCredits} credits
@@ -218,6 +312,17 @@ function DashboardPage() {
                       <p className="muted">Media removed.</p>
                     ) : (
                       <>
+                        {downloadActive && task.downloads[0] && (
+                          // biome-ignore lint/a11y/useMediaCaption: Private generated clips do not have a caption track.
+                          <video
+                            className="result-player"
+                            aria-label="Your generated Santa video"
+                            controls
+                            playsInline
+                            preload="none"
+                            src={`${task.downloads[0]}?play=1`}
+                          />
+                        )}
                         {downloadActive && task.downloadUntil !== null && (
                           <p className="muted">
                             Download available until{' '}
@@ -229,21 +334,22 @@ function DashboardPage() {
                         )}
                         {downloadExpired && <p className="muted">Download window expired.</p>}
                         <div className="studio-actions">
-                          {task.downloads.map((url, index) => (
-                            <a
-                              key={url}
-                              href={url}
-                              className={index === 0 ? 'button' : 'button button-secondary'}
-                              onClick={() =>
-                                track('result_download', {
-                                  scene: task.scene,
-                                  kind: index === 0 ? 'video' : 'extra',
-                                })
-                              }
-                            >
-                              {index === 0 ? 'Download MP4 video' : `Download file ${index + 1}`}
-                            </a>
-                          ))}
+                          {downloadActive &&
+                            task.downloads.map((url, index) => (
+                              <a
+                                key={url}
+                                href={url}
+                                className={index === 0 ? 'button' : 'button button-secondary'}
+                                onClick={() =>
+                                  track('result_download', {
+                                    scene: task.scene,
+                                    kind: index === 0 ? 'video' : 'extra',
+                                  })
+                                }
+                              >
+                                {index === 0 ? 'Download MP4 video' : `Download file ${index + 1}`}
+                              </a>
+                            ))}
                           <button
                             type="button"
                             className="button button-danger"

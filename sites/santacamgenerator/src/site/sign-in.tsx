@@ -109,7 +109,10 @@ export function SignInDialog() {
       ref={dialog}
       className="dialog sign-in-dialog"
       aria-labelledby="sign-in-title"
-      onClose={() => setOpen(false)}
+      onClose={() => {
+        pending = null;
+        setOpen(false);
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) close();
       }}
@@ -133,6 +136,16 @@ export function SignInPanel({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState<'email' | 'code'>('email');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
+  const resendAt = useRef(0);
+  useEffect(() => {
+    if (!cooldown) return;
+    const id = window.setTimeout(
+      () => setCooldown(Math.max(0, Math.ceil((resendAt.current - Date.now()) / 1000))),
+      1000,
+    );
+    return () => window.clearTimeout(id);
+  }, [cooldown]);
   const done = useRef(onDone);
   done.current = onDone;
 
@@ -167,8 +180,9 @@ export function SignInPanel({ onDone }: { onDone: () => void }) {
     };
   }, [config.googleClientId]);
 
-  async function sendCode(event: FormEvent) {
-    event.preventDefault();
+  async function sendCode(event?: FormEvent) {
+    event?.preventDefault();
+    if (busy || (step === 'code' && cooldown)) return;
     setBusy(true);
     setError(null);
     try {
@@ -176,6 +190,9 @@ export function SignInPanel({ onDone }: { onDone: () => void }) {
       if (result.error) setError(result.error.message ?? m.common_sign_in_send_failed());
       else {
         track('sign_in_code_sent');
+        setOtp('');
+        resendAt.current = Date.now() + 60_000;
+        setCooldown(60);
         setStep('code');
       }
     } catch {
@@ -244,6 +261,14 @@ export function SignInPanel({ onDone }: { onDone: () => void }) {
           </label>
           <button type="submit" className="button" disabled={busy}>
             {busy ? m.common_sign_in_signing_in() : m.common_sign_in_submit()}
+          </button>
+          <button
+            type="button"
+            className="link-button"
+            disabled={busy || cooldown > 0}
+            onClick={() => void sendCode()}
+          >
+            {cooldown ? `Resend code in ${cooldown}s` : 'Resend code'}
           </button>
           <button
             type="button"

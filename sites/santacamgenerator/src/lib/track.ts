@@ -72,3 +72,20 @@ export function identify(userId: string) {
   identified = userId;
   later(() => rybbit()?.identify?.(userId));
 }
+
+// Keep identifiers local. A refresh or another poll must not count the same result twice.
+const seenOutcomes = new Set<string>();
+
+export function trackOutcome(name: 'result_ready' | 'payment_confirmed', id: string, props?: Props) {
+  if (typeof window === 'undefined' || analyticsDisabled()) return;
+  const key = `santacamgenerator:${name}:${id}`;
+  if (seenOutcomes.has(key)) return;
+  seenOutcomes.add(key);
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+  } catch {
+    // In-memory deduplication still works when storage is restricted.
+  }
+  track(name, props);
+}

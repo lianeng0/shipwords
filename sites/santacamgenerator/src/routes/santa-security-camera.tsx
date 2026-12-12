@@ -69,11 +69,11 @@ const SECURITY_CONTENT: ScenePageContent = {
 
 export const Route = createFileRoute('/santa-security-camera')({
   loader: async () => {
-    const { test } = await getAvailability();
+    const { test, checkout } = await getAvailability();
     const available = SITE_LAUNCHED || test;
-    return { available, test: test && available };
+    return { available, test, checkout };
   },
-  head: () => {
+  head: ({ loaderData }) => {
     const title = 'Santa on Security Camera Video Generator — SantaCamGenerator';
     const description = `Create a Santa caught on security camera video of your house from one empty room photo. ${DEFAULT_TIER.seconds}s AI MP4 with spoken children’s names and free on-device frame preview.`;
     return siteHead({
@@ -96,6 +96,7 @@ export const Route = createFileRoute('/santa-security-camera')({
                 'Santa Caught on Security Camera Generator',
                 description,
                 '/santa-security-camera',
+                loaderData?.checkout,
               ),
               faqJsonLd(SECURITY_CONTENT.faq),
             ]
@@ -107,6 +108,8 @@ export const Route = createFileRoute('/santa-security-camera')({
 });
 
 function SecurityCameraPage() {
-  const { available, test } = Route.useLoaderData();
-  return <SceneLandingView content={SECURITY_CONTENT} available={available} test={test} />;
+  const { available, test, checkout } = Route.useLoaderData();
+  return (
+    <SceneLandingView content={SECURITY_CONTENT} available={available} test={test} checkout={checkout} />
+  );
 }

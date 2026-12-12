@@ -1,6 +1,6 @@
 # SantaCamGenerator
 
-- **Status**: Live (Stripe checkout pending)
+- **Status**: Live (Stripe checkout enabled)
 - **Domain**: santacamgenerator.com
 - **Target keyword**: `santa caught on camera` / `santa cam generator` (transactional AI Santa camera video generator from one room or porch photo)
 - **Competitors**: Generic Christmas video apps and mobile-only overlay apps that require app-store downloads or only paste static 2D Santa stickers onto clips
@@ -22,18 +22,23 @@ It uses the native-audio MiniMax H3 generation pipeline (`@shipwords/jobs`) dire
 
 ## SEO Route Map
 
-| Route                                               | Target Cluster / Role                                                                                                                            |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/`                                                 | P0 transactional hub (`santa caught on camera generator`, `ai santa caught on camera`, `santa cam generator`, `free` preview, `app` web utility) |
-| `/santa-doorbell-camera`                            | P1 scene preset (`santa doorbell camera video`, `santa on doorbell camera`, `santa caught on doorbell camera`)                                   |
-| `/santa-security-camera`                            | P1 scene preset (`santa on security camera`, `santa caught on security camera`, `santa in my house video`, `santa cam video of my house`)        |
-| `/guides/how-to-make-santa-caught-on-camera-video`  | P2 tutorial & TikTok sharing guide (`how to make a santa caught on camera video`, `how to catch santa on camera`)                                |
-| `/guides/santa-caught-on-camera-in-real-life`       | P2 honest AI explainer (`santa caught on camera in real life` — clearly labeled AI-generated holiday fiction)                                    |
-| `/guides/photo-privacy`                             | Photo privacy, EXIF stripping, 24-hour source photo expiry, and instant deletion                                                                 |
-| `/samples`                                          | Verified unedited 8-second sample outputs with measured technical metadata and `VideoObject` JSON-LD                                             |
-| `/pricing`                                          | One-time credit packs (`30 / 90 / 300 credits`), Stripe checkout, refund distinction                                                             |
-| `/dashboard`                                        | Signed-in task status, 7-day owner-only downloads, instant media deletion (`noindex`)                                                            |
-| `/about`, `/privacy`, `/terms`, `/refunds`, `/dmca` | Editorial standards, contact, and payment-compliant legal pages                                                                                  |
+| Route                                                    | Target Cluster / Role                                                                                                                            |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/`                                                      | P0 transactional hub (`santa caught on camera generator`, `ai santa caught on camera`, `santa cam generator`, `free` preview, `app` web utility) |
+| `/santa-doorbell-camera`                                 | P1 scene preset (`santa doorbell camera video`, `santa on doorbell camera`, `santa caught on doorbell camera`)                                   |
+| `/santa-security-camera`                                 | P1 scene preset (`santa on security camera`, `santa caught on security camera`)                                                                  |
+| `/personalized-santa-video`                              | Spoken names, sibling greetings, pronunciation and preview limits                                                                                |
+| `/catch-santa-in-my-house`                               | Home staging and gift placement (`santa in my house video`, `santa cam video of my house`)                                                       |
+| `/guides/christmas-eve-santa-camera`                     | Christmas Eve photo and playback checklist                                                                                                       |
+| `/samples/{living-room,doorbell-camera,security-camera}` | Individual watch pages with `VideoObject`, English captions and opening-frame comparisons                                                        |
+| `/video-sitemap.xml`                                     | Video discovery feed for the three watch pages                                                                                                   |
+| `/guides/how-to-make-santa-caught-on-camera-video`       | P2 tutorial & TikTok sharing guide (`how to make a santa caught on camera video`, `how to catch santa on camera`)                                |
+| `/guides/santa-caught-on-camera-in-real-life`            | P2 honest AI explainer (`santa caught on camera in real life` — clearly labeled AI-generated holiday fiction)                                    |
+| `/guides/photo-privacy`                                  | Photo privacy, EXIF stripping, 24-hour source photo expiry, and instant deletion                                                                 |
+| `/samples`                                               | Verified unedited 8-second sample outputs with measured technical metadata and `ItemList` links to watch pages                                   |
+| `/pricing`                                               | One-time credit packs (`30 / 90 / 300 credits`), Stripe checkout, refund distinction                                                             |
+| `/dashboard`                                             | Signed-in task status, 7-day owner-only downloads, instant media deletion (`noindex`)                                                            |
+| `/about`, `/privacy`, `/terms`, `/refunds`, `/dmca`      | Editorial standards, contact, and payment-compliant legal pages                                                                                  |
 
 ## Local Development
 

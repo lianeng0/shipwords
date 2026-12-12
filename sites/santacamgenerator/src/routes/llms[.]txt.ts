@@ -6,8 +6,9 @@ import site from '../../site.config';
 export const Route = createFileRoute('/llms.txt')({
   server: {
     handlers: {
-      GET: () => {
-        const { summary, pages } = buildLlmsPayload();
+      GET: async () => {
+        const { checkoutEnabled } = await import('~/core.server');
+        const { summary, pages } = buildLlmsPayload(undefined, checkoutEnabled());
         return llmsTxt(site, summary, pages);
       },
     },

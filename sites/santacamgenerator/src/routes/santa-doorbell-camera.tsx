@@ -68,11 +68,11 @@ const DOORBELL_CONTENT: ScenePageContent = {
 
 export const Route = createFileRoute('/santa-doorbell-camera')({
   loader: async () => {
-    const { test } = await getAvailability();
+    const { test, checkout } = await getAvailability();
     const available = SITE_LAUNCHED || test;
-    return { available, test: test && available };
+    return { available, test, checkout };
   },
-  head: () => {
+  head: ({ loaderData }) => {
     const title = 'Santa Doorbell Camera Video Generator — SantaCamGenerator';
     const description = `Create a Santa caught on doorbell camera AI video from one front-porch or entryway photo. Speaks 1–3 children’s names in an ${DEFAULT_TIER.seconds}s MP4 with free on-device preview.`;
     return siteHead({
@@ -95,6 +95,7 @@ export const Route = createFileRoute('/santa-doorbell-camera')({
                 'Santa Caught on Doorbell Camera Generator',
                 description,
                 '/santa-doorbell-camera',
+                loaderData?.checkout,
               ),
               faqJsonLd(DOORBELL_CONTENT.faq),
             ]
@@ -106,6 +107,8 @@ export const Route = createFileRoute('/santa-doorbell-camera')({
 });
 
 function DoorbellCameraPage() {
-  const { available, test } = Route.useLoaderData();
-  return <SceneLandingView content={DOORBELL_CONTENT} available={available} test={test} />;
+  const { available, test, checkout } = Route.useLoaderData();
+  return (
+    <SceneLandingView content={DOORBELL_CONTENT} available={available} test={test} checkout={checkout} />
+  );
 }

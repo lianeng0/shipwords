@@ -196,7 +196,9 @@ it('handles dispatch retry without double-charging and revokes media on delete',
   const vendorReq = new Request(`${origin}/vendor/${entry.vendorToken}/${photo!.key}`);
   expect((await vendorMedia(api, vendorReq, entry.vendorToken, photo!.key)).status).toBe(200);
 
-  expect((await removeTaskMedia(api, userId, jobId)).status).toBe(204);
+  const canceled = await removeTaskMedia(api, userId, jobId);
+  expect(canceled.status).toBe(204);
+  expect(canceled.headers.get('X-Task-Status')).toBe('canceled');
   expect((await getBalance(db, userId)).available).toBe(30);
   expect((await vendorMedia(api, vendorReq, entry.vendorToken, photo!.key)).status).toBe(404);
   expect(await delivery.canNotify(db, jobId)).toBe(false);
@@ -230,12 +232,26 @@ it('enforces owner-only ranged downloads and no abusive refund on already-submit
   expect(ok.headers.get('content-disposition')).toContain('santacamgenerator-living-room-1.mp4');
   expect(new Uint8Array(await ok.arrayBuffer())).toEqual(clip.slice(0, 3));
 
+  const playback = new Request(`${req.url}?play=1`, { headers: req.headers });
+  expect((await download(api, 'other-user', playback, jobId, '0')).status).toBe(404);
+  const stream = await download(api, userId, playback, jobId, '0');
+  expect(stream.status).toBe(206);
+  expect(stream.headers.get('content-disposition')).toMatch(/^inline;/);
+  expect(stream.headers.get('cache-control')).toContain('no-store');
+  expect(new Uint8Array(await stream.arrayBuffer())).toEqual(clip.slice(0, 3));
+  expect(ok.headers.get('content-disposition')).toMatch(/^attachment;/);
+  await removeTaskMedia(api, userId, jobId);
+  expect((await download(api, userId, playback, jobId, '0')).status).toBe(404);
+  expect((await download(api, userId, req, jobId, '0')).status).toBe(404);
+
   // Submitted job deletion revokes access without refunding credits
   const second = await fixture(30);
   const sub = await second.start({ scene: 'doorbell-camera' });
   const { jobId: job2 } = await sub.json<{ jobId: string }>();
   expect(await markSubmitted(db, job2, 'minimax_123')).toBe(true);
-  expect((await removeTaskMedia(second.api, second.userId, job2)).status).toBe(204);
+  const removed = await removeTaskMedia(second.api, second.userId, job2);
+  expect(removed.status).toBe(204);
+  expect(removed.headers.get('X-Task-Status')).toBe('submitted');
   expect((await getBalance(db, second.userId)).available).toBe(0);
   expect(await (await listTasks(second.api, second.userId)).json()).toMatchObject({
     tasks: [{ id: job2, scene: 'doorbell-camera', status: 'submitted', refundedCredits: 0, deleted: true }],

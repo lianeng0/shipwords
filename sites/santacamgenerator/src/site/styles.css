@@ -284,6 +284,37 @@ main.container {
   padding: 0;
 }
 
+.nav .nav-credits {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  background: var(--pine-soft);
+  border: 1px solid var(--pine-line);
+  color: var(--pine);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.nav .nav-credits:hover {
+  border-color: var(--pine);
+  color: var(--pine-deep);
+}
+
+.nav .nav-credits-low {
+  background: var(--cranberry-soft);
+  border-color: rgb(185 28 46 / 0.35);
+  color: var(--cranberry);
+}
+
+.nav .nav-credits-low:hover {
+  background: var(--cranberry);
+  border-color: var(--cranberry);
+  color: #ffffff;
+}
+
 .nav-avatar img {
   width: 100%;
   height: 100%;
@@ -302,7 +333,7 @@ main.container {
   color: var(--muted);
 }
 
-.breadcrumbs li + li::before {
+.breadcrumbs :where(li) + li::before {
   content: "/";
   margin-right: 0.4rem;
   color: var(--line-strong);
@@ -333,41 +364,6 @@ main.container {
   display: flex;
   flex-direction: column;
   gap: 1.65rem;
-}
-
-.festive-hero .hero-head {
-  max-width: 50rem;
-}
-
-.festive-hero .kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.28rem 0.78rem;
-  border-radius: 999px;
-  background: rgb(245 214 142 / 0.14);
-  border: 1px solid rgb(245 214 142 / 0.35);
-  color: var(--gold-bright);
-  margin-bottom: 0.85rem;
-}
-
-.festive-hero h1 {
-  color: #fffdf8;
-  text-shadow: 0 2px 18px rgb(0 0 0 / 0.25);
-}
-
-.festive-hero .lead {
-  color: #e4ede8;
-}
-
-.festive-hero .trust-pills li {
-  background: rgb(255 253 248 / 0.1);
-  border: 1px solid rgb(245 214 142 / 0.28);
-  color: #f6efe0;
-}
-
-.festive-hero .trust-pills li::before {
-  color: var(--gold-bright);
 }
 
 /* Standard Hero header (for Pricing, Samples, Dashboard, etc.) */
@@ -425,6 +421,41 @@ main.container {
   font-weight: 700;
 }
 
+.festive-hero .hero-head {
+  max-width: 50rem;
+}
+
+.festive-hero .kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.78rem;
+  border-radius: 999px;
+  background: rgb(245 214 142 / 0.14);
+  border: 1px solid rgb(245 214 142 / 0.35);
+  color: var(--gold-bright);
+  margin-bottom: 0.85rem;
+}
+
+.festive-hero h1 {
+  color: #fffdf8;
+  text-shadow: 0 2px 18px rgb(0 0 0 / 0.25);
+}
+
+.festive-hero .lead {
+  color: #e4ede8;
+}
+
+:where(.festive-hero) .trust-pills li {
+  background: rgb(255 253 248 / 0.1);
+  border: 1px solid rgb(245 214 142 / 0.28);
+  color: #f6efe0;
+}
+
+:where(.festive-hero) .trust-pills li::before {
+  color: var(--gold-bright);
+}
+
 /* Santa Cam Studio Card */
 .studio-shell {
   background: var(--surface);
@@ -446,6 +477,15 @@ main.container {
   font-size: 0.82rem;
 }
 
+.studio-shell,
+.viewfinder-column {
+  scroll-margin-top: 8rem;
+}
+
+.preview-jump {
+  display: none;
+}
+
 .studio-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
@@ -454,6 +494,13 @@ main.container {
 }
 
 @media (max-width: 900px) {
+  .preview-jump {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    text-decoration: underline;
+  }
+
   .studio-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -490,9 +537,107 @@ main.container {
   gap: 0.5rem;
 }
 
+@media (max-width: 960px) {
+  .nav-pages {
+    order: 3;
+    width: 100%;
+    gap: 0.25rem 1rem;
+    justify-content: center;
+  }
+
+  .nav-account {
+    margin-left: auto;
+    gap: 0.45rem;
+    flex-wrap: nowrap;
+  }
+}
+
+@media (max-width: 374px) {
+  .topbar .brand-mark {
+    display: none;
+  }
+}
+
 @media (max-width: 480px) {
-  .scene-tabs {
-    grid-template-columns: minmax(0, 1fr);
+  .topbar .brand {
+    font-size: clamp(0.85rem, 4vw, 1.05rem);
+    gap: 0.3rem;
+  }
+
+  .topbar .brand-mark {
+    width: 26px;
+    height: 26px;
+  }
+
+  .nav-buy {
+    display: none;
+  }
+
+  .nav-account .nav-credits {
+    padding-inline: 0.45rem;
+    font-size: 0.72rem;
+  }
+
+  .nav-account .nav-avatar {
+    width: 44px;
+    height: 44px;
+  }
+
+  .studio-grid .scene-tab {
+    min-height: 44px;
+    padding: 0.45rem 0.15rem;
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+  }
+
+  .topbar-inner {
+    padding: 0.5rem 0.85rem;
+    gap: 0.3rem;
+  }
+
+  .nav-pages {
+    display: grid;
+    grid-template-columns: repeat(5, auto);
+    gap: 0.25rem;
+    justify-content: space-between;
+  }
+
+  .nav-pages a {
+    font-size: clamp(0.7rem, 3.2vw, 0.87rem);
+    text-align: center;
+    line-height: 1.1;
+  }
+
+  .nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .container {
+    padding-inline: 0.85rem;
+  }
+
+  .festive-hero {
+    padding: 1rem 0.65rem;
+    gap: 1rem;
+  }
+
+  .festive-hero .hero-head {
+    padding-inline: 0.4rem;
+  }
+
+  .studio-shell {
+    padding: 0.8rem;
+  }
+
+  .trust-pills {
+    gap: 0.35rem;
+  }
+
+  .trust-pills li {
+    padding: 0.2rem 0.45rem;
+    font-size: 0.78rem;
   }
 }
 
@@ -529,6 +674,7 @@ main.container {
 }
 
 .dropzone {
+  position: relative;
   border: 1.5px dashed var(--input-border);
   border-radius: 12px;
   background: var(--canvas);
@@ -574,8 +720,32 @@ main.container {
 }
 
 .dropzone input[type="file"] {
-  font-size: 0.86rem;
-  max-width: 100%;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.dropzone:focus-within {
+  outline: 3px solid var(--pine);
+  outline-offset: 3px;
+}
+
+:where(.dropzone) .text-action {
+  position: relative;
+  z-index: 1;
+  min-height: 44px;
+}
+
+.pick-photo {
+  align-self: flex-start;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  background: var(--pine);
+  color: white;
+  font-weight: 600;
 }
 
 .text-action {
@@ -624,7 +794,7 @@ main.container {
   background: #ffffff;
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: 0.96rem;
+  font-size: 1rem;
   box-shadow: inset 0 1px 2px rgb(27 34 30 / 0.05);
   transition:
     border-color 140ms ease,
@@ -741,6 +911,158 @@ main.container {
   align-items: center;
 }
 
+.studio-balance-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.85rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 12px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+}
+
+.studio-balance-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.65rem;
+}
+
+.studio-balance-link {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.generate-hint {
+  margin: -0.35rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.credit-checkout-card {
+  padding: 1.1rem 1.15rem;
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--gold-soft) 0%, var(--surface) 100%);
+  border: 1.5px solid rgb(217 164 65 / 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.credit-checkout-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.75rem;
+}
+
+.credit-checkout-need {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #6b4e13;
+}
+
+.credit-checkout-title {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.98rem;
+  color: var(--pine-deep);
+}
+
+.credit-checkout-note {
+  margin: -0.3rem 0 0;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+
+.pack-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+@media (max-width: 560px) {
+  .pack-picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pack-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.18rem;
+  padding: 0.72rem 0.78rem;
+  border-radius: 11px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    background-color 140ms ease;
+}
+
+.pack-option:hover:not(:disabled) {
+  border-color: var(--pine);
+}
+
+.pack-option-selected {
+  border-color: var(--cranberry);
+  background: var(--cranberry-soft);
+  box-shadow: 0 0 0 2px rgb(185 28 46 / 0.16);
+}
+
+.pack-option-selected:hover:not(:disabled) {
+  border-color: var(--cranberry);
+}
+
+.pack-option-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  font-size: 0.84rem;
+  color: var(--pine-deep);
+}
+
+.pack-option-tag {
+  padding: 0.08rem 0.42rem;
+  border-radius: 999px;
+  background: var(--cranberry);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.pack-option-price {
+  font-family: var(--font-display);
+  font-size: 1.38rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.pack-option-meta {
+  font-size: 0.73rem;
+  color: var(--muted);
+}
+
+.credit-checkout-foot {
+  margin: -0.15rem 0 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
 /* Christmas Eve Hardware Viewfinder Monitor */
 .viewfinder-column {
   min-width: 0;
@@ -811,15 +1133,23 @@ main.container {
 .preview-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 10;
   background: #070c0a;
   overflow: hidden;
 }
 
+.sample-comparison img {
+  width: 100%;
+  height: auto;
+  max-height: 48svh;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
 .preview-stage img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
+  max-height: 65svh;
+  object-fit: contain;
   display: block;
   transition: filter 180ms ease;
 }
@@ -1029,6 +1359,10 @@ main.container {
   font-size: 0.92rem;
 }
 
+.studio-shell > .notice-box {
+  margin-bottom: 1rem;
+}
+
 .notice-success {
   background: var(--pine-soft);
   border-color: var(--pine-line);
@@ -1158,6 +1492,42 @@ main.container {
   width: 100%;
   height: auto;
   max-height: 22rem;
+}
+
+.sample-watch video {
+  max-height: 65svh;
+  object-fit: contain;
+}
+
+.studio-comparison {
+  margin-top: 1rem;
+  color: var(--ink);
+}
+
+.studio-comparison summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.sample-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-block: 1.5rem;
+}
+
+.sample-comparison figure {
+  margin: 0;
+}
+
+.sample-comparison figcaption {
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.article .sample-card {
+  margin-bottom: 1rem;
 }
 
 .sample-card-body {
@@ -1433,11 +1803,6 @@ main.container {
   color: var(--pine-deep);
 }
 
-.faq details p {
-  margin: 0.65rem 0 0;
-  color: var(--ink-soft);
-}
-
 /* Festive Evergreen Closer CTA */
 .closer {
   background:
@@ -1472,6 +1837,12 @@ main.container {
 }
 
 /* Editorial Articles & Legal */
+:is(.article, .before-pay, .section-foot, .section-head, .notice-box, .bezel-note, td, .plan-fine)
+  a:not(.button) {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .article h1 {
   font-size: clamp(1.8rem, 3.6vw, 2.55rem);
   margin-bottom: 0.6rem;
@@ -1512,6 +1883,11 @@ main.container {
   margin: 0;
 }
 
+.faq details p {
+  margin: 0.65rem 0 0;
+  color: var(--ink-soft);
+}
+
 .article-cta {
   margin-top: 2rem;
   padding-top: 1.35rem;
@@ -1542,6 +1918,31 @@ main.container {
 }
 
 /* Dashboard & Account */
+.result-player {
+  display: block;
+  margin-block: 1rem;
+  width: 100%;
+  max-height: 65svh;
+  background: #070c0a;
+  border-radius: 12px;
+}
+
+.order-history summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.order-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
 .account-bar {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -1555,6 +1956,8 @@ main.container {
 }
 
 .account-bar-info {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -1569,6 +1972,12 @@ main.container {
   color: var(--pine);
   font-family: var(--font-mono);
   font-size: 0.84rem;
+}
+
+.balance-pill-low {
+  background: var(--cranberry-soft);
+  color: var(--cranberry);
+  border: 1px solid rgb(185 28 46 / 0.28);
 }
 
 .task-list {

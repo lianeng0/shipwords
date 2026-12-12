@@ -1,13 +1,18 @@
-import { createFileRoute, Link, notFound } from '@tanstack/react-router';
-import { findGuide, visibleGuides } from '~/site/guides';
+import { createFileRoute, Link, notFound, redirect } from '@tanstack/react-router';
+import { track } from '~/lib/track';
+import { findGuide, legacyGuideSlug, visibleGuides } from '~/site/guides';
 import { formatReviewDate } from '~/site/page-dates';
-import { Breadcrumbs, FactTable } from '~/site/product-facts';
-import { SITE_LAUNCHED } from '~/site/santa-config';
+import { Breadcrumbs, FactTable, SampleComparison, SampleVideoCard } from '~/site/product-facts';
+import { SANTA_SAMPLES, SITE_LAUNCHED } from '~/site/santa-config';
 import { articleJsonLd, breadcrumbJsonLd, faqJsonLd, siteHead } from '~/site/seo';
 import site from '../../site.config';
 
 export const Route = createFileRoute('/guides/$slug')({
   loader: ({ params }) => {
+    const canonicalSlug = legacyGuideSlug(params.slug);
+    if (canonicalSlug) {
+      throw redirect({ to: '/guides/$slug', params: { slug: canonicalSlug }, statusCode: 301 });
+    }
     const guide = findGuide(params.slug);
     if (!guide) throw notFound();
     return { guide, published: SITE_LAUNCHED };
@@ -47,6 +52,10 @@ export const Route = createFileRoute('/guides/$slug')({
 
 function GuidePage() {
   const { guide } = Route.useLoaderData();
+  const example =
+    guide.slug === 'santa-caught-on-camera-in-real-life'
+      ? SANTA_SAMPLES.find((sample) => sample.sceneId === 'living-room')
+      : undefined;
   const siblingGuides = visibleGuides().filter((item) => item.slug !== guide.slug);
 
   return (
@@ -71,6 +80,53 @@ function GuidePage() {
           <strong>Quick answer</strong>
           <p>{guide.directAnswer}</p>
         </div>
+
+        {example && (
+          <section>
+            <h2>Watch Santa visit a living room</h2>
+            <SampleVideoCard sample={example} />
+            <div className="studio-actions">
+              <Link
+                to="/"
+                className="button"
+                onClick={() => track('guide_generator_click', { ui_location: 'living_room_example' })}
+              >
+                Make Your Own Santa Video
+              </Link>
+              <Link to="/personalized-santa-video">How spoken names work</Link>
+            </div>
+            <SampleComparison sample={example} />
+            <p>
+              Watch the space between the fireplace and the tree. Leaving that patch of floor clear gives
+              Santa room to put down a present.
+            </p>
+          </section>
+        )}
+
+        {guide.slug === 'how-to-make-santa-caught-on-camera-video' && (
+          <section>
+            <h2>How to catch Santa on camera at home</h2>
+            <p>
+              Start with the example closest to your camera angle. Compare the opening frame with the spot
+              where Santa sets down a gift.
+            </p>
+            <div className="studio-actions">
+              <Link to="/samples/$scene" params={{ scene: 'living-room' }}>
+                Watch a tree cam
+              </Link>
+              <Link to="/samples/$scene" params={{ scene: 'doorbell-camera' }}>
+                Watch a doorbell cam
+              </Link>
+              <Link
+                to="/catch-santa-in-my-house"
+                className="button"
+                onClick={() => track('guide_generator_click', { ui_location: 'tutorial_angles' })}
+              >
+                Try my room photo
+              </Link>
+            </div>
+          </section>
+        )}
 
         {guide.sections.map((section) => (
           <section key={section.heading}>
@@ -104,7 +160,11 @@ function GuidePage() {
         )}
 
         <div className="article-cta">
-          <Link to={guide.ctaPath} className="button">
+          <Link
+            to={guide.ctaPath}
+            className="button"
+            onClick={() => track('guide_generator_click', { ui_location: guide.slug })}
+          >
             {guide.ctaLabel}
           </Link>
           <span className="muted">Free on-device frame preview before signing in or spending credits.</span>

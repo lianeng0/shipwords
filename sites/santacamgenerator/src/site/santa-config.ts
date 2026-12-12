@@ -1,6 +1,7 @@
 export const CHILD_NAME_LIMIT = 20;
 export const MAX_CHILD_NAMES = 3;
 export const PHOTO_FORMATS = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export const PHOTO_MIN_SIDE = 160;
 export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 export const SITE_LAUNCHED = true;
 
@@ -116,6 +117,12 @@ export const SANTA_TIERS: readonly SantaTier[] = [
 
 export const DEFAULT_TIER = SANTA_TIERS[0]!;
 
+interface SampleImage {
+  src: string;
+  width: number;
+  height: number;
+}
+
 export interface SantaSample {
   id: string;
   title: string;
@@ -123,6 +130,8 @@ export interface SantaSample {
   captionLine: string;
   src: string;
   poster: string;
+  previewPoster: SampleImage;
+  opening: SampleImage;
   captions: string;
   seconds: number;
   width: number;
@@ -140,6 +149,8 @@ export const SANTA_SAMPLES: readonly SantaSample[] = [
     captionLine: '“Merry Christmas, Maya and Liam!”',
     src: '/samples/santa-living-room.mp4',
     poster: '/samples/santa-living-room.webp',
+    previewPoster: { src: '/samples/santa-living-room-preview.webp', width: 784, height: 448 },
+    opening: { src: '/samples/santa-living-room-opening.webp', width: 768, height: 439 },
     captions: '/samples/santa-living-room.vtt',
     seconds: 8,
     width: 1344,
@@ -155,6 +166,8 @@ export const SANTA_SAMPLES: readonly SantaSample[] = [
     captionLine: '“Merry Christmas, Clay, Noah, and Leo!”',
     src: '/samples/santa-entryway.mp4',
     poster: '/samples/santa-entryway.webp',
+    previewPoster: { src: '/samples/santa-entryway-preview.webp', width: 784, height: 448 },
+    opening: { src: '/samples/santa-entryway-opening.webp', width: 768, height: 439 },
     captions: '/samples/santa-entryway.vtt',
     seconds: 8,
     width: 1344,
@@ -170,6 +183,8 @@ export const SANTA_SAMPLES: readonly SantaSample[] = [
     captionLine: '“Merry Christmas, Emma!”',
     src: '/samples/santa-cozy-room.mp4',
     poster: '/samples/santa-cozy-room.webp',
+    previewPoster: { src: '/samples/santa-cozy-room-preview.webp', width: 448, height: 784 },
+    opening: { src: '/samples/santa-cozy-room-opening.webp', width: 439, height: 768 },
     captions: '/samples/santa-cozy-room.vtt',
     seconds: 8,
     width: 768,

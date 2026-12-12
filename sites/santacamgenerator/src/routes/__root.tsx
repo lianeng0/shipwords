@@ -5,11 +5,13 @@ import { type ReactNode, useEffect } from 'react';
 import { analyticsPreferenceScript } from '~/lib/analytics-preferences';
 import { authClient } from '~/lib/auth';
 import { getPublicConfig } from '~/lib/public-config';
+import { useAccountSource, ViewerAccountContext } from '~/lib/studio-state';
 import { identify, track } from '~/lib/track';
 import { m } from '~/paraglide/messages.js';
 import { getLocale, setLocale } from '~/paraglide/runtime.js';
 import { visibleGuides } from '~/site/guides';
 import { SUPPORT_EMAIL } from '~/site/legal';
+import { DEFAULT_TIER } from '~/site/santa-config';
 import { THEME_COLOR } from '~/site/seo';
 import { openSignIn, promptGoogleOneTap, SignInDialog } from '~/site/sign-in';
 import appCss from '~/site/styles.css?url';
@@ -110,7 +112,10 @@ function Layout() {
   const auth = authClient(config.googleClientId);
   const session = auth.useSession();
   const user = session.data?.user;
+  const account = useAccountSource(user?.id);
   const guides = visibleGuides();
+  const navCredits = account.data?.balance.available;
+  const navLowCredits = navCredits !== undefined && navCredits < DEFAULT_TIER.credits;
 
   useEffect(() => {
     captureAttribution();
@@ -135,7 +140,7 @@ function Layout() {
               SantaCam<span className="brand-accent">Generator</span>
             </span>
           </Link>
-          <nav className="nav" aria-label="Main">
+          <nav className="nav nav-pages" aria-label="Main">
             <Link to="/santa-doorbell-camera">Doorbell Cam</Link>
             <Link to="/santa-security-camera">Security Cam</Link>
             <Link to="/samples">Samples</Link>
@@ -145,22 +150,41 @@ function Layout() {
             <Link to="/dashboard" search={{ job: undefined }}>
               {m.common_nav_dashboard()}
             </Link>
+          </nav>
+          <nav className="nav nav-account" aria-label="Account">
             {import.meta.env.DEV && <LocaleToggle />}
             {!session.isPending &&
               (user ? (
-                <Link
-                  to="/dashboard"
-                  search={{ job: undefined }}
-                  className="nav-avatar"
-                  title={user.email}
-                  aria-label={`${m.common_nav_dashboard()} (${user.email})`}
-                >
-                  {user.image ? (
-                    <img src={user.image} alt="" referrerPolicy="no-referrer" />
-                  ) : (
-                    (user.name || user.email).slice(0, 1).toUpperCase()
+                <>
+                  {navCredits !== undefined && (
+                    <Link
+                      to={navLowCredits ? '/pricing' : '/dashboard'}
+                      search={navLowCredits ? { return: '/?resume=1#generator' } : { job: undefined }}
+                      aria-label={
+                        navLowCredits ? `Buy more credits. ${navCredits} credits available` : undefined
+                      }
+                      className={navLowCredits ? 'nav-credits nav-credits-low' : 'nav-credits'}
+                      onClick={() => {
+                        if (navLowCredits) track('pricing_open', { ui_location: 'nav_credits' });
+                      }}
+                    >
+                      {navCredits} credits{navLowCredits && <span className="nav-buy">&nbsp;· Buy</span>}
+                    </Link>
                   )}
-                </Link>
+                  <Link
+                    to="/dashboard"
+                    search={{ job: undefined }}
+                    className="nav-avatar"
+                    title={user.email}
+                    aria-label={`${m.common_nav_dashboard()} (${user.email})`}
+                  >
+                    {user.image ? (
+                      <img src={user.image} alt="" referrerPolicy="no-referrer" />
+                    ) : (
+                      (user.name || user.email).slice(0, 1).toUpperCase()
+                    )}
+                  </Link>
+                </>
               ) : (
                 <a
                   href="/login"
@@ -177,7 +201,9 @@ function Layout() {
         </div>
       </header>
       <main className="container">
-        <Outlet />
+        <ViewerAccountContext.Provider value={account}>
+          <Outlet />
+        </ViewerAccountContext.Provider>
       </main>
       <footer className="footer">
         <div className="container footer-inner">
@@ -199,6 +225,8 @@ function Layout() {
                 <Link to="/">Living Room Cam</Link>
                 <Link to="/santa-doorbell-camera">Doorbell Camera</Link>
                 <Link to="/santa-security-camera">Indoor Security Cam</Link>
+                <Link to="/personalized-santa-video">Personalized Santa Video</Link>
+                <Link to="/catch-santa-in-my-house">Catch Santa in My House</Link>
                 <Link to="/samples">Verified Samples</Link>
               </nav>
               <nav className="footer-col" aria-label="Guides">

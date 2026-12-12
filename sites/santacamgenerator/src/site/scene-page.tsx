@@ -25,10 +25,12 @@ export interface ScenePageContent {
 export function SceneLandingView({
   content,
   available,
+  checkout,
   test,
 }: {
   content: ScenePageContent;
   available: boolean;
+  checkout: boolean;
   test: boolean;
 }) {
   const orderedSamples = [
@@ -58,7 +60,7 @@ export function SceneLandingView({
           </ul>
         </header>
 
-        <SantaStudio initialScene={content.sceneId} available={available} test={test} />
+        <SantaStudio initialScene={content.sceneId} available={available} test={test} checkout={checkout} />
       </div>
 
       <section className="panel">

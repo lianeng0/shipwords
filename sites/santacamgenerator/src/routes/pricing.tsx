@@ -1,10 +1,10 @@
 import { safeRelativePath } from '@shipwords/core/http';
-import { useAccount, useCheckout } from '@shipwords/core/react/account';
+import { useCheckout } from '@shipwords/core/react/account';
 import { createFileRoute, getRouteApi, Link } from '@tanstack/react-router';
 import { authClient } from '~/lib/auth';
 import { getAvailability } from '~/lib/availability';
+import { useViewerAccount } from '~/lib/studio-state';
 import { track } from '~/lib/track';
-import { EmailSignIn } from '~/site/email-sign-in';
 import { Breadcrumbs, FaqSection } from '~/site/product-facts';
 import { DEFAULT_TIER } from '~/site/santa-config';
 import {
@@ -17,6 +17,7 @@ import {
   siteHead,
   siteIsLive,
 } from '~/site/seo';
+import { openSignIn } from '~/site/sign-in';
 import site from '../../site.config';
 
 const root = getRouteApi('__root__');
@@ -43,11 +44,13 @@ const PRICING_FAQ = [
   },
 ] as const;
 
+const DEFAULT_RETURN_PATH = '/?resume=1#generator';
+
 export const Route = createFileRoute('/pricing')({
   validateSearch: (search: Record<string, unknown>): { return?: string } =>
-    typeof search.return === 'string' ? { return: safeRelativePath(search.return, '/dashboard') } : {},
+    typeof search.return === 'string' ? { return: safeRelativePath(search.return, DEFAULT_RETURN_PATH) } : {},
   loader: () => getAvailability(),
-  head: () =>
+  head: ({ loaderData }) =>
     siteHead({
       title: `Pricing & One-Time Credit Packs | ${site.name}`,
       description: `One-time credit packs for SantaCamGenerator AI Santa Cam videos: ${formatPackSummary()}. No subscription, credits never expire, failed renders refund credits automatically.`,
@@ -64,7 +67,7 @@ export const Route = createFileRoute('/pricing')({
                 '@type': 'OfferCatalog',
                 name: `${site.name} Credit Packs`,
                 url: `${site.url}/pricing`,
-                itemListElement: offersJsonLd(`${site.url}/pricing`),
+                itemListElement: offersJsonLd(!!loaderData?.checkout),
               },
               faqJsonLd(PRICING_FAQ),
             ]
@@ -76,12 +79,22 @@ export const Route = createFileRoute('/pricing')({
 
 function PricingPage() {
   const { commerce, test, checkout } = Route.useLoaderData();
-  const returnTo = safeRelativePath(Route.useSearch().return, '/dashboard');
+  const returnTo = safeRelativePath(Route.useSearch().return, DEFAULT_RETURN_PATH);
   const auth = authClient(root.useLoaderData().googleClientId);
   const session = auth.useSession();
-  const account = useAccount();
+  const viewer = session.data?.user;
+  const account = useViewerAccount(viewer?.id);
   const payment = useCheckout();
   const baseCredits = DEFAULT_TIER.credits;
+
+  function buy(productId: string) {
+    const start = () => {
+      track('checkout_start', { productId, ui_location: 'pricing' });
+      void payment.checkout(productId, returnTo);
+    };
+    if (viewer) start();
+    else openSignIn(start, 'pricing_plan');
+  }
 
   return (
     <div className="stack">
@@ -105,11 +118,26 @@ function PricingPage() {
         <div className="account-bar">
           <div className="account-bar-info">
             <span className="muted">Signed in</span>
-            <span className="balance-pill">Available credits: {account.data.balance.available}</span>
+            <span
+              className={
+                account.data.balance.available < baseCredits
+                  ? 'balance-pill balance-pill-low'
+                  : 'balance-pill'
+              }
+            >
+              Available credits: {account.data.balance.available}
+            </span>
           </div>
-          <Link to="/dashboard" search={{ job: undefined }} className="button button-secondary">
-            Open dashboard
-          </Link>
+          <div className="studio-actions" style={{ marginTop: 0 }}>
+            {account.data.balance.available >= baseCredits && (
+              <Link to="/" hash="generator" className="button">
+                Generate video
+              </Link>
+            )}
+            <Link to="/dashboard" search={{ job: undefined }} className="button button-secondary">
+              Open dashboard
+            </Link>
+          </div>
         </div>
       )}
 
@@ -130,17 +158,14 @@ function PricingPage() {
                   </p>
                   <p className="plan-meta">One-time purchase · Never expires</p>
                   <div className="plan-actions">
-                    {checkout && session.data?.user && (
+                    {checkout && (
                       <button
                         className={isPopular ? 'button' : 'button button-secondary'}
                         type="button"
                         disabled={!!payment.pending}
-                        onClick={() => {
-                          track('checkout_start', { productId: product.id });
-                          void payment.checkout(product.id, returnTo);
-                        }}
+                        onClick={() => buy(product.id)}
                       >
-                        {payment.pending === product.id ? 'Redirecting…' : 'Buy credits'}
+                        {payment.pending === product.id ? 'Redirecting to Stripe…' : 'Buy credits'}
                       </button>
                     )}
                   </div>
@@ -150,16 +175,15 @@ function PricingPage() {
           </ul>
           {!checkout && (
             <p className="notice-box">
-              Online checkout is opening shortly. In the meantime, you can test your room photo and spoken
-              greeting line free in the <Link to="/">Santa Cam viewfinder</Link>.
+              New credit purchases are paused. You can still use existing credits or preview your photo and
+              greeting text free in the <Link to="/">Santa Cam viewfinder</Link>.
             </p>
           )}
-          {checkout && !session.isPending && !session.data && (
-            <section className="panel narrow-panel">
-              <p className="kicker">Account required</p>
-              <h2>Sign in to purchase a credit pack</h2>
-              <EmailSignIn />
-            </section>
+          {checkout && !session.isPending && !viewer && (
+            <p className="notice-box">
+              Choose any pack above to continue — you’ll sign in with Google or email first and go straight to
+              Stripe checkout.
+            </p>
           )}
           {payment.error && (
             <p className="error" role="alert">
@@ -184,7 +208,7 @@ function PricingPage() {
 
       <div className="before-pay">
         <ul className="plan-trust">
-          <li>One-time Stripe checkout, no recurring subscription</li>
+          {checkout && <li>One-time Stripe checkout, no recurring subscription</li>}
           <li>Failed generation returns used credits automatically</li>
           <li>14-day refund eligibility on unused credit packs</li>
         </ul>

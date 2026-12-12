@@ -6,12 +6,16 @@ import site from '../../site.config';
 export const Route = createFileRoute('/robots.txt')({
   server: {
     handlers: {
-      GET: () =>
-        SITE_LAUNCHED
-          ? robotsTxt(site, ['/api/', '/dashboard', '/files/', '/vendor/', '/billing/', '/login'])
-          : new Response('User-agent: *\nDisallow: /\n', {
-              headers: { 'content-type': 'text/plain; charset=utf-8' },
-            }),
+      GET: async () => {
+        if (!SITE_LAUNCHED)
+          return new Response('User-agent: *\nDisallow: /\n', {
+            headers: { 'content-type': 'text/plain; charset=utf-8' },
+          });
+        const rules = robotsTxt(site, ['/api/', '/dashboard', '/files/', '/vendor/', '/billing/', '/login']);
+        return new Response(`${await rules.text()}Sitemap: ${site.url}/video-sitemap.xml\n`, {
+          headers: rules.headers,
+        });
+      },
     },
   },
 });

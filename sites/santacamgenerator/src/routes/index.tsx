@@ -1,5 +1,7 @@
+import { useCheckout } from '@shipwords/core/react/account';
 import { absoluteUrl } from '@shipwords/core/seo';
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute, getRouteApi, Link } from '@tanstack/react-router';
+import { authClient } from '~/lib/auth';
 import { getAvailability } from '~/lib/availability';
 import { track } from '~/lib/track';
 import { visibleGuides } from '~/site/guides';
@@ -20,7 +22,10 @@ import {
   softwareAppJsonLd,
   websiteJsonLd,
 } from '~/site/seo';
+import { openSignIn } from '~/site/sign-in';
 import site from '../../site.config';
+
+const root = getRouteApi('__root__');
 
 const HOME_TITLE = 'Santa Caught on Camera Generator | AI Santa Cam Video — SantaCamGenerator';
 const HOME_DESCRIPTION = `Create an AI Santa video from one photo of your room — Santa on your security camera, saying your child's name. Free on-device frame preview, ${DEFAULT_TIER.seconds}s MP4, no app download.`;
@@ -83,11 +88,11 @@ const HOME_FAQ = [
 
 export const Route = createFileRoute('/')({
   loader: async () => {
-    const { test } = await getAvailability();
+    const { test, checkout } = await getAvailability();
     const available = SITE_LAUNCHED || test;
-    return { available, test: test && available };
+    return { available, test, checkout };
   },
-  head: () =>
+  head: ({ loaderData }) =>
     siteHead({
       title: HOME_TITLE,
       description: HOME_DESCRIPTION,
@@ -102,7 +107,12 @@ export const Route = createFileRoute('/')({
         websiteJsonLd(),
         ...(siteIsLive
           ? [
-              softwareAppJsonLd('Santa Caught on Camera Generator', HOME_DESCRIPTION, '/'),
+              softwareAppJsonLd(
+                'Santa Caught on Camera Generator',
+                HOME_DESCRIPTION,
+                '/',
+                loaderData?.checkout,
+              ),
               howToJsonLd(
                 'How to make a Santa caught on camera video from one room photo',
                 HOME_STEPS.map((step) => `${step.title}: ${step.text}`),
@@ -117,8 +127,20 @@ export const Route = createFileRoute('/')({
 });
 
 function HomePage() {
-  const { available, test } = Route.useLoaderData();
+  const { available, test, checkout } = Route.useLoaderData();
+  const auth = authClient(root.useLoaderData().googleClientId);
+  const session = auth.useSession();
+  const payment = useCheckout();
   const guides = visibleGuides();
+
+  function buyPack(productId: string) {
+    const start = () => {
+      track('checkout_start', { productId, ui_location: 'home_plan' });
+      void payment.checkout(productId, '/?resume=1#generator');
+    };
+    if (session.data?.user) start();
+    else openSignIn(start, 'home_plan');
+  }
 
   return (
     <div className="stack">
@@ -127,20 +149,29 @@ function HomePage() {
           <p className="kicker">✦ Christmas Eve AI Santa Cam · Web app, no download</p>
           <h1>Santa Caught on Camera Generator</h1>
           <p className="lead">
-            Create an AI Santa video from one photo of your room — Santa on your security camera, saying your
-            child&apos;s name. Test your camera angle with our free on-device frame preview before you spend a
-            credit.
+            Choose one photo of your empty room or porch. Santa leaves a gift and says up to three first names
+            in English. No photo of your child needed.
           </p>
           <ul className="trust-pills">
-            <li>Free on-device frame preview</li>
+            <li>Preview framing free without signing in</li>
+            <li>
+              {checkout
+                ? `Video generation costs ${DEFAULT_TIER.credits} credits`
+                : 'Preview greeting text free · Purchases paused'}
+            </li>
             <li>8s spoken English MP4 · No watermark</li>
             <li>EXIF stripped · 24h photo auto-delete</li>
             <li>Failed renders refund credits</li>
           </ul>
         </header>
 
-        <SantaStudio initialScene="living-room" available={available} test={test} />
+        <SantaStudio initialScene="living-room" available={available} test={test} checkout={checkout} />
       </div>
+
+      <nav className="studio-actions" aria-label="Santa video ideas">
+        <Link to="/personalized-santa-video">Hear Santa say your child’s name</Link>
+        <Link to="/catch-santa-in-my-house">Choose where to catch Santa in your house</Link>
+      </nav>
 
       <section className="section" id="camera-views">
         <div className="section-head">
@@ -243,23 +274,39 @@ function HomePage() {
                 </p>
                 <p className="plan-meta">One-time payment · Credits never expire</p>
                 <div className="plan-actions">
-                  <Link
-                    to="/pricing"
-                    className={featured ? 'button' : 'button button-secondary'}
-                    onClick={() =>
-                      track('pricing_open', { ui_location: 'home_plan', product_id: product.id })
-                    }
-                  >
-                    Buy credit pack
-                  </Link>
+                  {checkout ? (
+                    <button
+                      type="button"
+                      className={featured ? 'button' : 'button button-secondary'}
+                      disabled={!!payment.pending}
+                      onClick={() => buyPack(product.id)}
+                    >
+                      {payment.pending === product.id ? 'Redirecting to Stripe…' : 'Buy credit pack'}
+                    </button>
+                  ) : (
+                    <Link
+                      to="/pricing"
+                      className={featured ? 'button' : 'button button-secondary'}
+                      onClick={() =>
+                        track('pricing_open', { ui_location: 'home_plan', product_id: product.id })
+                      }
+                    >
+                      View pack details
+                    </Link>
+                  )}
                 </div>
               </li>
             );
           })}
         </ul>
+        {payment.error && (
+          <p className="error" role="alert">
+            {payment.error}
+          </p>
+        )}
         <div className="before-pay">
           <ul className="plan-trust">
-            <li>One-time Stripe checkout — never auto-renews</li>
+            {checkout && <li>One-time Stripe checkout — never auto-renews</li>}
             <li>Failed generations return credits automatically</li>
             <li>Unused credit packs eligible for 14-day refund</li>
           </ul>

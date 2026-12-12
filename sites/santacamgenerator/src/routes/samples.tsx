@@ -1,8 +1,7 @@
-import { absoluteUrl } from '@shipwords/core/seo';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { Breadcrumbs, SampleVideoCard } from '~/site/product-facts';
 import { SANTA_SAMPLES, SITE_LAUNCHED } from '~/site/santa-config';
-import { breadcrumbJsonLd, siteHead } from '~/site/seo';
+import { breadcrumbJsonLd, sampleListJsonLd, siteHead } from '~/site/seo';
 import site from '../../site.config';
 
 export const Route = createFileRoute('/samples')({
@@ -18,20 +17,7 @@ export const Route = createFileRoute('/samples')({
           { name: site.name, path: '/' },
           { name: 'Samples', path: '/samples' },
         ]),
-        ...(SITE_LAUNCHED
-          ? SANTA_SAMPLES.map((sample) => ({
-              '@type': 'VideoObject',
-              name: sample.title,
-              description: `Unedited ${sample.seconds}-second AI Santa caught on camera sample video speaking ${sample.captionLine}`,
-              thumbnailUrl: absoluteUrl(site, sample.poster),
-              contentUrl: absoluteUrl(site, sample.src),
-              duration: `PT${sample.seconds}S`,
-              width: sample.width,
-              height: sample.height,
-              isFamilyFriendly: true,
-              uploadDate: sample.publishedOn,
-            }))
-          : []),
+        ...(SITE_LAUNCHED ? [sampleListJsonLd()] : []),
       ],
     }),
   component: SamplesPage,

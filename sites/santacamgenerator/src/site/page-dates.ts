@@ -1,13 +1,19 @@
 // Record substantive page updates individually so sitemap lastmod and review dates stay accurate.
 const MODIFIED: Record<string, string> = {
-  '/': '2026-12-08',
-  '/santa-doorbell-camera': '2026-12-08',
-  '/santa-security-camera': '2026-12-08',
-  '/samples': '2026-12-08',
-  '/pricing': '2026-12-08',
+  '/': '2026-12-12',
+  '/santa-doorbell-camera': '2026-12-12',
+  '/santa-security-camera': '2026-12-12',
+  '/samples': '2026-12-12',
+  '/guides/christmas-eve-santa-camera': '2026-12-12',
+  '/personalized-santa-video': '2026-12-12',
+  '/catch-santa-in-my-house': '2026-12-12',
+  '/samples/living-room': '2026-12-12',
+  '/samples/doorbell-camera': '2026-12-12',
+  '/samples/security-camera': '2026-12-12',
+  '/pricing': '2026-12-12',
   '/about': '2026-12-08',
-  '/guides/how-to-make-santa-caught-on-camera-video': '2026-12-08',
-  '/guides/santa-caught-on-camera-in-real-life': '2026-12-08',
+  '/guides/how-to-make-santa-caught-on-camera-video': '2026-12-12',
+  '/guides/santa-caught-on-camera-in-real-life': '2026-12-12',
   '/guides/photo-privacy': '2026-12-08',
   '/privacy': '2026-12-08',
   '/terms': '2026-12-08',
@@ -15,7 +21,7 @@ const MODIFIED: Record<string, string> = {
   '/dmca': '2026-12-08',
 };
 
-export const SITE_UPDATED = '2026-12-08';
+export const SITE_UPDATED = '2026-12-12';
 
 export function pageModified(path: string): string {
   return MODIFIED[path] ?? SITE_UPDATED;

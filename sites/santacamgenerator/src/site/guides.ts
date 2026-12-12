@@ -121,9 +121,9 @@ export const SITE_GUIDES: readonly SiteGuide[] = [
     kicker: 'Honest AI explainer',
     title: 'Santa Caught on Camera in Real Life: Real Footage vs. AI Holiday Clips',
     description:
-      'Are viral “Santa caught on camera in real life” videos genuine surveillance clips? An honest breakdown of how holiday Santa Cam videos are made and clearly labeled as AI.',
+      'Is Santa caught on camera real? Watch an AI Santa visit, compare the opening frame with the finished clip, and learn how to make your own from a room photo.',
     directAnswer:
-      'Viral “Santa caught on camera in real life” clips on TikTok and YouTube are not genuine surveillance recordings of Santa Claus — they are staged costumes, video overlays, or AI-generated holiday videos made by parents for Christmas morning fun. Every clip generated on SantaCamGenerator is fictional AI-generated video and should be clearly labeled as AI when shared publicly.',
+      'A Santa sighting on a doorbell or security camera can be staged with a costume, edited with an overlay, or generated with AI. The clip below is an AI example made from one room photo.',
     ctaPath: '/santa-security-camera',
     ctaLabel: 'Try the AI Security Cam Generator',
     publishedOn: '2026-12-08',
@@ -132,7 +132,7 @@ export const SITE_GUIDES: readonly SiteGuide[] = [
       {
         heading: 'Why “Santa caught on camera” clips look so real today',
         paragraphs: [
-          'Every December, millions of people search for “Santa caught on camera in real life” after seeing a porch or living-room clip on TikTok or YouTube. Behind the scenes, those videos fall into three categories: a parent or neighbor in a Santa suit walking past a real camera, a 2D green-screen Santa sticker pasted on top of a photo, or a modern AI photo-to-video clip generated from an empty room photo.',
+          'A timestamp and a fixed camera angle alone cannot tell you how a clip was made. Three common methods are a parent or neighbor in a Santa suit walking past a real camera, a 2D green-screen Santa sticker pasted on top of a photo, or a modern AI photo-to-video clip generated from an empty room photo.',
           'AI generation looks noticeably more natural than old sticker apps because Santa interacts with the room’s actual floor lighting, shadows, and Christmas tree glow — and can even speak a short English greeting using your child’s name.',
         ],
         table: {
@@ -188,6 +188,54 @@ export const SITE_GUIDES: readonly SiteGuide[] = [
         question: 'Why do real-looking AI Santa clips work better with an empty room photo?',
         answer:
           'Starting from a clean, empty photo of your actual living room or doorway keeps your family out of the upload while preserving your real Christmas tree, fireplace, or porch layout.',
+      },
+    ],
+  },
+  {
+    slug: 'christmas-eve-santa-camera',
+    kicker: 'Christmas Eve checklist',
+    title: 'Christmas Eve Santa Camera: A Family Filming Checklist',
+    description:
+      'Plan a Christmas Eve Santa video before bedtime. Check tree lighting, leave space for a gift, rehearse the spoken names and save the clip for Christmas morning.',
+    publishedOn: '2026-12-12',
+    reviewedOn: pageModified('/guides/christmas-eve-santa-camera'),
+    directAnswer:
+      'Take an empty room photo while the tree lights and a nearby lamp are on. Leave a clear path to the tree, check the names in the preview and play the saved AI clip on the device you’ll use in the morning.',
+    ctaPath: '/',
+    ctaLabel: 'Preview my Christmas Eve photo',
+    sections: [
+      {
+        heading: 'Before dinner, choose the spot for the gift',
+        paragraphs: [
+          'Take two photos from the same doorway. In the first, frame the whole tree. In the second, tilt down until you see the edge of the rug and the floor under the branches. Pick the one where you can follow an unobstructed path from the edge of the picture to the tree.',
+          'If you plan to put out a real present later, take the picture before you set it down. The generated gift can differ in size, wrapping and position. A little open floor gives the scene room to change.',
+        ],
+      },
+      {
+        heading: 'After dark, check the shadows',
+        paragraphs: [
+          'Turn off the flash and take a test photo with the tree lights on. If the floor disappears into shadow, bounce a lamp off the wall behind the phone. Look for reflections of people in the windows, TV and ornaments before choosing the photo.',
+          'Use the free camera preview to check the crop. Evening Color, Warm Low-Light and Night-Cam IR are preview filters. They do not set the style of the finished video.',
+        ],
+      },
+      {
+        heading: 'Before bedtime, test the sound and save a copy',
+        paragraphs: [
+          'Check the spelling and order of the first names with a parent or guardian. The preview shows the greeting in text. If you have credits, generate the clip early enough to listen to the pronunciation and review the scene.',
+          'Download the MP4 from your dashboard within seven days. Play the local copy once with the volume low, then test the TV or tablet you plan to use. Label the video as AI-generated if you share it publicly.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Can I make the clip without a security camera?',
+        answer:
+          'Yes. A phone photo taken from a high shelf or doorway works. Keep the phone level and leave people out of the frame.',
+      },
+      {
+        question: 'Should I leave the tree lights on overnight?',
+        answer:
+          'You only need the lights for the photo. Once you have checked the image, you can switch them off.',
       },
     ],
   },
@@ -257,6 +305,17 @@ export const SITE_GUIDES: readonly SiteGuide[] = [
     ],
   },
 ];
+
+export function legacyGuideSlug(slug: string) {
+  switch (slug) {
+    case 'santa-caught-on-camera-real-life':
+      return 'santa-caught-on-camera-in-real-life';
+    case 'photo-privacy-exif-and-24-hour-deletion':
+      return 'photo-privacy';
+    default:
+      return undefined;
+  }
+}
 
 export function findGuide(slug: string): SiteGuide | undefined {
   return SITE_GUIDES.find((guide) => guide.slug === slug);

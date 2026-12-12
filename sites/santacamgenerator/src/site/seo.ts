@@ -2,7 +2,14 @@ import { absoluteUrl, type LlmsPage, type PageMeta, pageHead } from '@shipwords/
 import site from '../../site.config';
 import { publishedGuides } from './guides';
 import { pageModified } from './page-dates';
-import { DEFAULT_TIER, HERO_ILLUSTRATION, SANTA_SAMPLES, SANTA_SCENES, SITE_LAUNCHED } from './santa-config';
+import {
+  DEFAULT_TIER,
+  HERO_ILLUSTRATION,
+  SANTA_SAMPLES,
+  SANTA_SCENES,
+  type SantaSample,
+  SITE_LAUNCHED,
+} from './santa-config';
 
 export const CONTACT_EMAIL = 'support@santacamgenerator.com';
 export const THEME_COLOR = '#113329';
@@ -83,14 +90,14 @@ export function websiteJsonLd() {
   };
 }
 
-export function offersJsonLd(url = `${site.url}/pricing`) {
+export function offersJsonLd(checkout: boolean) {
   return site.products.map((product) => ({
     '@type': 'Offer',
     name: product.name,
     price: (product.price.amount / 100).toFixed(2),
     priceCurrency: product.price.currency.toUpperCase(),
-    url,
-    availability: siteIsLive ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder',
+    url: `${site.url}/pricing`,
+    availability: checkout ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
   }));
 }
 
@@ -131,7 +138,7 @@ export function howToJsonLd(name: string, steps: readonly string[], image?: stri
   };
 }
 
-export function softwareAppJsonLd(name: string, description: string, path: string) {
+export function softwareAppJsonLd(name: string, description: string, path: string, checkout = false) {
   return {
     '@type': 'SoftwareApplication',
     '@id': `${absoluteUrl(site, path)}#app`,
@@ -152,7 +159,7 @@ export function softwareAppJsonLd(name: string, description: string, path: strin
       'Automatic EXIF/GPS stripping, 24-hour source photo expiry, and instant dashboard deletion',
       'Automatic credit return on failed generation tasks',
     ],
-    offers: offersJsonLd(),
+    offers: offersJsonLd(checkout),
     publisher: { '@id': `${site.url}/about#organization` },
   };
 }
@@ -180,6 +187,78 @@ export function articleJsonLd(article: {
   };
 }
 
+export const videoIdeas = {
+  personalized: {
+    path: '/personalized-santa-video',
+    title: 'Personalized Santa Video With Your Child’s Name',
+    description:
+      'Hear Santa say up to three first names in English. Preview the greeting text and camera framing free, then make an 8-second AI Christmas video from one photo.',
+  },
+  house: {
+    path: '/catch-santa-in-my-house',
+    title: 'How to Catch Santa in My House With One Photo',
+    description:
+      'Choose a camera angle for the tree, front door or hallway. Turn a photo of your own home into an AI Santa visit with a spoken Christmas greeting.',
+  },
+} as const;
+
+export function sampleVideo(sample: SantaSample) {
+  return {
+    '@type': 'VideoObject',
+    name: `Santa on Camera: ${sample.title}`,
+    description: `Watch this ${sample.seconds}-second AI Christmas video with Santa saying ${sample.captionLine}`,
+    thumbnailUrl: absoluteUrl(site, sample.poster),
+    contentUrl: absoluteUrl(site, sample.src),
+    transcript: sample.captionLine.replace(/^“|”$/g, ''),
+    duration: `PT${sample.seconds}S`,
+    width: sample.width,
+    height: sample.height,
+    isFamilyFriendly: true,
+    uploadDate: sample.publishedOn,
+    url: absoluteUrl(site, `/samples/${sample.sceneId}`),
+  };
+}
+
+export function sampleListJsonLd() {
+  return {
+    '@type': 'ItemList',
+    itemListElement: SANTA_SAMPLES.map((sample, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: sample.title,
+      url: sampleVideo(sample).url,
+    })),
+  };
+}
+
+export function buildVideoSitemap(launched = SITE_LAUNCHED) {
+  const escapeXml = (value: string) =>
+    value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  const entries = launched
+    ? SANTA_SAMPLES.map((sample) => {
+        const video = sampleVideo(sample);
+        return `  <url>
+    <loc>${escapeXml(video.url)}</loc>
+    <video:video>
+      <video:thumbnail_loc>${escapeXml(video.thumbnailUrl)}</video:thumbnail_loc>
+      <video:title>${escapeXml(video.name)}</video:title>
+      <video:description>${escapeXml(video.description)}</video:description>
+      <video:content_loc>${escapeXml(video.contentUrl)}</video:content_loc>
+      <video:duration>${sample.seconds}</video:duration>
+      <video:publication_date>${video.uploadDate}</video:publication_date>
+      <video:family_friendly>${video.isFamilyFriendly ? 'yes' : 'no'}</video:family_friendly>
+    </video:video>
+  </url>`;
+      })
+    : [];
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">',
+    ...entries,
+    '</urlset>',
+  ].join('\n');
+}
+
 export function buildSitemapEntries(launched = SITE_LAUNCHED) {
   if (!launched) return [];
 
@@ -188,6 +267,8 @@ export function buildSitemapEntries(launched = SITE_LAUNCHED) {
     '/santa-doorbell-camera',
     '/santa-security-camera',
     '/samples',
+    ...Object.values(videoIdeas).map((page) => page.path),
+    ...SANTA_SAMPLES.map((sample) => `/samples/${sample.sceneId}`),
     '/pricing',
     '/about',
     '/privacy',
@@ -201,7 +282,10 @@ export function buildSitemapEntries(launched = SITE_LAUNCHED) {
   return [...paths].map((path) => ({ path, lastmod: pageModified(path) }));
 }
 
-export function buildLlmsPayload(launched = SITE_LAUNCHED): { summary: string; pages: LlmsPage[] } {
+export function buildLlmsPayload(
+  launched = SITE_LAUNCHED,
+  checkout = false,
+): { summary: string; pages: LlmsPage[] } {
   if (!launched) {
     return {
       summary:
@@ -210,11 +294,14 @@ export function buildLlmsPayload(launched = SITE_LAUNCHED): { summary: string; p
     };
   }
 
+  const pricing = checkout
+    ? `One-time credit packs via Stripe (no subscription): ${formatPackSummary()}.`
+    : 'New credit purchases are paused. Existing credits can still be used.';
   const summary = [
     `SantaCamGenerator (santacamgenerator.com) turns one photo of your room or front porch (JPG, PNG, or WebP up to 10 MB) into an ${DEFAULT_TIER.seconds}-second fictional AI Santa caught on camera video with spoken English greetings for 1 to 3 children’s first names.`,
     `Camera presets: ${SANTA_SCENES.map((scene) => `${scene.label} (${scene.path})`).join(', ')}.`,
-    `Free on-device camera-frame and spoken-line preview works in any browser with no app download.`,
-    `Each ${DEFAULT_TIER.seconds}-second watermark-free clip uses ${DEFAULT_TIER.credits} credits. One-time credit packs (no subscription, purchased credits never expire): ${formatPackSummary()}. Failed tasks return credits automatically.`,
+    `Preview camera framing and greeting text free on-device before signing in. Spoken audio is generated with the video.`,
+    `Each ${DEFAULT_TIER.seconds}-second watermark-free clip uses ${DEFAULT_TIER.credits} credits. ${pricing} Purchased credits never expire. Failed tasks return credits automatically.`,
     'Privacy: EXIF/GPS metadata is stripped; uploaded source photos expire within 24 hours; finished clips remain downloadable behind the signed-in owner account for 7 days and can be deleted immediately from the dashboard.',
     'Disclosure: all clips are fictional AI-generated holiday videos, not real security-camera footage.',
   ].join(' ');
@@ -248,11 +335,16 @@ export function buildLlmsPayload(launched = SITE_LAUNCHED): { summary: string; p
       path: '/samples',
       description: `${SANTA_SAMPLES.length} unedited AI Santa camera sample videos with measured resolution, duration, frame rate, and spoken audio captions.`,
     },
+    ...Object.values(videoIdeas),
+    ...SANTA_SAMPLES.map((sample) => {
+      const video = sampleVideo(sample);
+      return { title: video.name, path: `/samples/${sample.sceneId}`, description: video.description };
+    }),
     ...guidePages,
     {
       title: 'Pricing and Credit Packs',
       path: '/pricing',
-      description: `One-time credit packs: ${formatPackSummary()}. Purchased credits never expire; failed tasks return credits automatically.`,
+      description: `${pricing} Purchased credits never expire. Failed tasks return credits automatically.`,
     },
     {
       title: 'About SantaCamGenerator',

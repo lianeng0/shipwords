@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { findGuide, SITE_GUIDES } from '../src/site/guides';
+import { findGuide, legacyGuideSlug, SITE_GUIDES } from '../src/site/guides';
+import { SANTA_SAMPLES } from '../src/site/santa-config';
 import {
   articleJsonLd,
   breadcrumbJsonLd,
   buildLlmsPayload,
   buildSitemapEntries,
+  buildVideoSitemap,
   faqJsonLd,
   organizationJsonLd,
+  sampleListJsonLd,
+  sampleVideo,
   siteHead,
   softwareAppJsonLd,
 } from '../src/site/seo';
@@ -31,6 +35,7 @@ describe('SantaCamGenerator SEO and GEO outputs', () => {
         '/about',
         '/guides/how-to-make-santa-caught-on-camera-video',
         '/guides/santa-caught-on-camera-in-real-life',
+        '/guides/christmas-eve-santa-camera',
         '/guides/photo-privacy',
         '/privacy',
         '/terms',
@@ -42,7 +47,7 @@ describe('SantaCamGenerator SEO and GEO outputs', () => {
       expect(entry.lastmod).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
 
-    const llms = buildLlmsPayload(true);
+    const llms = buildLlmsPayload(true, true);
     expect(llms.summary).toContain('SantaCamGenerator');
     expect(llms.summary).toContain('$6.99');
     expect(llms.summary).toContain('24 hours');
@@ -54,11 +59,77 @@ describe('SantaCamGenerator SEO and GEO outputs', () => {
         '/samples',
         '/guides/how-to-make-santa-caught-on-camera-video',
         '/guides/santa-caught-on-camera-in-real-life',
+        '/guides/christmas-eve-santa-camera',
         '/guides/photo-privacy',
         '/pricing',
         '/about',
       ]),
     );
+  });
+
+  it('redirects only the two known legacy guide slugs to published pages', () => {
+    for (const [oldSlug, target] of [
+      ['santa-caught-on-camera-real-life', 'santa-caught-on-camera-in-real-life'],
+      ['photo-privacy-exif-and-24-hour-deletion', 'photo-privacy'],
+    ] as const) {
+      expect(legacyGuideSlug(oldSlug)).toBe(target);
+      expect(findGuide(target)?.slug).toBe(target);
+      expect(legacyGuideSlug(target)).toBeUndefined();
+    }
+    expect(legacyGuideSlug('missing')).toBeUndefined();
+  });
+
+  it('keeps the llms summary and pricing entry aligned with checkout', () => {
+    for (const enabled of [true, false]) {
+      const { summary, pages } = buildLlmsPayload(true, enabled);
+      expect(summary).toContain('free on-device');
+      for (const text of [summary, pages.find((p) => p.path === '/pricing')?.description]) {
+        expect(text).toContain(enabled ? '$6.99' : 'purchases are paused');
+        expect(text).not.toContain(enabled ? 'purchases are paused' : '$6.99');
+      }
+    }
+  });
+
+  it('links the sample list to the individual videos with spoken transcripts', () => {
+    const list = sampleListJsonLd();
+    expect(list['@type']).toBe('ItemList');
+    expect(JSON.stringify(list)).not.toContain('VideoObject');
+    expect(list.itemListElement).toHaveLength(SANTA_SAMPLES.length);
+    SANTA_SAMPLES.forEach((sample, i) => {
+      const video = sampleVideo(sample);
+      expect(list.itemListElement[i]).toMatchObject({ position: i + 1, url: video.url });
+      expect(video['@type']).toBe('VideoObject');
+      expect(video.transcript).toMatch(/^Merry Christmas, .+!$/);
+    });
+  });
+
+  it('lists each video on its own watch page and keeps both discovery feeds in sync', () => {
+    const paths = buildSitemapEntries().map((entry) => entry.path);
+    const pages = buildLlmsPayload().pages.map((page) => page.path);
+    expect(paths.sort()).toEqual(pages.sort());
+    expect(paths).toEqual(expect.arrayContaining(['/personalized-santa-video', '/catch-santa-in-my-house']));
+    const xml = buildVideoSitemap();
+    expect(buildVideoSitemap(false)).not.toContain('<video:video>');
+    expect(xml.match(/<video:video>/g)).toHaveLength(3);
+    for (const { sceneId: scene, publishedOn } of SANTA_SAMPLES) {
+      const entry = xml.split('<url>').find((block) => block.includes(`/samples/${scene}</loc>`));
+      expect(entry).toContain(`<video:publication_date>${publishedOn}</video:publication_date>`);
+      expect(entry).toContain('<video:family_friendly>yes</video:family_friendly>');
+      expect(paths).toContain(`/samples/${scene}`);
+      expect(xml).toContain(`<loc>https://santacamgenerator.com/samples/${scene}</loc>`);
+    }
+  });
+
+  it('only advertises available credit packs when checkout is enabled', () => {
+    for (const enabled of [false, true]) {
+      const app = softwareAppJsonLd('Santa Cam', 'Video', '/', enabled);
+      expect(app.offers.length).toBeGreaterThan(0);
+      for (const offer of app.offers) {
+        expect(offer.availability).toBe(
+          enabled ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        );
+      }
+    }
   });
 
   it('has unique guide slugs, direct answers, and no trademarked Ring in guide titles', () => {

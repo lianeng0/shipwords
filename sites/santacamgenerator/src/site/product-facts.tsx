@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { track } from '~/lib/track';
 import { DEFAULT_TIER, type SantaSample } from './santa-config';
 import { formatPackSummary } from './seo';
 
@@ -82,25 +83,32 @@ export function FaqSection({
   );
 }
 
-export function SampleVideoCard({ sample }: { sample: SantaSample }) {
+export function SampleVideoCard({ sample, watch = false }: { sample: SantaSample; watch?: boolean }) {
   return (
-    <figure className="sample-card">
+    <figure className={watch ? 'sample-card sample-watch' : 'sample-card'}>
       <div className="sample-card-media">
         <video
           src={sample.src}
-          poster={sample.poster}
+          poster={watch ? sample.poster : sample.previewPoster.src}
           width={sample.width}
           height={sample.height}
           controls
           playsInline
           preload="none"
           aria-label={sample.title}
+          onPlay={() => track('sample_play', { scene: sample.sceneId })}
         >
           <track kind="captions" src={sample.captions} srcLang="en" label="English captions" />
         </video>
       </div>
       <figcaption className="sample-card-body">
-        <h3>{sample.title}</h3>
+        {!watch && (
+          <h3>
+            <Link to="/samples/$scene" params={{ scene: sample.sceneId }}>
+              {sample.title}
+            </Link>
+          </h3>
+        )}
         <p className="sample-quote">{sample.captionLine}</p>
         <p className="sample-specs mono">
           {sample.seconds}s · {sample.width} × {sample.height} · {sample.fps} fps · Audio + VTT · Published{' '}
@@ -108,6 +116,37 @@ export function SampleVideoCard({ sample }: { sample: SantaSample }) {
         </p>
       </figcaption>
     </figure>
+  );
+}
+
+export function SampleComparison({ sample, watch = false }: { sample: SantaSample; watch?: boolean }) {
+  // Reuse the poster already requested by the video on this page.
+  const poster = watch
+    ? { src: sample.poster, width: sample.width, height: sample.height }
+    : sample.previewPoster;
+  return (
+    <div className="sample-comparison">
+      <figure>
+        <img
+          src={sample.opening.src}
+          alt={`Empty scene at the start of ${sample.title}`}
+          width={sample.opening.width}
+          height={sample.opening.height}
+          loading="lazy"
+        />
+        <figcaption>Opening frame</figcaption>
+      </figure>
+      <figure>
+        <img
+          src={poster.src}
+          alt={`Santa in the AI-generated ${sample.title}`}
+          width={poster.width}
+          height={poster.height}
+          loading="lazy"
+        />
+        <figcaption>Santa in the AI clip</figcaption>
+      </figure>
+    </div>
   );
 }
 
