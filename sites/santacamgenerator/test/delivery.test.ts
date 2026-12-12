@@ -218,6 +218,7 @@ it('handles dispatch retry without double-charging and revokes media on delete',
 
 it('enforces owner-only ranged downloads and no abusive refund on already-submitted deletion', async () => {
   const { userId, start, api } = await fixture(60);
+  expect((await getBalance(db, userId)).available).toBe(60);
   const first = await start();
   const { jobId } = await first.json<{ jobId: string }>();
   const key = `jobs/${jobId}/0.mp4`;
@@ -225,6 +226,7 @@ it('enforces owner-only ranged downloads and no abusive refund on already-submit
   await env.OUTPUTS.put(key, clip, { httpMetadata: { contentType: 'video/mp4' } });
   expect(await markSucceeded(db, jobId, [{ key, mediaType: 'video/mp4' }])).toBe(true);
 
+  expect((await getBalance(db, userId)).available).toBe(30);
   const req = new Request(`${origin}/files/${jobId}/0`, { headers: { Range: 'bytes=0-2' } });
   expect((await download(api, 'other-user', req, jobId, '0')).status).toBe(404);
   const ok = await download(api, userId, req, jobId, '0');

@@ -17,6 +17,8 @@ import {
   howToJsonLd,
   organizationJsonLd,
   perClipEstimate,
+  REMAKE_FAQ,
+  STARTING_PRICE,
   siteHead,
   siteIsLive,
   softwareAppJsonLd,
@@ -46,6 +48,7 @@ const HOME_STEPS = [
 ] as const;
 
 const HOME_FAQ = [
+  REMAKE_FAQ,
   {
     question: "Can Santa say my child's name?",
     answer:
@@ -156,7 +159,7 @@ function HomePage() {
             <li>Preview framing free without signing in</li>
             <li>
               {checkout
-                ? `Video generation costs ${DEFAULT_TIER.credits} credits`
+                ? `From ${STARTING_PRICE} · ${DEFAULT_TIER.credits} credits per clip`
                 : 'Preview greeting text free · Purchases paused'}
             </li>
             <li>8s spoken English MP4 · No watermark</li>
@@ -272,7 +275,15 @@ function HomePage() {
                   {clips} {clips === 1 ? 'Santa clip' : 'Santa clips'} ·{' '}
                   {perClipEstimate(DEFAULT_TIER.credits, product)}
                 </p>
-                <p className="plan-meta">One-time payment · Credits never expire</p>
+                <p className="plan-meta">8s MP4 · English voice · No watermark</p>
+                <p className="plan-meta">
+                  Santa says 1–3 names. Failed renders return credits automatically.
+                </p>
+                {clips > 1 && (
+                  <p className="plan-meta">
+                    <strong>1 free remake</strong> via support for pronunciation or quality issues
+                  </p>
+                )}
                 <div className="plan-actions">
                   {checkout ? (
                     <button

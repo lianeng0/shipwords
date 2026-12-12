@@ -39,8 +39,8 @@ describe('SantaStudio credit and readiness helpers', () => {
   it('picks the smallest one-time pack that covers the shortfall', () => {
     expect(recommendedCreditPack(CREDIT_PACKS, 30)?.id).toBe('credits_30');
     expect(recommendedCreditPack(CREDIT_PACKS, 15)?.id).toBe('credits_30');
-    expect(recommendedCreditPack(CREDIT_PACKS, 45)?.id).toBe('credits_90');
-    expect(recommendedCreditPack(CREDIT_PACKS, 500)?.id).toBe('credits_300');
+    expect(recommendedCreditPack(CREDIT_PACKS, 45)?.id).toBe('credits_60');
+    expect(recommendedCreditPack(CREDIT_PACKS, 500)?.id).toBe('credits_120');
     expect(recommendedCreditPack([], 30)).toBeUndefined();
   });
 

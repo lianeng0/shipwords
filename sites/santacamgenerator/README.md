@@ -36,7 +36,7 @@ It uses the native-audio MiniMax H3 generation pipeline (`@shipwords/jobs`) dire
 | `/guides/santa-caught-on-camera-in-real-life`            | P2 honest AI explainer (`santa caught on camera in real life` — clearly labeled AI-generated holiday fiction)                                    |
 | `/guides/photo-privacy`                                  | Photo privacy, EXIF stripping, 24-hour source photo expiry, and instant deletion                                                                 |
 | `/samples`                                               | Verified unedited 8-second sample outputs with measured technical metadata and `ItemList` links to watch pages                                   |
-| `/pricing`                                               | One-time credit packs (`30 / 90 / 300 credits`), Stripe checkout, refund distinction                                                             |
+| `/pricing`                                               | One-time credit packs (`30 / 60 / 120 credits`), Stripe checkout, refund distinction                                                             |
 | `/dashboard`                                             | Signed-in task status, 7-day owner-only downloads, instant media deletion (`noindex`)                                                            |
 | `/about`, `/privacy`, `/terms`, `/refunds`, `/dmca`      | Editorial standards, contact, and payment-compliant legal pages                                                                                  |
 
@@ -59,3 +59,9 @@ It uses the native-audio MiniMax H3 generation pipeline (`@shipwords/jobs`) dire
 ## Log
 
 - 2026-12-08 Created standalone site from `templates/ai-site`, built Winter Daylight & Smart-Home Viewfinder UI, 3 camera scene presets, free on-device camera-frame preview, P0/P1/P2 SEO routes, legal policies, and Vitest suite.
+
+## 价格变更与人工售后
+
+- Stripe Checkout 按订单创建内联价格。新单只使用 site.config.ts。历史余额继续有效。
+- Duo、Family Pack 每笔订单共一次免费重做。客服核对购买账号、订单、成功视频编号和发音或质量问题，纯场景偏好不适用。按订单编号在工单中登记并防止重复处理，客服代为重做，不要求用户再次消费。原图已删除时请用户通过安全渠道重新提供空房照片。
+- 完全未使用的包仍可在购买后 14 天内原路退款。旧价投诉人工核对原订单剩余积分，按未用部分计算新旧价差并核准后处理，记录退款编号。Stripe 部分退款会触发按比例回收积分，差价补偿需核对流水并补回误扣部分，避免影响旧余额。

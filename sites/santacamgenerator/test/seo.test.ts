@@ -49,7 +49,7 @@ describe('SantaCamGenerator SEO and GEO outputs', () => {
 
     const llms = buildLlmsPayload(true, true);
     expect(llms.summary).toContain('SantaCamGenerator');
-    expect(llms.summary).toContain('$6.99');
+    expect(llms.summary).toContain('$4.99');
     expect(llms.summary).toContain('24 hours');
     expect(llms.pages.map((page) => page.path)).toEqual(
       expect.arrayContaining([
@@ -84,8 +84,8 @@ describe('SantaCamGenerator SEO and GEO outputs', () => {
       const { summary, pages } = buildLlmsPayload(true, enabled);
       expect(summary).toContain('free on-device');
       for (const text of [summary, pages.find((p) => p.path === '/pricing')?.description]) {
-        expect(text).toContain(enabled ? '$6.99' : 'purchases are paused');
-        expect(text).not.toContain(enabled ? 'purchases are paused' : '$6.99');
+        expect(text).toContain(enabled ? '$4.99' : 'purchases are paused');
+        expect(text).not.toContain(enabled ? 'purchases are paused' : '$4.99');
       }
     }
   });
@@ -123,7 +123,7 @@ describe('SantaCamGenerator SEO and GEO outputs', () => {
   it('only advertises available credit packs when checkout is enabled', () => {
     for (const enabled of [false, true]) {
       const app = softwareAppJsonLd('Santa Cam', 'Video', '/', enabled);
-      expect(app.offers.length).toBeGreaterThan(0);
+      expect(app.offers.map((offer) => offer.price)).toEqual(['4.99', '8.99', '14.99']);
       for (const offer of app.offers) {
         expect(offer.availability).toBe(
           enabled ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',

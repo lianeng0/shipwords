@@ -14,6 +14,7 @@ import {
   formatPackSummary,
   offersJsonLd,
   perClipEstimate,
+  REMAKE_FAQ,
   siteHead,
   siteIsLive,
 } from '~/site/seo';
@@ -23,6 +24,7 @@ import site from '../../site.config';
 const root = getRouteApi('__root__');
 
 const PRICING_FAQ = [
+  REMAKE_FAQ,
   {
     question: 'Do SantaCamGenerator credits expire?',
     answer: 'No. Credit packs are one-time purchases with no subscription and never expire.',
@@ -156,7 +158,15 @@ function PricingPage() {
                     {clips} {clips === 1 ? 'Santa clip' : 'Santa clips'} ·{' '}
                     {perClipEstimate(baseCredits, product)}
                   </p>
-                  <p className="plan-meta">One-time purchase · Never expires</p>
+                  <p className="plan-meta">8s MP4 · English voice · No watermark</p>
+                  <p className="plan-meta">
+                    Santa says 1–3 names. Failed renders return credits automatically.
+                  </p>
+                  {clips > 1 && (
+                    <p className="plan-meta">
+                      <strong>1 free remake</strong> via support for pronunciation or quality issues
+                    </p>
+                  )}
                   <div className="plan-actions">
                     {checkout && (
                       <button

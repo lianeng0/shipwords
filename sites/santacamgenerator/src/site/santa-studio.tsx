@@ -1,5 +1,4 @@
 import { ApiError, postJson, useCheckout } from '@shipwords/core/react/account';
-import type { CreditPackProduct as CreditPack } from '@shipwords/core/site';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState } from 'react';
 import { authClient } from '~/lib/auth';
@@ -40,7 +39,7 @@ import {
   type SceneId,
   santaGreeting,
 } from './santa-config';
-import { formatMoney, perClipEstimate } from './seo';
+import { formatMoney, perClipEstimate, STARTING_PRICE } from './seo';
 
 function JobProgress({ job }: { job: string }) {
   const [status, setStatus] = useState('received');
@@ -111,12 +110,6 @@ type RequestDraft = {
 const nameFields = Array.from({ length: MAX_CHILD_NAMES }, (_, index) => `santa-name-${index + 1}`);
 const root = getRouteApi('__root__');
 const CREDIT_PACKS = site.products.filter((product) => product.kind === 'credits');
-const LOWEST_PACK = CREDIT_PACKS.reduce<CreditPack | undefined>(
-  (best, pack) => (!best || pack.price.amount < best.price.amount ? pack : best),
-  undefined,
-);
-const STARTING_PRICE = LOWEST_PACK ? formatMoney(LOWEST_PACK.price.amount, LOWEST_PACK.price.currency) : '';
-
 async function validatePhoto(file: File) {
   const url = URL.createObjectURL(file);
   try {
@@ -696,16 +689,19 @@ export function SantaStudio({
                                   onClick={() => setSelectedPackId(pack.id)}
                                 >
                                   <span className="pack-option-top">
-                                    <strong>{pack.credits} credits</strong>
-                                    {index === 1 && <span className="pack-option-tag">Popular</span>}
+                                    <strong>{pack.name.split(' · ')[0]}</strong>
+                                    {index === 1 && <span className="pack-option-tag">Most popular</span>}
                                   </span>
                                   <span className="pack-option-price">
                                     {formatMoney(pack.price.amount, pack.price.currency)}
                                   </span>
                                   <span className="pack-option-meta mono">
-                                    {clips} {clips === 1 ? 'clip' : 'clips'} ·{' '}
+                                    {pack.credits} credits · {clips} {clips === 1 ? 'clip' : 'clips'} ·{' '}
                                     {perClipEstimate(tier.credits, pack)}
                                   </span>
+                                  {clips > 1 && (
+                                    <span className="pack-option-meta">1 free remake via support</span>
+                                  )}
                                 </button>
                               );
                             })}

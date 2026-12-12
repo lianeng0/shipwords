@@ -1,12 +1,17 @@
 import { env } from 'cloudflare:test';
 import { type BillingDeps, handleCheckout, handleWebhook } from '@shipwords/core/billing/handlers';
 import type { CheckoutRequest, PaymentFact } from '@shipwords/core/billing/provider';
+import { StripeProvider } from '@shipwords/core/billing/stripe';
 import { getBalance } from '@shipwords/core/credits/ledger';
 import { createDb } from '@shipwords/core/db/client';
 import { expect, it, vi } from 'vitest';
 import site from '../site.config';
 
-it('uses SantaCamGenerator pack prices and grants credits once when payment is confirmed', async () => {
+it.each([
+  ['credits_30', 499, 30],
+  ['credits_60', 899, 60],
+  ['credits_120', 1499, 120],
+] as const)('checks out %s and grants credits exactly once', async (id, amount, credits) => {
   const db = createDb(env.DB);
   const user = { id: crypto.randomUUID(), email: 'parent@example.com', name: 'Parent' };
   let fact: PaymentFact | null = null;
@@ -22,12 +27,12 @@ it('uses SantaCamGenerator pack prices and grants credits once when payment is c
     log: () => {},
     provider: {
       name: 'stripe',
-      createCustomer: async () => 'cus_santa_fixture',
+      createCustomer: async () => `cus_santa_fixture_${id}`,
       createCheckout,
       parseWebhook: async () => ({
-        eventId: 'santacam-fixture',
+        eventId: `santacam-fixture_${id}`,
         type: 'payment_intent.succeeded',
-        target: { kind: 'payment', ref: 'pi_santa_fixture' },
+        target: { kind: 'payment', ref: `pi_santa_fixture_${id}` },
       }),
       fetchPayment: async () => fact,
       fetchCheckout: async () => ({ orderId: null, payment: null, subscription: null }),
@@ -36,7 +41,8 @@ it('uses SantaCamGenerator pack prices and grants credits once when payment is c
       portalUrl: async () => 'https://checkout.example.com/portal',
     },
   };
-  const product = site.products.find((pack) => pack.id === 'credits_90')!;
+  const product = site.products.find((pack) => pack.id === id)!;
+  expect(product).toMatchObject({ price: { amount, currency: 'usd' }, credits });
   const checkout = await handleCheckout(
     deps,
     new Request(`${site.url}/api/billing/checkout`, {
@@ -56,10 +62,27 @@ it('uses SantaCamGenerator pack prices and grants credits once when payment is c
   );
   expect((await getBalance(db, user.id)).available).toBe(0);
 
+  const create = vi.fn(async () => ({ id: 'cs_fixture', url: 'https://checkout.example.com' }));
+  const stripe = new StripeProvider({ secretKey: 'fixture', webhookSecret: 'fixture', automaticTax: false }, {
+    checkout: { sessions: { create } },
+  } as never);
+  await stripe.createCheckout(createCheckout.mock.calls[0]![0]);
+  expect(create).toHaveBeenCalledWith(
+    expect.objectContaining({
+      line_items: [
+        {
+          quantity: 1,
+          price_data: { currency: 'usd', unit_amount: amount, product_data: { name: product.name } },
+        },
+      ],
+    }),
+    expect.anything(),
+  );
+
   fact = {
     provider: 'stripe',
-    paymentRef: 'pi_santa_fixture',
-    chargeRef: 'ch_santa_fixture',
+    paymentRef: `pi_santa_fixture_${id}`,
+    chargeRef: `ch_santa_fixture_${id}`,
     paid: true,
     amount: product.price.amount,
     currency: product.price.currency,
@@ -79,5 +102,5 @@ it('uses SantaCamGenerator pack prices and grants credits once when payment is c
     handleWebhook(deps, new Request(`${site.url}/api/webhooks/stripe`, { method: 'POST' }));
   expect((await webhook()).status).toBe(200);
   expect(await (await webhook()).json()).toMatchObject({ duplicate: true });
-  expect((await getBalance(db, user.id)).available).toBe(product.credits);
+  expect((await getBalance(db, user.id)).available).toBe(credits);
 });

@@ -5,7 +5,7 @@ import { notifyAccountRefresh, useViewerAccount } from '~/lib/studio-state';
 import { track, trackOutcome } from '~/lib/track';
 import { EmailSignIn } from '~/site/email-sign-in';
 import { DEFAULT_TIER, findScene } from '~/site/santa-config';
-import { formatMoney, siteHead } from '~/site/seo';
+import { CONTACT_EMAIL, formatMoney, siteHead } from '~/site/seo';
 import site from '../../site.config';
 
 const root = getRouteApi('__root__');
@@ -350,6 +350,21 @@ function DashboardPage() {
                                 {index === 0 ? 'Download MP4 video' : `Download file ${index + 1}`}
                               </a>
                             ))}
+                          {task.status === 'succeeded' && (
+                            <details>
+                              <summary>Request a remake</summary>
+                              <p>
+                                Duo and Family Pack include one free remake per pack for pronunciation or
+                                quality issues. A change of scene alone doesn’t qualify. Support checks
+                                eligibility before remaking your clip at no credit cost.
+                              </p>
+                              <a
+                                href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`Remake request for ${task.id}`)}&body=${encodeURIComponent(`Video ID: ${task.id}\nOrder ID: \nPronunciation or quality issue: `)}`}
+                              >
+                                Email {CONTACT_EMAIL}
+                              </a>
+                            </details>
+                          )}
                           <button
                             type="button"
                             className="button button-danger"

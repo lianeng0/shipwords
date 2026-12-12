@@ -22,6 +22,12 @@ export function formatMoney(amount: number, currency = 'usd'): string {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount / 100);
 }
 
+export const STARTING_PRICE = formatMoney(Math.min(...site.products.map((pack) => pack.price.amount)));
+export const REMAKE_FAQ = {
+  question: 'Can I get a free remake if Santa mispronounces a name?',
+  answer: `Each Duo or Family Pack includes one free remake of one completed video for a pronunciation or quality issue. A different scene preference alone doesn’t qualify. Use “Request a remake” in your dashboard or email ${CONTACT_EMAIL} with your order ID, video ID and a description of the issue. Support reviews requests manually. A qualifying remake uses no credits.`,
+};
+
 export function formatPackSummary(): string {
   return site.products
     .map((pack) => `${pack.name} (${formatMoney(pack.price.amount, pack.price.currency)})`)
