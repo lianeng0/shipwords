@@ -1,12 +1,14 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { launchEffect } from '~/site/effect-draft';
+import { getAvailability } from '~/lib/availability';
+
 import { SUPPORT_EMAIL } from '~/site/legal';
 import { formatReviewDate, pageModified } from '~/site/page-dates';
 import { Breadcrumbs } from '~/site/product-facts';
-import { breadcrumbJsonLd, organizationJsonLd, siteHead, siteIsLive } from '~/site/seo';
+import { breadcrumbJsonLd, officialProfiles, organizationJsonLd, siteHead, siteIsLive } from '~/site/seo';
 import site from '../../site.config';
 
 export const Route = createFileRoute('/about')({
+  loader: () => getAvailability(),
   head: () =>
     siteHead({
       title: 'About AIEffectBox — Editorial Standards, Privacy & Contact',
@@ -26,7 +28,8 @@ export const Route = createFileRoute('/about')({
 });
 
 function AboutPage() {
-  const launchSeconds = launchEffect.tiers[0]?.seconds ?? 8;
+  const availability = Route.useLoaderData();
+
   return (
     <div className="content">
       <Breadcrumbs
@@ -43,10 +46,19 @@ function AboutPage() {
         <div className="direct-answer">
           <strong>What we build</strong>
           <p>
-            AIEffectBox is a browser-based photo-to-video effects studio at aieffectbox.com. Our flagship
-            effect, the {launchEffect.name}, turns a single room photo into a {launchSeconds}-second fictional
-            Christmas Eve security-camera clip with spoken English greetings for one to three children’s first
-            names.
+            AIEffectBox is a browser-based photo-to-video effects studio at aieffectbox.com. Our effects use
+            your photos to make short fictional scenes with sound. Browse the catalog for current options and
+            verified clips.{' '}
+            {!availability.fullPricePaused && (
+              <>
+                Our phone-store celebration turns two or three photos into a voiced skit with an optional
+                caption. Use photos with permission from everyone pictured.{' '}
+              </>
+            )}{' '}
+            <Link to="/" hash="effects">
+              Browse effects
+            </Link>
+            .
           </p>
         </div>
 
@@ -58,6 +70,7 @@ function AboutPage() {
           than publishing invented statistics or stock testimonials.
         </p>
         <p>
+          Some samples are reframed and compressed for web playback with the original scenes and sound intact.
           Illustrations used during preview are clearly labeled as illustrations of the intended effect, never
           presented as live customer outputs.
         </p>
@@ -77,6 +90,20 @@ function AboutPage() {
           account for seven days, and clicking Delete media in your dashboard revokes access immediately.
         </p>
 
+        {officialProfiles.length > 0 && (
+          <>
+            <h2>Official profiles</h2>
+            <ul>
+              {officialProfiles.map((url) => (
+                <li key={url}>
+                  <a href={url} rel="me">
+                    {url}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         <h2>Contact and corrections</h2>
         <p>
           Email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> for customer support, factual
@@ -85,8 +112,8 @@ function AboutPage() {
         </p>
 
         <div className="guide-cta">
-          <Link to="/effects/$slug" params={{ slug: launchEffect.slug }} className="button">
-            Explore {launchEffect.name}
+          <Link to="/" hash="effects" className="button">
+            Explore effects
           </Link>
           <span className="muted">
             <Link to="/privacy">Privacy policy</Link> · <Link to="/refunds">Refund policy</Link> ·{' '}

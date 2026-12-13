@@ -8,7 +8,8 @@ import { r2Response } from '@shipwords/jobs/r2-range';
 import { jobs } from '@shipwords/jobs/schema';
 import type { JobsEnv } from '@shipwords/jobs/workflow';
 import { and, eq, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm';
-import { PHOTO_FORMATS, PHOTO_MAX_BYTES } from './effect-draft';
+import { castKeys, paused } from './cast.server';
+import { fullPriceEffect, PHOTO_FORMATS, PHOTO_MAX_BYTES } from './effect-draft';
 import { photos, submissions } from './schema';
 import {
   commerceEnabled,
@@ -16,6 +17,7 @@ import {
   DOWNLOAD_DAYS,
   dispatchPending,
   findSubmission,
+  localTest,
   MINUTE,
 } from './submissions.server';
 
@@ -93,9 +95,11 @@ export async function uploadPhoto(env: JobsEnv, userId: string, request: Request
   const db = createDb(env.DB);
   const declaredType = request.headers.get('content-type')?.split(';')[0]?.trim() ?? '';
   const length = Number(request.headers.get('content-length') ?? '0');
-  if (!PHOTO_FORMATS.includes(declaredType))
+  const cast = declaredType === 'multipart/form-data';
+  if (cast && ((!fullPriceEffect.launched && !localTest(env)) || (await paused(env)))) return missing();
+  if (!cast && !PHOTO_FORMATS.includes(declaredType))
     return errorResponse(415, 'unsupported_type', 'Choose a JPG, PNG or WebP.');
-  if (length <= 0 || length > PHOTO_MAX_BYTES)
+  if (length <= 0 || length > (cast ? 3 * PHOTO_MAX_BYTES + 8192 : PHOTO_MAX_BYTES))
     return errorResponse(413, 'too_large', 'Choose a photo up to 10 MB.');
   const ip = clientIp(request.headers);
   const window = dayWindow();
@@ -104,6 +108,33 @@ export async function uploadPhoto(env: JobsEnv, userId: string, request: Request
     ...(ip ? [{ key: `photo:ip:${ipBucket(ip)}`, window, limit: 80 }] : []),
   ]);
   if (!allowed) return errorResponse(429, 'upload_limit', 'You reached the daily upload limit.');
+  if (cast) {
+    const form = await request.formData().catch(() => null);
+    const files = form?.getAll('cast') ?? [];
+    if (form?.get('consent') !== 'yes' || files.length < 2 || files.length > 3)
+      return errorResponse(400, 'invalid_cast', 'Confirm permission and select two or three photos.');
+    const id = newId('photo');
+    const key = `photos/${id}/cast-${files.length}`;
+    const keys = castKeys(key);
+    const now = Date.now();
+    await db
+      .insert(photos)
+      .values({ id, userId, key, expiresAt: now + DAY, purgeAt: now + DAY - 30 * MINUTE });
+    for (const [index, file] of files.entries()) {
+      if (typeof file === 'string' || !file.size || file.size > PHOTO_MAX_BYTES)
+        return errorResponse(400, 'invalid_cast', 'Each photo must be under 10 MB.');
+      const raw = await file.arrayBuffer();
+      if (detectImageMime(raw) !== 'image/jpeg')
+        return errorResponse(415, 'invalid_cast', 'Choose a valid photo.');
+      const bytes = stripJpegMetadata(raw);
+      const size = imageSize(bytes);
+      if (!size || Math.min(size.width, size.height) < 160)
+        return errorResponse(422, 'invalid_cast', 'Each photo must be at least 160 pixels on each side.');
+      await env.OUTPUTS.put(keys[index]!, bytes, { httpMetadata: { contentType: 'image/jpeg' } });
+    }
+    await db.update(photos).set({ ready: true }).where(eq(photos.id, id));
+    return json({ photoId: id }, { status: 201 });
+  }
   const rawBytes = await request.arrayBuffer();
   if (rawBytes.byteLength === 0 || rawBytes.byteLength > PHOTO_MAX_BYTES)
     return errorResponse(413, 'too_large', 'Choose a photo up to 10 MB.');
@@ -144,7 +175,11 @@ export async function vendorMedia(env: JobsEnv, request: Request, token: string,
     (row.status !== 'queued' && row.status !== 'submitted')
   )
     return missing();
-  const photo = row.photo.ready && !row.photo.retired && row.photo.purgeAt > now && row.photo.key === key;
+  const photo =
+    row.photo.ready &&
+    !row.photo.retired &&
+    row.photo.purgeAt > now &&
+    (row.photo.key === key || castKeys(row.photo.key).includes(key));
   const asset = key.startsWith(`assets/aieffectbox/${row.entry.slug}/`);
   const repair = key.startsWith(`jobs/${row.entry.jobId}/repair-`) && key.endsWith('.mp4');
   if (!photo && !asset && !repair) return missing();
@@ -171,7 +206,8 @@ export async function download(
   return (
     (await r2Response(env.OUTPUTS, output.key, request, {
       ...PRIVATE_HEADERS,
-      'content-disposition': `attachment; filename="aieffectbox-${Number(rawIndex) + 1}.mp4"`,
+      'content-type': 'video/mp4',
+      'content-disposition': `${new URL(request.url).searchParams.get('play') === '1' ? 'inline' : 'attachment'}; filename="aieffectbox-${Number(rawIndex) + 1}.mp4"`,
     })) ?? missing()
   );
 }
@@ -241,7 +277,8 @@ async function sweepPhotos(env: JobsEnv, db: Db, now: number) {
         return;
       }
       try {
-        await env.OUTPUTS.delete(row.key);
+        const keys = castKeys(row.key);
+        await env.OUTPUTS.delete(keys.length ? keys : [row.key]);
         await db.delete(photos).where(eq(photos.id, row.id));
       } catch {
         await db

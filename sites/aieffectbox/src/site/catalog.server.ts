@@ -1,5 +1,5 @@
 import type { ModelDefinition } from '@shipwords/jobs/models';
-import { DELIVERY_FORMAT, type Effect } from './effect-draft';
+import { DELIVERY_FORMAT, type Effect, FULL_PRICE } from './effect-draft';
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const positiveInteger = (number: number) => Number.isSafeInteger(number) && number > 0;
@@ -30,6 +30,21 @@ export function validateEffectCatalog(effects: readonly Effect[], models: readon
         invalid(`${tier.id} has invalid version, duration or credits`);
 
       const model = models.find((entry) => entry.id === tier.modelId);
+      if (effect.slug === FULL_PRICE) {
+        if (
+          !model ||
+          model.kind !== 'video' ||
+          model.guest ||
+          model.credits !== tier.credits ||
+          model.maxReferences !== 3 ||
+          model.referenceRole !== 'reference_image' ||
+          model.effect ||
+          model.upstream !== 'minimax-h3' ||
+          tier.seconds !== 12
+        )
+          invalid('expected a 12-second multi-photo audio model');
+        continue;
+      }
       if (effect.namedGreeting) {
         if (
           !model ||
@@ -91,18 +106,31 @@ export function validateEffectCatalog(effects: readonly Effect[], models: readon
 
     if (effect.launched) {
       const samples = effect.samples ?? [];
-      if (!effect.guide?.paragraphs.length || !effect.faq?.length)
+      if (
+        !(effect.slug === FULL_PRICE ? effect.steps?.length === 3 : effect.guide?.paragraphs.length) ||
+        !effect.faq?.length
+      )
         invalid('a guide and FAQ are required for publication');
       if (samples.length < 3 || new Set(samples.map((sample) => sample.src)).size !== samples.length)
         invalid('publication needs at least three distinct verified samples');
+      const clipIds = new Set<string>();
       for (const sample of samples) {
+        if (!slugPattern.test(sample.id) || clipIds.has(sample.id)) invalid('missing or duplicate sample id');
+        clipIds.add(sample.id);
         if (
-          (effect.namedGreeting
+          (effect.namedGreeting || effect.slug === FULL_PRICE
             ? !sample.audio || ![sample.width, sample.height, sample.fps].every(positiveInteger)
             : sample.width !== DELIVERY_FORMAT.width ||
               sample.height !== DELIVERY_FORMAT.height ||
               sample.fps !== DELIVERY_FORMAT.fps) ||
-          !effect.tiers.some((tier) => Math.abs(tier.seconds - sample.seconds) <= 1 / sample.fps) ||
+          !effect.tiers.some((tier) => {
+            // H3 appends six frames to the 12s celebration including the final audio tail.
+            const delta = sample.seconds - tier.seconds;
+            return (
+              Math.abs(delta) <= 1 / sample.fps ||
+              (effect.slug === FULL_PRICE && delta === 0.25 && sample.fps === 24)
+            );
+          }) ||
           !sample.src.endsWith('.mp4') ||
           !sample.poster.endsWith('.webp') ||
           !/^\d{4}-\d{2}-\d{2}$/.test(sample.publishedOn) ||

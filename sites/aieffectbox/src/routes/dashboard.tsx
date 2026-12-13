@@ -1,11 +1,12 @@
-import { useAccount } from '@shipwords/core/react/account';
 import { createFileRoute, getRouteApi, Link } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { authClient } from '~/lib/auth';
 import { track } from '~/lib/track';
-import { findEffect, launchEffect } from '~/site/effect-draft';
+import { findEffect } from '~/site/effect-draft';
 import { EmailSignIn } from '~/site/email-sign-in';
 import { siteHead } from '~/site/seo';
+import { useBalance, useViewer } from '~/site/studio';
+import { pruneDrafts } from '~/site/studio-draft';
 
 const root = getRouteApi('__root__');
 
@@ -60,8 +61,10 @@ function statusLabel(status: string) {
 
 function Dashboard() {
   const auth = authClient(root.useLoaderData().googleClientId);
-  const session = auth.useSession();
-  const account = useAccount();
+  const session = useViewer();
+  const { balance, refresh } = useBalance(session.data?.user.id);
+  const selected = useRef('');
+  const reported = useRef(new Set<string>());
   const viewer = session.data?.user;
   const viewerId = viewer?.id;
   const { job } = Route.useSearch();
@@ -102,9 +105,20 @@ function Dashboard() {
   }, [viewerId]);
 
   useEffect(() => {
-    if (!job || !tasks?.some((task) => task.id === job)) return;
+    const item = tasks?.find((task) => task.id === job);
+    if (!job || !item) return;
+    if (['succeeded', 'failed', 'canceled'].includes(item.status) && !reported.current.has(job)) {
+      reported.current.add(job);
+      void refresh();
+      track(item.status === 'succeeded' ? 'result_ready' : 'generate_failed', {
+        slug: item.slug,
+        stage: 'result',
+      });
+    }
+    if (selected.current === job) return;
+    selected.current = job;
     document.getElementById(job)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [job, tasks]);
+  }, [job, tasks, refresh]);
 
   async function remove(task: Task) {
     const prompt =
@@ -155,7 +169,7 @@ function Dashboard() {
           <div className="account-bar">
             <div className="account-bar-info">
               <span>{viewer.email}</span>
-              {account.data && <span className="balance-pill">{account.data.balance.available} credits</span>}
+              {balance !== undefined && <span className="balance-pill">{balance} credits</span>}
             </div>
             <div className="task-actions" style={{ marginTop: 0 }}>
               <Link to="/pricing" className="button button-secondary">
@@ -166,6 +180,7 @@ function Dashboard() {
                 className="button button-secondary"
                 onClick={() => {
                   setSnapshot(null);
+                  pruneDrafts(true);
                   void auth.signOut();
                 }}
               >
@@ -188,8 +203,8 @@ function Dashboard() {
               <p className="muted">
                 Start from an effect page to preview a photo and create your first clip.
               </p>
-              <Link to="/effects/$slug" params={{ slug: launchEffect.slug }} className="button">
-                Open {launchEffect.name}
+              <Link to="/" hash="effects" className="button">
+                Browse effects{' '}
               </Link>
             </div>
           ) : (
@@ -213,6 +228,25 @@ function Dashboard() {
                       <p className="muted">Media removed.</p>
                     ) : (
                       <>
+                        {['queued', 'submitted'].includes(task.status) && (
+                          <p>
+                            This may take a few minutes. You can leave this page and return later. Status
+                            updates automatically.
+                          </p>
+                        )}
+                        {downloadActive && task.downloads[0] && (
+                          <>
+                            {/* biome-ignore lint/a11y/useMediaCaption: Private generated videos have no separate caption file. */}
+                            <video
+                              className="task-player"
+                              aria-label="Preview your generated clip"
+                              controls
+                              playsInline
+                              preload="none"
+                              src={task.downloads[0] + '?play=1'}
+                            />
+                          </>
+                        )}
                         {downloadActive && task.downloadUntil !== null && (
                           <p className="muted">
                             Download available until{' '}
@@ -220,6 +254,12 @@ function Dashboard() {
                               {new Date(task.downloadUntil).toISOString().slice(0, 16).replace('T', ' ')} UTC
                             </span>
                             .
+                          </p>
+                        )}
+                        {downloadActive && (
+                          <p>
+                            Label this clip as AI-generated when posting. Check the faces, caption and audio
+                            before sharing.
                           </p>
                         )}
                         {downloadExpired && <p className="muted">Download window expired.</p>}
@@ -239,6 +279,15 @@ function Dashboard() {
                               {index === 0 ? 'Download video' : 'Download silent video'}
                             </a>
                           ))}
+                          {findEffect(task.slug)?.launched && (
+                            <Link
+                              to="/effects/$slug"
+                              params={{ slug: task.slug }}
+                              className="button button-secondary"
+                            >
+                              Create another
+                            </Link>
+                          )}
                           <button
                             type="button"
                             className="button button-danger"

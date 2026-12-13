@@ -38,11 +38,16 @@ export interface Effect {
   description: string;
   launched: boolean;
   namedGreeting?: true;
+  facts: readonly (readonly [string, string])[];
+  format: string;
   photoInput?: { label: string; previewAlt: string };
   illustration?: { src: string; alt: string; width: number; height: number };
   steps?: readonly string[];
   samples?: readonly ({
+    id: string;
     src: string;
+    title: string;
+    description: string;
     poster: string;
     seconds: number;
     width: number;
@@ -66,10 +71,126 @@ export function visibleEffectFaq(effect: Pick<Effect, 'launched' | 'faq'>) {
   return (effect.faq ?? []).filter((item) => !(effect.launched && item.previewOnly));
 }
 
+export const validCaption = (caption: string) =>
+  caption.length <= 80 && !/[^\p{L}\p{M}\p{N} .,!?'"’“”&…$%:–—-]/u.test(caption);
+export const FULL_PRICE = 'he-wanna-pay-full-price';
+export const fullPriceEffect = {
+  slug: FULL_PRICE,
+  name: 'He Wanna Pay Full Price AI Video Generator',
+  format: 'MP4 with AI voices and music · 9:16 portrait or 16:9 landscape',
+  facts: [
+    ['Photos', 'Two salespeople and an optional third customer. One face per photo.'],
+    ['Cast', 'People or an all-animal cast. A fictional shopper fills an empty customer slot.'],
+    ['Caption', 'Optional, up to 80 characters. Use plain punctuation and skip emoji.'],
+  ],
+  description:
+    'Turn two photos into the viral "he wanna pay full price" phone-store celebration. Add a caption and get a share-ready AI video in minutes.',
+  launched: true,
+  illustration: {
+    src: '/he-wanna-pay-full-price.webp',
+    alt: 'Two pet salespeople celebrating behind a phone-store counter in an AI illustration',
+    width: 941,
+    height: 1672,
+  },
+  tiers: [
+    {
+      id: 'celebration',
+      name: 'Phone-store celebration',
+      version: 1,
+      seconds: 12,
+      credits: 30,
+      modelId: 'full-price-v1',
+    },
+  ],
+  samples: [
+    {
+      title: 'Cats at the counter',
+      description: 'Two feline clerks break into a chant when their customer skips the payment plan.',
+      id: 'cats',
+      src: '/samples/full-price-cats-v2.mp4',
+      poster: '/samples/full-price-cats-v2.webp',
+      seconds: 12.25,
+      width: 768,
+      height: 1344,
+      fps: 24,
+      publishedOn: '2026-12-13',
+      audio: true,
+      captions: '/samples/full-price-cats.vtt',
+    },
+    {
+      title: 'Dad covers the family trip',
+      description: 'A vertical clip uses a family travel caption to turn a checkout into a celebration.',
+      id: 'family-trip',
+      src: '/samples/full-price-trip-v2.mp4',
+      poster: '/samples/full-price-trip-v2.webp',
+      seconds: 12.25,
+      width: 768,
+      height: 1344,
+      fps: 24,
+      publishedOn: '2026-12-13',
+      audio: true,
+      captions: '/samples/full-price-trip.vtt',
+    },
+    {
+      title: 'Wide shot of the checkout',
+      description: 'The landscape frame keeps the shopper and both celebrating salespeople in view.',
+      id: 'counter',
+      src: '/samples/full-price-counter-v2.mp4',
+      poster: '/samples/full-price-counter-v2.webp',
+      seconds: 12.25,
+      width: 1344,
+      height: 768,
+      fps: 24,
+      publishedOn: '2026-12-13',
+      audio: true,
+      captions: '/samples/full-price-counter.vtt',
+    },
+  ],
+  steps: [
+    'Upload two photos. Pick one clear face for each salesperson. Two very serious pets work too.',
+    'Add your caption. Try the dinner your friend covered or the client who paid on the spot.',
+    'Download and post. Choose vertical for TikTok, Reels or Shorts. Label the clip as AI-generated.',
+  ],
+  faq: [
+    {
+      question: 'What photos work best?',
+      answer:
+        'Choose a bright, front-facing photo of one person or pet per role. Avoid group shots and sunglasses. Leave the customer blank for a fictional shopper.',
+    },
+    {
+      question: 'Can I use a celebrity’s photo?',
+      answer:
+        'No. Use your own photos or get permission from everyone pictured. Do not upload celebrities, public figures or anyone who has not agreed.',
+    },
+    {
+      question: 'Is this affiliated with any TV show or performer?',
+      answer:
+        'No. This independent AI-generated parody is inspired by a viral phone-store celebration meme. No network, program or performer sponsors or endorses it. It uses no broadcast footage or recordings.',
+    },
+    {
+      question: 'What happens to my photos?',
+      answer:
+        'Previews stay on your device. We strip location metadata before upload and send the photos and caption to the video service when you generate. Source access expires within 24 hours. Download your clip for seven days or revoke access immediately from your dashboard.',
+    },
+    {
+      question: 'Can I post the video commercially?',
+      answer:
+        'Make sure you have permission for every face and the intended use, including advertising. Follow platform rules and disclose that the clip is AI-generated. Never imply an endorsement.',
+    },
+    {
+      question: 'Why does the chant sound different?',
+      answer:
+        'The video model creates fresh synthetic voices and a handclap beat for each clip. We use no samples from the original recording. Voices, timing and caption spelling can vary.',
+    },
+  ],
+} as const satisfies Effect;
+
 export const effects: readonly Effect[] = [
   {
     slug: 'photo-dance',
     name: 'Photo Dance',
+    format: '720 × 1280 vertical MP4 at 30 fps',
+    facts: [['Input photo', 'One clear portrait with one visible face.']],
     description: 'Make a vertical dance video from a single portrait.',
     launched: false,
     guide: {
@@ -106,6 +227,12 @@ export const effects: readonly Effect[] = [
       'Use one photo of your room to create a Christmas Eve security-camera clip where Santa leaves a gift and says up to three children’s first names.',
     launched: true,
     namedGreeting: true,
+    format: 'security-camera style MP4 with spoken English audio, no watermark',
+    facts: [
+      ['Input photo', 'One empty room photo. No real camera or video needed.'],
+      ['Spoken greeting', 'One to three children’s first names in order, spoken in English.'],
+      ['AI disclosure', 'Fictional holiday scene. Label the video as AI-generated when sharing.'],
+    ],
     photoInput: { label: 'Choose a room photo', previewAlt: 'Selected room photo' },
     illustration: {
       src: '/santa-camera.webp',
@@ -120,6 +247,9 @@ export const effects: readonly Effect[] = [
     ],
     samples: [
       {
+        title: 'Living room greeting',
+        description: 'Santa visits the living room and greets Maya and Liam.',
+        id: 'living-room',
         src: '/samples/santa-living-room.mp4',
         poster: '/samples/santa-living-room.webp',
         seconds: 8,
@@ -131,6 +261,9 @@ export const effects: readonly Effect[] = [
         captions: '/samples/santa-living-room.vtt',
       },
       {
+        title: 'Three names at the door',
+        description: 'Santa says Clay, Noah and Leo in a single greeting by the entryway.',
+        id: 'entryway',
         src: '/samples/santa-entryway.mp4',
         poster: '/samples/santa-entryway.webp',
         seconds: 8,
@@ -142,6 +275,9 @@ export const effects: readonly Effect[] = [
         captions: '/samples/santa-entryway.vtt',
       },
       {
+        title: 'A quiet Christmas visit',
+        description: 'A cozy room frames a personal Christmas greeting for Emma.',
+        id: 'cozy-room',
         src: '/samples/santa-cozy-room.mp4',
         poster: '/samples/santa-cozy-room.webp',
         seconds: 8,
@@ -199,6 +335,7 @@ export const effects: readonly Effect[] = [
       },
     ],
   },
+  fullPriceEffect,
 ];
 
 export const effectDraft = effects[0]!;

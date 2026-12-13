@@ -1,15 +1,14 @@
 import { absoluteUrl, type LlmsPage, type PageMeta, pageHead } from '@shipwords/core/seo';
 import site from '../../site.config';
-import { type Effect, effects } from './effect-draft';
+import { type Effect, effects, FULL_PRICE } from './effect-draft';
 import { publishedGuides } from './guides';
 import { pageModified } from './page-dates';
 
 export const CONTACT_EMAIL = 'support@aieffectbox.com';
 
 export const THEME_COLOR = '#0b1416';
-export const DEFAULT_OG_IMAGE = '/santa-camera.webp';
-export const DEFAULT_OG_ALT =
-  'Illustrated Christmas Eve security-camera view of Santa placing a present under a lit tree';
+export const DEFAULT_OG_IMAGE = '/brand-card.png';
+export const DEFAULT_OG_ALT = 'AIEffectBox · AI video effects from your photos';
 
 export const publishedEffects = effects.filter((effect) => effect.launched);
 export const siteIsLive = publishedEffects.length > 0;
@@ -34,6 +33,7 @@ export interface SitePageMeta extends PageMeta {
   imageAlt?: string;
   imageWidth?: number;
   imageHeight?: number;
+  ogDescription?: string;
   ogType?: 'website' | 'article';
 }
 
@@ -46,7 +46,11 @@ export function siteHead(page: SitePageMeta) {
   });
 
   const meta = base.meta.map((entry) =>
-    page.ogType && entry.property === 'og:type' ? { ...entry, content: page.ogType } : entry,
+    page.ogDescription && entry.property === 'og:description'
+      ? { ...entry, content: page.ogDescription }
+      : page.ogType && entry.property === 'og:type'
+        ? { ...entry, content: page.ogType }
+        : entry,
   );
 
   return {
@@ -64,13 +68,15 @@ export function siteHead(page: SitePageMeta) {
   };
 }
 
+export const officialProfiles: readonly string[] = [];
 export function organizationJsonLd() {
   return {
     '@type': 'Organization',
     '@id': `${site.url}/about#organization`,
     name: site.name,
     url: site.url,
-    logo: absoluteUrl(site, '/logo.svg'),
+    logo: absoluteUrl(site, '/brand-icon.png'),
+    ...(officialProfiles.length ? { sameAs: officialProfiles } : {}),
     email: CONTACT_EMAIL,
   };
 }
@@ -136,20 +142,28 @@ export function howToJsonLd(name: string, steps: readonly string[], image?: stri
 
 export function softwareAppJsonLd(effect: Effect, path: string) {
   const tier = effect.tiers[0];
-  const featureList = effect.namedGreeting
-    ? [
-        'Single room photo input (JPG, PNG, or WebP up to 10 MB)',
-        'Spoken English Christmas greeting with 1 to 3 first names',
-        `${tier?.seconds ?? 8}-second security-camera style video with native audio`,
-        'Automatic source photo expiry within 24 hours and instant dashboard deletion',
-        'Automatic credit return on failed generation tasks',
-      ]
-    : [
-        'Single portrait photo input (JPG, PNG, or WebP up to 10 MB)',
-        '720 × 1280 vertical 30 fps MP4 delivery',
-        'Automatic source photo expiry within 24 hours and instant dashboard deletion',
-        'Automatic credit return on failed generation tasks',
-      ];
+  const featureList =
+    effect.slug === FULL_PRICE
+      ? [
+          'Two salespeople and an optional customer',
+          'Original synthetic voices and celebration chant',
+          'Optional caption, 9:16 or 16:9 MP4',
+          'About 12 seconds with original AI-generated audio',
+        ]
+      : effect.namedGreeting
+        ? [
+            'Single room photo input (JPG, PNG, or WebP up to 10 MB)',
+            'Spoken English Christmas greeting with 1 to 3 first names',
+            `${tier?.seconds ?? 8}-second security-camera style video with native audio`,
+            'Automatic source photo expiry within 24 hours and instant dashboard deletion',
+            'Automatic credit return on failed generation tasks',
+          ]
+        : [
+            'Single portrait photo input (JPG, PNG, or WebP up to 10 MB)',
+            '720 × 1280 vertical 30 fps MP4 delivery',
+            'Automatic source photo expiry within 24 hours and instant dashboard deletion',
+            'Automatic credit return on failed generation tasks',
+          ];
 
   return {
     '@type': 'SoftwareApplication',
@@ -201,6 +215,7 @@ export function buildSitemapEntries(catalog = effects) {
   for (const effect of published) {
     paths.add(`/effects/${effect.slug}`);
     if (effect.samples?.length) paths.add(`/effects/${effect.slug}/sample`);
+    for (const sample of effect.samples ?? []) paths.add(watchPath(effect, sample));
     if (effect.guide) paths.add(`/guides/${effect.guide.slug}`);
   }
   for (const guide of publishedGuides(catalog)) {
@@ -231,7 +246,7 @@ export function buildLlmsPayload(catalog = effects): { summary: string; pages: L
   });
 
   const summary = [
-    'AIEffectBox turns a single uploaded photo (JPG, PNG, or WebP up to 10 MB) into a short AI video clip through your browser.',
+    'AIEffectBox turns uploaded photos (JPG, PNG, or WebP up to 10 MB) into a short AI video clip through your browser.',
     ...effectSummaries,
     `One-time credit packs (no subscription, purchased credits never expire): ${formatPackSummary()}.`,
     'Failed generation tasks return their credits automatically to the account balance.',
@@ -257,7 +272,10 @@ export function buildLlmsPayload(catalog = effects): { summary: string; pages: L
       path: `/effects/${effect.slug}`,
       description: [
         effect.description,
-        ...effect.tiers.map((tier) => `${tier.name}: ${tier.seconds}s, ${tier.credits} credits.`),
+        ...effect.tiers.map(
+          (tier) =>
+            `${tier.name}: ${tier.seconds}s, ${tier.credits} credits. By pack: ${site.products.map((pack) => perClipEstimate(tier.credits, pack)).join(', ')}.`,
+        ),
       ].join(' '),
     })),
     ...published.flatMap((effect) =>
@@ -266,10 +284,18 @@ export function buildLlmsPayload(catalog = effects): { summary: string; pages: L
             {
               title: `${effect.name} verified samples`,
               path: `/effects/${effect.slug}/sample`,
-              description: `Unedited sample videos and measured file specifications for ${effect.name}.`,
+              description: `Verified sample videos and measured file specifications for ${effect.name}.`,
             },
           ]
         : [],
+    ),
+    ...published.flatMap(
+      (effect) =>
+        effect.samples?.map((sample) => ({
+          title: sample.title,
+          path: watchPath(effect, sample),
+          description: sample.description,
+        })) ?? [],
     ),
     ...guidePages,
     {
@@ -287,7 +313,7 @@ export function buildLlmsPayload(catalog = effects): { summary: string; pages: L
       title: 'Privacy policy',
       path: '/privacy',
       description:
-        'How accounts, room photos, first names, 24-hour source expiry, and 7-day video retention are handled.',
+        'How accounts, room and cast photos, captions, first names, 24-hour source expiry, and 7-day video retention are handled.',
     },
     {
       title: 'Refund policy',
@@ -308,4 +334,26 @@ export function buildLlmsPayload(catalog = effects): { summary: string; pages: L
   ];
 
   return { summary, pages };
+}
+
+export type Sample = NonNullable<Effect['samples']>[number];
+export function watchPath(effect: Effect, sample: Sample) {
+  return `/watch/${effect.slug}/${sample.id}`;
+}
+export function videoJsonLd(effect: Effect, sample: Sample) {
+  const url = absoluteUrl(site, watchPath(effect, sample));
+  return {
+    '@type': 'VideoObject',
+    '@id': url + '#video',
+    url,
+    name: `${effect.name} · ${sample.title}`,
+    description: sample.description,
+    thumbnailUrl: absoluteUrl(site, sample.poster),
+    contentUrl: absoluteUrl(site, sample.src),
+    duration: `PT${sample.seconds}S`,
+    width: sample.width,
+    height: sample.height,
+    uploadDate: sample.publishedOn,
+    ...(sample.audio ? { inLanguage: 'en' } : {}),
+  };
 }

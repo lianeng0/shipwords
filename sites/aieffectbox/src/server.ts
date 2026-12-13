@@ -7,6 +7,7 @@ import handler from '@tanstack/react-start/server-entry';
 import { paraglideMiddleware } from '~/paraglide/server.js';
 import site from '../site.config';
 import models from './models.server';
+import { publicMedia } from './site/cast.server';
 import { effects } from './site/effect-draft';
 import { maintenance, vendorMedia } from './site/media.server';
 import { commerceEnabled, delivery, localTest } from './site/submissions.server';
@@ -55,6 +56,7 @@ export default {
     const stats = await proxyRybbit(request, env.RYBBIT_UPSTREAM);
     if (stats) return stats;
     const path = new URL(request.url).pathname;
+    if (path.startsWith('/samples/') || path.endsWith('.webp')) return publicMedia(request, bindings);
     const vendor = /^\/vendor\/([^/]+)\/(.+)$/.exec(path);
     if (vendor && (request.method === 'GET' || request.method === 'HEAD')) {
       return vendorMedia(env, request, vendor[1]!, vendor[2]!);

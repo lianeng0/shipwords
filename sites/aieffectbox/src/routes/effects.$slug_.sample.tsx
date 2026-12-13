@@ -1,23 +1,27 @@
 import { absoluteUrl } from '@shipwords/core/seo';
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
+import { getAvailability } from '~/lib/availability';
 import { findEffect } from '~/site/effect-draft';
 import { Breadcrumbs } from '~/site/product-facts';
-import { SampleVideo } from '~/site/sample-video';
-import { breadcrumbJsonLd, siteHead } from '~/site/seo';
+import { EffectSamples } from '~/site/sample-video';
+import { breadcrumbJsonLd, siteHead, videoJsonLd } from '~/site/seo';
 import site from '../../site.config';
 
 export const Route = createFileRoute('/effects/$slug_/sample')({
-  loader: ({ params }) => {
+  loader: async ({ params }) => {
     const effect = findEffect(params.slug);
-    if (!effect) throw notFound();
+    if (!effect || !effect.launched || (await getAvailability()).disabled.includes(effect.slug))
+      throw notFound();
     return effect;
   },
   head: ({ loaderData: effect }) => {
     if (!effect) return {};
     const path = `/effects/${effect.slug}/sample`;
     return siteHead({
-      title: `${effect.name} samples | AIEffectBox`,
-      description: `Unedited sample videos and measured file specifications for ${effect.name} on AIEffectBox.`,
+      title: `${effect.name.replace(' Generator', '')} Samples | ${site.name}`,
+      image: effect.illustration ? absoluteUrl(site, effect.illustration.src) : undefined,
+      imageAlt: effect.illustration?.alt,
+      description: `Verified sample videos and measured file specifications for ${effect.name} on AIEffectBox.`,
       path,
       noindex: !effect.launched || !effect.samples?.length,
       jsonLd: [
@@ -27,18 +31,7 @@ export const Route = createFileRoute('/effects/$slug_/sample')({
           { name: 'Samples', path },
         ]),
         ...(effect.launched && effect.samples?.length
-          ? effect.samples.map((sample, index) => ({
-              '@type': 'VideoObject',
-              name: `${effect.name} sample ${index + 1}`,
-              description: effect.description,
-              thumbnailUrl: absoluteUrl(site, sample.poster),
-              contentUrl: absoluteUrl(site, sample.src),
-              duration: `PT${sample.seconds}S`,
-              width: sample.width,
-              height: sample.height,
-              isFamilyFriendly: true,
-              uploadDate: sample.publishedOn,
-            }))
+          ? effect.samples.map((sample) => videoJsonLd(effect, sample))
           : []),
       ],
     });
@@ -61,11 +54,11 @@ function Samples() {
         <p className="kicker">Verified outputs</p>
         <h1>{effect.name} samples</h1>
         {effect.launched && effect.samples?.length ? (
-          effect.samples.map((sample) => <SampleVideo key={sample.src} sample={sample} name={effect.name} />)
+          <EffectSamples effect={effect} detail />
         ) : (
           <p>
-            Verified unedited videos and their measured file specifications will appear here once sample clips
-            are cleared for publication.
+            Verified videos and their measured file specifications will appear here once sample clips are
+            cleared for publication.
           </p>
         )}
         <div className="guide-cta">

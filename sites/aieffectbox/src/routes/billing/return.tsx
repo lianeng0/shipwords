@@ -3,7 +3,9 @@ import { waitForOrder } from '@shipwords/core/react/account';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { track } from '~/lib/track';
+import { effects } from '~/site/effect-draft';
 import { siteHead } from '~/site/seo';
+import { useBalance, useViewer } from '~/site/studio';
 
 export const Route = createFileRoute('/billing/return')({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -22,7 +24,10 @@ export const Route = createFileRoute('/billing/return')({
 
 function PaymentReturn() {
   const { order, next } = Route.useSearch();
+  const viewer = useViewer();
+  const effect = effects.find((item) => item.launched && next === '/effects/' + item.slug);
   const [status, setStatus] = useState<'checking' | 'paid' | 'pending'>(order ? 'checking' : 'pending');
+  const { balance } = useBalance(status === 'paid' ? viewer.data?.user.id : undefined);
   useEffect(() => {
     if (!order) return;
     let current = true;
@@ -50,9 +55,14 @@ function PaymentReturn() {
               ? 'Checking your payment…'
               : 'Payment confirmation is pending. Check your balance shortly.'}
         </p>
+        {balance !== undefined && <p>Available balance · {balance} credits</p>}
         <p>
           <a href={next} className="button">
-            Continue to AIEffectBox
+            {effect
+              ? 'Back to ' + effect.name
+              : next === '/dashboard'
+                ? 'Open dashboard'
+                : 'Continue to AIEffectBox'}
           </a>
         </p>
       </div>

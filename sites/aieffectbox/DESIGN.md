@@ -1,5 +1,7 @@
 # AIEffectBox Design Direction
 
+手机店庆祝模板沿用深松绿工作区与暖纸色说明区，左侧用竖幅宠物海报预览字幕，右侧按角色排列照片。青绿与珊瑚色来自店员制服，金色保留给主要操作。窄屏先展示裁切海报，再按阅读顺序排列控件。
+
 AIEffectBox turns a single everyday photo into a short AI video clip — starting with the **Santa Caught on Camera Generator**, where one room photo becomes a fictional Christmas Eve security-camera clip with spoken English greetings for 1–3 children's first names.
 
 Each site in ShipWords looks distinct: `tinydeskai-example` uses stage-black + amber gig posters (`Fraunces` / `Anton`) and `baby-dance` uses warm cream + coral rounded album cards (`Nunito`). AIEffectBox takes a third direction: **Midnight Screening Room & Home-Cam Archive**.
@@ -45,3 +47,11 @@ Dividers use `rgb(238 243 240 / 0.12)` on dark surfaces and `#d9d4c7` on light s
 - Every grid item sets `min-width: 0` so media and tables never cause horizontal overflow on phones.
 - Preserve visible keyboard focus rings (`2px solid var(--accent-gold)`), native `<details>` accordions, `prefers-reduced-motion` guards on blinking indicators, and `preload="none"` on offscreen videos.
 - Label illustrations honestly (`Illustration of the intended effect`); never display unverified clips as real results.
+
+## 多模板工作区
+
+首页首屏后展示特效目录，导航中的 Effects 指向该目录。模板页沿用面包屑与更新时间，上传区紧邻本次消耗、可用余额和下一步提示。低余额用户先购包，返回后由用户确认生成。多图模板根据画幅变更字幕示意图。样片共用深色卡片、场景说明与实测参数，手机单列。个人视频默认不预载，保留下载和删除入口。
+
+## 特效目录与观看页
+
+首页以品牌和可用特效为中心，深松绿底色、暖金标题强调，自适应卡片并列展示实景或插画、耗时规格、积分和观看入口。移动端按单列展示。独立观看页以一个带字幕的播放器为主要内容，右侧给出场景、生成和同系列样片入口。品牌分享卡片使用站标与自托管标题字体。

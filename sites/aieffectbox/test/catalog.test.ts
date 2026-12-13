@@ -18,7 +18,7 @@ it('accepts the draft and detects conflicting routes or public durations', () =>
 it('requires a portrait check and distinct sample specifications when changing a draft to published', () => {
   const published = { ...effectDraft, launched: true };
   expect(() => validateEffectCatalog([published], models)).toThrow('portrait quality check');
-  const model = models[0]!;
+  const model = models.find((entry) => entry.id === effectDraft.tiers[0]!.modelId)!;
   const spec = model.effect!;
   const checked = [
     {
@@ -39,6 +39,9 @@ it('requires a portrait check and distinct sample specifications when changing a
   expect(() => validateEffectCatalog([published], checked)).toThrow('three distinct');
   const samples = [1, 2, 3].map((index) => ({
     ...DELIVERY_FORMAT,
+    id: `clip-${index}`,
+    title: 'Test',
+    description: 'Test clip',
     src: `/samples/fixture-${index}.mp4`,
     poster: `/samples/fixture-${index}.webp`,
     seconds: effectDraft.tiers[0]!.seconds,

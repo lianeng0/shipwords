@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { m } from '~/paraglide/messages.js';
 import site from '../../site.config';
+import { formatReviewDate, pageModified } from './page-dates';
 import { Breadcrumbs } from './product-facts';
 
 // Shared layout for the privacy, terms, refunds and DMCA pages. Text lives in messages/legal; write it for this site before launch
-// and remove every TODO (check-site blocks on them). The policy date is common_legal_policy_date in messages/common.
+// and remove every TODO (check-site blocks on them). Each page has its own review date.
 
 /** Support email, forwarded to your inbox by Cloudflare Email Routing. new-site sets the domain; check-site rejects example.com. */
 export const SUPPORT_EMAIL = 'support@aieffectbox.com';
@@ -17,7 +18,7 @@ export function LegalPage({
 }: {
   title: string;
   intro: string;
-  path?: string;
+  path: string;
   children: ReactNode;
 }) {
   return (
@@ -33,7 +34,7 @@ export function LegalPage({
       <article className="sheet legal">
         <p className="kicker">Policy</p>
         <h1>{title}</h1>
-        <p className="mono muted">{m.common_legal_updated({ date: m.common_legal_policy_date() })}</p>
+        <p className="mono muted">{m.common_legal_updated({ date: formatReviewDate(pageModified(path)) })}</p>
         <p>{intro}</p>
         {children}
         <p>

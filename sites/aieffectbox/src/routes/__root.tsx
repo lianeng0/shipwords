@@ -8,11 +8,11 @@ import { getPublicConfig } from '~/lib/public-config';
 import { identify, track } from '~/lib/track';
 import { m } from '~/paraglide/messages.js';
 import { getLocale, setLocale } from '~/paraglide/runtime.js';
-import { launchEffect } from '~/site/effect-draft';
 import { visibleGuides } from '~/site/guides';
 import { SUPPORT_EMAIL } from '~/site/legal';
 import { THEME_COLOR } from '~/site/seo';
 import { openSignIn, promptGoogleOneTap, SignInDialog } from '~/site/sign-in';
+import { pruneDrafts } from '~/site/studio-draft';
 import appCss from '~/site/styles.css?url';
 import site from '../../site.config';
 
@@ -55,7 +55,10 @@ export const Route = createRootRoute({
 });
 
 function NotFound() {
-  const guides = visibleGuides();
+  const { disabled } = Route.useLoaderData();
+  const guides = visibleGuides().filter(
+    (g) => g.slug === 'photo-privacy' || !disabled.includes(g.effectSlug),
+  );
   return (
     <section className="sheet legal">
       <title>{m.common_not_found_title({ name: site.name })}</title>
@@ -68,8 +71,8 @@ function NotFound() {
           <Link to="/">{m.common_not_found_home()}</Link>
         </li>
         <li>
-          <Link to="/effects/$slug" params={{ slug: launchEffect.slug }}>
-            {launchEffect.name}
+          <Link to="/" hash="effects">
+            Browse effects{' '}
           </Link>
         </li>
         <li>
@@ -106,10 +109,16 @@ function Layout() {
   const auth = authClient(config.googleClientId);
   const session = auth.useSession();
   const user = session.data?.user;
-  const guides = visibleGuides();
+  const { disabled } = Route.useLoaderData();
+  const guides = visibleGuides().filter(
+    (g) => g.slug === 'photo-privacy' || !disabled.includes(g.effectSlug),
+  );
 
   useEffect(() => {
     captureAttribution();
+    pruneDrafts();
+    const timer = setInterval(() => pruneDrafts(), 60000);
+    return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -135,8 +144,8 @@ function Layout() {
           </span>
         </Link>
         <nav aria-label="Main">
-          <Link to="/effects/$slug" params={{ slug: launchEffect.slug }}>
-            Santa Camera
+          <Link to="/" hash="effects">
+            Effects
           </Link>
           <Link to="/pricing" onClick={() => track('pricing_open', { ui_location: 'nav' })}>
             {m.common_nav_pricing()}

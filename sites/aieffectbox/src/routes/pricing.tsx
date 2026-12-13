@@ -1,7 +1,6 @@
 import { safeRelativePath } from '@shipwords/core/http';
-import { useAccount, useCheckout } from '@shipwords/core/react/account';
-import { createFileRoute, getRouteApi, Link } from '@tanstack/react-router';
-import { authClient } from '~/lib/auth';
+import { useCheckout } from '@shipwords/core/react/account';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import { getAvailability } from '~/lib/availability';
 import { track } from '~/lib/track';
 import { launchEffect } from '~/site/effect-draft';
@@ -17,9 +16,9 @@ import {
   siteHead,
   siteIsLive,
 } from '~/site/seo';
+import { openSignIn } from '~/site/sign-in';
+import { useBalance, useViewer } from '~/site/studio';
 import site from '../../site.config';
-
-const root = getRouteApi('__root__');
 
 const PRICING_FAQ = [
   {
@@ -77,9 +76,8 @@ export const Route = createFileRoute('/pricing')({
 function Pricing() {
   const { commerce, test, checkout } = Route.useLoaderData();
   const returnTo = safeRelativePath(Route.useSearch().return, '/dashboard');
-  const auth = authClient(root.useLoaderData().googleClientId);
-  const session = auth.useSession();
-  const account = useAccount();
+  const session = useViewer();
+  const { balance } = useBalance(session.data?.user.id);
   const payment = useCheckout();
   const baseCredits = launchEffect.tiers[0]?.credits ?? 30;
 
@@ -101,11 +99,11 @@ function Pricing() {
         </p>
       </header>
 
-      {account.data && (
+      {balance !== undefined && (
         <div className="account-bar">
           <div className="account-bar-info">
             <span className="muted">Signed in</span>
-            <span className="balance-pill">Available credits: {account.data.balance.available}</span>
+            <span className="balance-pill">Available credits: {balance}</span>
           </div>
           <Link to="/dashboard" search={{ job: undefined }} className="button button-secondary">
             Open dashboard
@@ -113,6 +111,11 @@ function Pricing() {
         </div>
       )}
 
+      {returnTo.startsWith('/effects/') && (
+        <p>
+          <a href={returnTo}>← Back to your video</a>
+        </p>
+      )}
       {commerce ? (
         <>
           <ul className="plans">
@@ -129,14 +132,18 @@ function Pricing() {
                   </p>
                   <p className="plan-meta">One-time purchase · Never expires</p>
                   <div className="plan-actions">
-                    {checkout && session.data?.user && (
+                    {checkout && (
                       <button
                         className={isPopular ? 'button' : 'button button-secondary'}
                         type="button"
-                        disabled={!!payment.pending}
+                        disabled={session.isPending || !!payment.pending}
                         onClick={() => {
-                          track('checkout_start', { productId: product.id });
-                          void payment.checkout(product.id, returnTo);
+                          const start = () => {
+                            track('checkout_start', { productId: product.id });
+                            void payment.checkout(product.id, returnTo);
+                          };
+                          if (session.data?.user) start();
+                          else openSignIn(start, 'pricing');
                         }}
                       >
                         {payment.pending === product.id ? 'Redirecting…' : 'Buy credits'}

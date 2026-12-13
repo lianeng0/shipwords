@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
+import { getAvailability } from '~/lib/availability';
 import { findEffect } from '~/site/effect-draft';
 import { findGuide, isGuidePublished, visibleGuides } from '~/site/guides';
 import { formatReviewDate } from '~/site/page-dates';
@@ -7,11 +8,14 @@ import { articleJsonLd, breadcrumbJsonLd, faqJsonLd, siteHead } from '~/site/seo
 import site from '../../site.config';
 
 export const Route = createFileRoute('/guides/$slug')({
-  loader: ({ params }) => {
+  loader: async ({ params }) => {
     const guide = findGuide(params.slug);
     if (!guide) throw notFound();
+    const { disabled } = await getAvailability();
+    if (guide.slug !== 'photo-privacy' && disabled.includes(guide.effectSlug)) throw notFound();
     return {
       guide,
+      disabled,
       published: isGuidePublished(guide),
       effectName: findEffect(guide.effectSlug)?.name ?? 'effect generator',
     };
@@ -51,7 +55,11 @@ export const Route = createFileRoute('/guides/$slug')({
 
 function GuidePage() {
   const { guide, effectName } = Route.useLoaderData();
-  const siblingGuides = visibleGuides().filter((item) => item.slug !== guide.slug);
+  const { disabled } = Route.useLoaderData();
+  const siblingGuides = visibleGuides().filter(
+    (item) =>
+      item.slug !== guide.slug && (item.slug === 'photo-privacy' || !disabled.includes(item.effectSlug)),
+  );
 
   return (
     <div className="content">
@@ -108,9 +116,15 @@ function GuidePage() {
         )}
 
         <div className="guide-cta">
-          <Link to="/effects/$slug" params={{ slug: guide.effectSlug }} className="button">
-            Open {effectName}
-          </Link>
+          {guide.slug === 'photo-privacy' ? (
+            <Link to="/" hash="effects" className="button">
+              Browse effects
+            </Link>
+          ) : (
+            <Link to="/effects/$slug" params={{ slug: guide.effectSlug }} className="button">
+              Open {effectName}
+            </Link>
+          )}
           <span className="muted">Preview your photo on-device before signing in or spending credits.</span>
         </div>
 

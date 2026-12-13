@@ -1,39 +1,50 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { PHOTO_FORMATS, PHOTO_MAX_BYTES } from './effect-draft';
 
-/** Re-encode on-device via canvas to strip EXIF/GPS metadata and bake EXIF orientation before upload. */
-async function stripImageMetadata(file: File): Promise<File> {
-  if (typeof document === 'undefined' || typeof createImageBitmap !== 'function') return file;
-  try {
-    const bitmap = await createImageBitmap(file);
-    try {
-      const canvas = document.createElement('canvas');
-      canvas.width = bitmap.width;
-      canvas.height = bitmap.height;
-      const context = canvas.getContext('2d');
-      if (!context) return file;
-      context.drawImage(bitmap, 0, 0);
-      const outputType =
-        file.type === 'image/png' ? 'image/png' : file.type === 'image/webp' ? 'image/webp' : 'image/jpeg';
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, outputType, outputType === 'image/png' ? undefined : 0.92),
-      );
-      if (!blob || blob.size === 0 || blob.size > PHOTO_MAX_BYTES) return file;
-      return new File([blob], file.name, { type: outputType, lastModified: Date.now() });
-    } finally {
-      bitmap.close();
-    }
-  } catch {
-    return file;
-  }
+export function previewSize(width: number, height: number) {
+  const scale = Math.min(1, 2048 / Math.max(width, height));
+  const w = Math.round(width * scale),
+    h = Math.round(height * scale);
+  return Math.min(w, h) >= 160 ? { width: w, height: h } : null;
 }
 
+async function prepare(file: File) {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const size = previewSize(bitmap.width, bitmap.height);
+    if (!size) throw Error('Choose a less narrow photo with both sides at least 160 pixels after resizing.');
+    const canvas = document.createElement('canvas');
+    Object.assign(canvas, size);
+    const context = canvas.getContext('2d');
+    if (context) {
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, size.width, size.height);
+      context.drawImage(bitmap, 0, 0, size.width, size.height);
+      for (const quality of [0.92, 0.82, 0.7]) {
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, 'image/jpeg', quality),
+        );
+        if (blob?.size && blob.type === 'image/jpeg' && blob.size <= PHOTO_MAX_BYTES)
+          return new File([blob], 'photo.jpg', { type: blob.type });
+      }
+    }
+    throw Error('Could not prepare this photo. Try a smaller image.');
+  } finally {
+    bitmap.close();
+  }
+}
 export function PhotoPreview({
+  file,
+  cast = false,
   onPhoto,
+  onProcessing,
   disabled,
   label = 'Preview a photo',
   previewAlt = 'Selected portrait preview',
 }: {
+  file?: File | null | undefined;
+  cast?: boolean;
+  onProcessing: (pending: boolean) => void;
   onPhoto: (file: File | null) => void;
   disabled: boolean;
   label?: string;
@@ -43,12 +54,20 @@ export function PhotoPreview({
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState('');
 
+  const selectionId = useRef(0);
   useEffect(() => {
-    if (preview) return () => URL.revokeObjectURL(preview);
-  }, [preview]);
+    const url = file ? URL.createObjectURL(file) : null;
+    setPreview(url);
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [file]);
 
   async function pick(selection: FileList | null) {
     if (disabled || !selection?.length) return;
+    const id = ++selectionId.current;
+    onPhoto(null);
+    onProcessing(false);
     const photo = selection.item(0);
     if (!photo || selection.length !== 1 || !PHOTO_FORMATS.includes(photo.type)) {
       setError('Choose one JPG, PNG or WebP photo.');
@@ -58,10 +77,24 @@ export function PhotoPreview({
       setError('Choose a nonempty photo up to 10 MB.');
       return;
     }
-    const sanitized = await stripImageMetadata(photo);
-    setPreview(URL.createObjectURL(sanitized));
-    onPhoto(sanitized);
+    onProcessing(true);
     setError('');
+    try {
+      const sanitized = await prepare(photo);
+      if (id === selectionId.current) {
+        onPhoto(sanitized);
+        setError('');
+      }
+    } catch (e) {
+      if (id === selectionId.current)
+        setError(
+          e instanceof Error && e.message.startsWith('Choose')
+            ? e.message
+            : 'Could not read or safely re-encode this photo. Try a smaller JPG.',
+        );
+    } finally {
+      if (id === selectionId.current) onProcessing(false);
+    }
   }
 
   return (
@@ -76,8 +109,9 @@ export function PhotoPreview({
     >
       <label htmlFor={inputId}>{label}</label>
       <p id={`${inputId}-help`}>
-        Drag in one JPG, PNG or WebP up to 10 MB, or choose a file. Location metadata is stripped on-device
-        before upload.
+        {cast
+          ? 'JPG, PNG or WebP · up to 10 MB'
+          : 'Drag in one JPG, PNG or WebP up to 10 MB, or choose a file. Location metadata is stripped on-device before upload.'}
       </p>
       <input
         id={inputId}
@@ -92,7 +126,7 @@ export function PhotoPreview({
       />
       {error && (
         <p className="error" role="alert">
-          {error}
+          {label} · {error}
         </p>
       )}
       {preview && (

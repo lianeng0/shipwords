@@ -10,7 +10,9 @@ import type { JobsEnv } from '@shipwords/jobs/workflow';
 import { and, desc, eq, isNull, lte, sql } from 'drizzle-orm';
 import site from '../../site.config';
 import models from '../models.server';
-import { childFirstNames, effects, findEffect } from './effect-draft';
+import { castKeys, castOptions, paused } from './cast.server';
+import { celebrationPrompt } from './celebration.server';
+import { childFirstNames, effects, FULL_PRICE, findEffect } from './effect-draft';
 import { isBlockedSantaName, santaPrompt } from './santa-greeting.server';
 import { photos, submissions } from './schema';
 
@@ -59,6 +61,8 @@ export const delivery = {
 
 export async function ensureDispatch(env: JobsEnv, db: Db, job: JobRow) {
   if (job.status !== 'queued') return true;
+  const owner = effects.find((effect) => effect.tiers.some((t) => t.modelId === job.modelId));
+  if (owner && (await paused(env, owner.slug))) return false;
   try {
     await env.GENERATION_WORKFLOW.create({ id: job.id, params: { jobId: job.id } });
   } catch (error) {
@@ -90,6 +94,10 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
     tier?: string;
     photoId?: string;
     requestKey?: string;
+    pets?: unknown;
+    ratio?: unknown;
+    caption?: unknown;
+    consent?: unknown;
     firstName?: unknown;
     firstNames?: unknown;
   }>(request);
@@ -106,6 +114,16 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
   }
   const db = createDb(env.DB);
   const effect = findEffect(body.slug);
+  const cast = body.slug === FULL_PRICE;
+  if (effect && (await paused(env, effect.slug)))
+    return errorResponse(404, 'unavailable_effect', 'This effect is paused.');
+  const options = cast ? castOptions(body) : null;
+  if (cast && !options)
+    return errorResponse(
+      400,
+      'invalid_cast',
+      'Confirm photo permission, select a format and use a short plain-text caption.',
+    );
   const firstNames = effect?.namedGreeting
     ? childFirstNames(
         body.firstName === undefined
@@ -124,9 +142,11 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
   const digest = await hash(JSON.stringify([userId, body.requestKey.toLowerCase()]));
   const jobId = `job_${digest.slice(0, 32)}`;
   const intent = [body.slug, body.tier, body.photoId];
-  const fingerprint = firstNames
-    ? await hash(JSON.stringify([jobId, ...intent, firstNames.length === 1 ? firstNames[0] : firstNames]))
-    : JSON.stringify(intent);
+  const fingerprint = options
+    ? await hash(JSON.stringify([jobId, ...intent, options]))
+    : firstNames
+      ? await hash(JSON.stringify([jobId, ...intent, firstNames.length === 1 ? firstNames[0] : firstNames]))
+      : JSON.stringify(intent);
   async function respond() {
     const entry = await findSubmission(db, jobId);
     if (!entry) return null;
@@ -164,23 +184,41 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
   }
   const vendorToken = newId('vendor');
   const toVendor = (key: string) => vendorPath(baseUrl(env), vendorToken, key);
-  const parts = firstNames
+  const keys = castKeys(photo.key);
+  if (cast !== Boolean(keys.length))
+    return errorResponse(400, 'wrong_photos', 'Select the photos again for this effect.');
+  const parts = options
     ? [
         {
           id: 'main',
           upstreamModel: model.upstreamModel,
           maxCost: model.maxCost,
-          prompt: santaPrompt(firstNames),
-          references: [{ url: toVendor(photo.key), role: 'first_frame' }],
-          parameters: { duration: tier.seconds, resolution: '768P', ratio: 'adaptive' },
+          prompt: celebrationPrompt(keys.length === 3, options.caption, options.pets),
+          references: keys.map((key) => ({ url: toVendor(key), role: 'reference_image' })),
+          parameters: {
+            duration: tier.seconds,
+            resolution: '768P',
+            ratio: options.ratio,
+          },
         },
       ]
-    : effectParts(
-        model,
-        { portrait: photo.id },
-        (ref) => (ref === photo.id ? toVendor(photo.key) : null),
-        toVendor,
-      );
+    : firstNames
+      ? [
+          {
+            id: 'main',
+            upstreamModel: model.upstreamModel,
+            maxCost: model.maxCost,
+            prompt: santaPrompt(firstNames),
+            references: [{ url: toVendor(photo.key), role: 'first_frame' }],
+            parameters: { duration: tier.seconds, resolution: '768P', ratio: 'adaptive' },
+          },
+        ]
+      : effectParts(
+          model,
+          { portrait: photo.id },
+          (ref) => (ref === photo.id ? toVendor(photo.key) : null),
+          toVendor,
+        );
   if (!parts) return errorResponse(400, 'invalid_photo', 'The photo could not be used for this effect.');
 
   try {
@@ -220,6 +258,17 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
       return errorResponse(402, 'insufficient_credits', 'You need more credits to start this task.');
     throw error;
   }
+  if (options)
+    console.info(
+      JSON.stringify({
+        event: 'cast_consent',
+        at: now,
+        userId,
+        slug: effect.slug,
+        jobId,
+        version: tier.version,
+      }),
+    );
   return (await respond()) ?? errorResponse(503, 'dispatch_pending', 'Retry to resume the same request.');
 }
 

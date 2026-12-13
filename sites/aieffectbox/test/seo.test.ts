@@ -10,7 +10,10 @@ import {
   organizationJsonLd,
   siteHead,
   softwareAppJsonLd,
+  videoJsonLd,
+  watchPath,
 } from '../src/site/seo';
+import { videoMap } from '../src/site/video-map.server';
 
 describe('aieffectbox SEO and GEO outputs', () => {
   it('keeps unpublished effects and guides out of sitemap and llms.txt before launch', () => {
@@ -133,4 +136,45 @@ describe('aieffectbox SEO and GEO outputs', () => {
     expect(liveFaq.some((item) => /in preview/i.test(item.answer))).toBe(false);
     expect(liveFaq.length).toBeGreaterThan(0);
   });
+});
+
+it('indexes the celebration and its samples together, with the correct social preview', () => {
+  const effect = effects.find((entry) => entry.slug === 'he-wanna-pay-full-price')!;
+  const live = { ...effect, launched: true };
+  const path = `/effects/${effect.slug}`;
+  const title = `${effect.name} | AIEffectBox`;
+  expect(title.length).toBeLessThanOrEqual(60);
+  expect(effect.description.length).toBeLessThanOrEqual(155);
+  expect(buildSitemapEntries([live]).map((page) => page.path)).toEqual(
+    expect.arrayContaining([path, `${path}/sample`]),
+  );
+  expect(buildLlmsPayload([live]).pages.map((page) => page.path)).toContain(path);
+  const app = softwareAppJsonLd(live, path);
+  expect(app.screenshot).toContain('he-wanna-pay-full-price.webp');
+  expect(app.featureList.join(' ')).toContain('9:16 or 16:9');
+  expect(app.description).toBe(effect.description);
+  expect(JSON.stringify([title, app, effect.faq, effect.illustration])).not.toMatch(
+    /\b(Druski|Marcello|SNL|Bubu|NBC)\b|Saturday Night Live/i,
+  );
+});
+
+it('links each live video to one stable watch page and escapes XML', () => {
+  const live = effects.filter((e) => e.launched);
+  const xml = videoMap(effects);
+  const pages = buildSitemapEntries(effects).map((p) => p.path);
+  const urls = live.flatMap((e) => e.samples?.map((s) => watchPath(e, s)) ?? []);
+  expect(new Set(urls).size).toBe(6);
+  expect(xml.match(/<video:video>/g)).toHaveLength(urls.length);
+  for (const e of live)
+    for (const sample of e.samples ?? []) {
+      const path = watchPath(e, sample);
+      expect(pages).toContain(path);
+      expect(xml).toContain('<loc>https://aieffectbox.com' + path + '</loc>');
+      expect(xml).toContain(videoJsonLd(e, sample).contentUrl);
+      expect(videoJsonLd(e, sample).duration).toBe('PT' + sample.seconds + 'S');
+    }
+  expect(videoMap([])).not.toContain('<url>');
+  expect(
+    videoMap([{ ...launchEffect, samples: [{ ...launchEffect.samples![0]!, title: 'A & <B>' }] }]),
+  ).toContain('A &amp; &lt;B&gt;');
 });

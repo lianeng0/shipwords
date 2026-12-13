@@ -106,7 +106,7 @@ export const SITE_GUIDES: readonly SiteGuide[] = [
   {
     slug: 'santa-caught-on-camera-guide',
     kicker: 'Effect overview',
-    title: 'Santa Caught on Camera: how spoken names, audio, and privacy work',
+    title: 'Santa Camera Guide: Names, Audio & Privacy',
     description:
       'Everything to know before generating a personalized Santa security-camera clip: 1 to 3 spoken first names, clip length, credits, and honest AI disclosure.',
     directAnswer: `AIEffectBox’s ${launchEffect.name} turns one room photo into a ${launchSeconds}-second fictional Christmas Eve clip with spoken English audio. You enter one to three children’s first names, preview the exact greeting line on screen before generating, and download the finished clip from your dashboard for seven days.`,
@@ -165,7 +165,7 @@ export const SITE_GUIDES: readonly SiteGuide[] = [
     kicker: 'Privacy & safety',
     title: 'Photo privacy and 24-hour deletion guide',
     description:
-      'How AIEffectBox handles room photos, portraits, first names, 24-hour source expiry, 7-day video downloads, and instant dashboard deletion.',
+      'How AIEffectBox handles room and cast photos, captions, first names, 24-hour source expiry, 7-day video downloads, and instant dashboard deletion.',
     directAnswer:
       'Photo previews stay entirely on your device until you start a task. Once uploaded, source photos expire from AIEffectBox within 24 hours, finished videos remain downloadable behind your signed-in account for seven days, and clicking Delete media in your dashboard revokes access immediately.',
     effectSlug: primarySlug,
@@ -182,7 +182,7 @@ export const SITE_GUIDES: readonly SiteGuide[] = [
           rows: [
             [
               'Local photo preview',
-              'Browser memory only; never uploaded before submit',
+              'On this device until you generate. A checkout draft can be restored in this tab for 30 minutes.',
               'Click Remove photo',
             ],
             [
@@ -207,7 +207,8 @@ export const SITE_GUIDES: readonly SiteGuide[] = [
         heading: 'Permissions and family safety rules',
         paragraphs: [
           'Only upload photos you have permission to use. For the Santa Caught on Camera Generator, upload a photo of the room by itself—never a child’s photo—and enter only first names with parent or guardian permission.',
-          'For portrait effects such as Photo Dance, obtain explicit permission from the person pictured, or parent/guardian consent for a minor.',
+          'For a phone-store celebration, use two or three photos with permission from everyone pictured. Do not upload public figures. We record consent with the account, time and template. The generation provider receives the photos and optional caption.',
+          'Captions and names are cleared when task media is purged. See our privacy policy for the timing. Clear a restored draft or sign out to remove saved checkout data.',
         ],
       },
       {

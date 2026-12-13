@@ -13,6 +13,7 @@ import { eq } from 'drizzle-orm';
 import { expect, it, vi } from 'vitest';
 import site from '../site.config';
 import models from '../src/models.server';
+import { activeCatalog, publicMedia } from '../src/site/cast.server';
 import {
   download,
   maintenance,
@@ -23,6 +24,7 @@ import {
 } from '../src/site/media.server';
 import { photos, submissions } from '../src/site/schema';
 import { DAY, delivery, findSubmission, listTasks, submit } from '../src/site/submissions.server';
+import { videoMap } from '../src/site/video-map.server';
 
 const db = createDb(env.DB);
 const origin = 'http://localhost:5110';
@@ -181,6 +183,7 @@ it.each([
   const job = (await loadJob(db, jobId))!;
   const model = models.find((entry) => entry.id === job.modelId)!;
   expect(partsOf(job, model)[0]?.prompt).toContain(JSON.stringify(line));
+  expect(partsOf(job, model)[0]?.parameters).not.toHaveProperty('aigc_watermark');
   const retry = await start({ ...santa, firstNames: names.map((name) => ` ${name.normalize('NFD')} `) });
   expect(retry.status).toBe(202);
   expect(await retry.json()).toMatchObject({ jobId });
@@ -270,6 +273,15 @@ it('runs the configured effect through the real planner and runner, then revokes
   expect((await download(api, 'another-user', request, jobId, '0')).status).toBe(404);
   const result = await download(api, userId, request, jobId, '0');
   expect(result.status).toBe(206);
+  expect(result.headers.get('content-disposition')).toMatch(/^attachment/);
+  const play = new Request(request.url + '?play=1', { headers: request.headers });
+  expect((await download(api, 'another-user', play, jobId, '0')).status).toBe(404);
+  const preview = await download(api, userId, play, jobId, '0');
+  expect(preview.status).toBe(206);
+  expect(preview.headers.get('content-disposition')).toMatch(/^inline/);
+  expect(preview.headers.get('cache-control')).toBe('private, no-store');
+  expect(preview.headers.get('content-type')).toBe('video/mp4');
+  expect(new Uint8Array(await preview.arrayBuffer())).toEqual(clip.slice(0, 2));
   expect(result.headers.get('cache-control')).toBe('private, no-store');
   expect(new Uint8Array(await result.arrayBuffer())).toEqual(clip.slice(0, 2));
   expect((await removeTaskMedia(api, userId, jobId)).status).toBe(204);
@@ -444,4 +456,101 @@ it('rejects insufficient credits (402) and cross-user photoId without creating a
   );
   expect(stolen.status).toBe(400);
   expect((await getBalance(db, otherUser)).available).toBe(30);
+});
+
+it.each([2, 3])(
+  'binds %i photos to one consented full-price job and revokes the entire cast',
+  async (count) => {
+    const { api, userId, start } = await fixture(30);
+    const form = new FormData();
+    form.append('consent', 'yes');
+    const jpeg = new Uint8Array([
+      255, 216, 255, 192, 0, 11, 8, 1, 0, 1, 0, 1, 1, 17, 0, 255, 218, 0, 8, 1, 1, 0, 0, 63, 0, 255, 217,
+    ]);
+    for (let i = 0; i < count; i++) form.append('cast', new File([jpeg], 'pet.jpg', { type: 'image/jpeg' }));
+    const encoded = new Response(form);
+    const bytes = await encoded.arrayBuffer();
+    const upload = await uploadPhoto(
+      api,
+      userId,
+      new Request(`${origin}/api/uploads`, {
+        method: 'POST',
+        body: bytes,
+        headers: {
+          'content-type': encoded.headers.get('content-type')!,
+          'content-length': String(bytes.byteLength),
+        },
+      }),
+    );
+    expect(upload.status).toBe(201);
+    const { photoId } = await upload.json<{ photoId: string }>();
+    const intent = {
+      slug: 'he-wanna-pay-full-price',
+      tier: 'celebration',
+      ratio: count === 2 ? '9:16' : '16:9',
+      caption: 'Paid in full',
+      photoId,
+      consent: true,
+      pets: true,
+    };
+    expect((await start({ ...intent, consent: false })).status).toBe(400);
+    expect((await start({ ...intent, ratio: 'bad' })).status).toBe(400);
+    const key = 'private/disabled/' + intent.slug;
+    await api.OUTPUTS.put(key, 'paused');
+    try {
+      expect((await start(intent)).status).toBe(404);
+    } finally {
+      await api.OUTPUTS.delete(key);
+    }
+    expect((await getBalance(db, userId)).available).toBe(30);
+    const [first, retry] = await Promise.all([start(intent), start(intent)]);
+    expect([first.status, retry.status]).toEqual([202, 202]);
+    const { jobId } = await first.json<{ jobId: string }>();
+    expect(await retry.json()).toMatchObject({ jobId });
+    expect((await getBalance(db, userId)).available).toBe(0);
+    expect((await start({ ...intent, caption: 'Another caption' })).status).toBe(409);
+    const job = (await loadJob(db, jobId))!;
+    const [part] = partsOf(job, models.find((m) => m.id === job.modelId)!);
+    expect(part!.parameters).toMatchObject({ duration: 12, ratio: intent.ratio });
+    expect(part!.parameters).not.toHaveProperty('aigc_watermark');
+    expect(part!.prompt).not.toContain('except the AI label');
+    expect(part!.references).toHaveLength(count);
+    expect(part!.prompt).toContain('Paid in full');
+    const entry = (await findSubmission(db, jobId))!;
+    const read = (k: string) => vendorMedia(api, new Request(origin), entry.vendorToken, k);
+    const keys = part!.references.map((r) => new URL(r.url).pathname.split('/').slice(3).join('/'));
+    for (const k of keys) expect((await read(k)).status).toBe(200);
+    expect((await read(keys[0]!.replace('0.jpg', '9.jpg'))).status).toBe(404);
+    await removeTaskMedia(api, userId, jobId);
+    for (const k of keys) expect((await read(k)).status).toBe(404);
+    await maintenance(api);
+    for (const k of keys) expect(await api.OUTPUTS.head(k)).toBeNull();
+    expect((await getBalance(db, userId)).available).toBe(30);
+  },
+);
+
+it('withdraws media and watch links with a single R2 marker without deleting files', async () => {
+  const api = env as unknown as JobsEnv;
+  const storage = {
+    OUTPUTS: api.OUTPUTS,
+    ASSETS: { fetch: async () => new Response('clip') } as unknown as Fetcher,
+  };
+  const key = 'private/disabled/he-wanna-pay-full-price';
+  const paths = [
+    '/he-wanna-pay-full-price.webp',
+    '/samples/full-price-cats-v2.mp4',
+    '/samples/full-price-trip.vtt',
+    '/samples/full-price-counter-v2.webp',
+  ];
+  const read = (path: string) => publicMedia(new Request(origin + path), storage);
+  await api.OUTPUTS.put(key, 'pause');
+  try {
+    for (const path of paths) expect((await read(path)).status).toBe(404);
+    expect((await read('/samples/santa-entryway.mp4')).status).toBe(200);
+    expect(videoMap(await activeCatalog(api))).not.toContain('full-price');
+  } finally {
+    await api.OUTPUTS.delete(key);
+  }
+  for (const path of paths) expect((await read(path)).status).toBe(200);
+  expect((await read('/samples/unknown.mp4')).status).toBe(404);
 });

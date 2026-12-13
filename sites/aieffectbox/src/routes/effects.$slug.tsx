@@ -1,11 +1,12 @@
 import { absoluteUrl } from '@shipwords/core/seo';
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { getAvailability } from '~/lib/availability';
-import { findEffect, visibleEffectFaq } from '~/site/effect-draft';
+import { CelebrationPage } from '~/site/celebration-page';
+import { FULL_PRICE, findEffect, visibleEffectFaq } from '~/site/effect-draft';
 import { EffectTool } from '~/site/effect-tool';
 import { SITE_GUIDES } from '~/site/guides';
-import { Breadcrumbs, FactTable, FaqSection, ProductFacts } from '~/site/product-facts';
-import { SampleVideo } from '~/site/sample-video';
+import { EffectHeading, FactTable, FaqSection, ProductFacts } from '~/site/product-facts';
+import { EffectSamples } from '~/site/sample-video';
 import { breadcrumbJsonLd, faqJsonLd, howToJsonLd, siteHead, softwareAppJsonLd } from '~/site/seo';
 import site from '../../site.config';
 
@@ -34,9 +35,11 @@ export const Route = createFileRoute('/effects/$slug')({
   loader: async ({ params }) => {
     const effect = findEffect(params.slug);
     if (!effect) throw notFound();
-    const { test } = await getAvailability();
+    const { test, fullPricePaused, disabled } = await getAvailability();
+    if (disabled.includes(effect.slug) || (effect.slug === FULL_PRICE && !test && !effect.launched))
+      throw notFound();
     const available = effect.tiers.length > 0 && (effect.launched || test);
-    return { effect, available, test: test && available };
+    return { effect, fullPricePaused, available, test: test && available };
   },
   head: ({ loaderData }) => {
     if (!loaderData) return {};
@@ -46,7 +49,11 @@ export const Route = createFileRoute('/effects/$slug')({
     const steps = effect.steps ?? portraitSteps;
     const image = effect.illustration ? absoluteUrl(site, effect.illustration.src) : undefined;
     return siteHead({
-      title: `${effect.name} | AIEffectBox`,
+      title: `${effect.name} | ${site.name}`,
+      ogDescription:
+        effect.slug === FULL_PRICE
+          ? "Put you and a friend behind the counter for the full-price celebration everyone's posting. Two photos in, one viral-ready video out."
+          : undefined,
       description: effect.description,
       path,
       image,
@@ -73,7 +80,8 @@ export const Route = createFileRoute('/effects/$slug')({
 });
 
 function EffectPage() {
-  const { effect, available, test } = Route.useLoaderData();
+  const { effect, available, test, fullPricePaused } = Route.useLoaderData();
+  if (effect.slug === FULL_PRICE) return <CelebrationPage effect={effect} test={test} />;
   const steps = effect.steps ?? portraitSteps;
   const faq = visibleEffectFaq(effect);
   const illustration = effect.illustration;
@@ -83,13 +91,7 @@ function EffectPage() {
 
   return (
     <div className={illustration ? 'effect-page camera-effect' : 'effect-page'}>
-      <Breadcrumbs
-        items={[
-          { name: site.name, path: '/' },
-          { name: effect.name, path: `/effects/${effect.slug}` },
-        ]}
-      />
-
+      <EffectHeading effect={effect} />
       <header className="effect-header">
         <p className="kicker">
           {effect.namedGreeting ? 'Holiday security-camera effect' : 'Photo-to-video effect'}
@@ -147,24 +149,7 @@ function EffectPage() {
         </ol>
       </section>
 
-      {effect.launched && !!effect.samples?.length && (
-        <section className="band">
-          <div className="band-head">
-            <p className="kicker">Verified outputs</p>
-            <h2>Sample videos</h2>
-            <p>
-              Unedited outputs with measured specs.{' '}
-              <Link to="/effects/$slug/sample" params={{ slug: effect.slug }}>
-                View all samples and technical metadata →
-              </Link>
-            </p>
-          </div>
-          {effect.samples.map((sample) => (
-            <SampleVideo key={sample.src} sample={sample} name={effect.name} />
-          ))}
-        </section>
-      )}
-
+      <EffectSamples effect={effect} />
       {effect.namedGreeting && (
         <section className="band">
           <div className="band-head">
@@ -208,6 +193,15 @@ function EffectPage() {
         </ul>
       </section>
 
+      {!fullPricePaused && (test || findEffect(FULL_PRICE)?.launched) && (
+        <p>
+          Looking for a group joke? Try the{' '}
+          <Link to="/effects/$slug" params={{ slug: FULL_PRICE }}>
+            phone store meme generator
+          </Link>
+          .
+        </p>
+      )}
       {!!faq.length && <FaqSection title={`Questions about ${effect.name}`} items={faq} />}
     </div>
   );

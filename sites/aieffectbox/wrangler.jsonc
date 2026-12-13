@@ -2,6 +2,10 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "aieffectbox",
   "main": "src/server.ts",
+  "assets": {
+    "binding": "ASSETS",
+    "run_worker_first": ["/samples/*", "/he-wanna-pay-full-price.webp", "/santa-camera.webp"]
+  },
   "compatibility_date": "2026-10-26",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },

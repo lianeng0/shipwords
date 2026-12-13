@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import site from '../../site.config';
 import { type Effect, launchEffect } from './effect-draft';
+import { formatReviewDate, pageModified } from './page-dates';
 import { formatPackSummary } from './seo';
 
 export function FactTable({
@@ -80,59 +82,46 @@ export function FaqSection({
   );
 }
 
+export function EffectHeading({ effect }: { effect: Effect }) {
+  const path = '/effects/' + effect.slug;
+  return (
+    <>
+      <Breadcrumbs
+        items={[
+          { name: site.name, path: '/' },
+          { name: effect.name, path },
+        ]}
+      />
+      <p className="mono muted">Updated {formatReviewDate(pageModified(path))}</p>
+    </>
+  );
+}
 export function ProductFacts({ effect = launchEffect }: { effect?: Effect }) {
-  const tier = effect.tiers[0];
-  const rows: (string | ReactNode)[][] = effect.namedGreeting
-    ? [
-        [
-          'Input photo',
-          '1 empty room photo (JPG, PNG, or WebP, up to 10 MB). No real camera or video needed.',
-        ],
-        [
-          'Spoken greeting',
-          'Up to 3 children’s first names spoken in order in English (“Merry Christmas, …!”).',
-        ],
-        [
-          'Clip format',
-          `${tier?.seconds ?? 8}-second security-camera style MP4 with spoken audio, no watermark.`,
-        ],
-        [
-          'Credit cost',
-          `${tier?.credits ?? 30} credits per clip. One-time packs: ${formatPackSummary()}; purchased credits never expire.`,
-        ],
-        ['Failed tasks', 'Credits return automatically to your account balance.'],
-        [
-          'Privacy & deletion',
-          <>
-            Source photos expire within 24 hours; finished clips stay downloadable for 7 days or can be
-            deleted immediately.{' '}
-            <Link to="/guides/$slug" params={{ slug: 'photo-privacy' }}>
-              Read photo privacy guide
-            </Link>
-          </>,
-        ],
-        ['AI disclosure', 'Fictional AI-generated holiday clip, not real surveillance footage.'],
-      ]
-    : [
-        ['Input photo', '1 clear portrait with one visible face (JPG, PNG, or WebP, up to 10 MB).'],
-        ['Clip format', `${tier?.seconds ?? 12}-second 720 × 1280 vertical MP4 at 30 fps.`],
-        [
-          'Credit cost',
-          `${tier?.credits ?? 30} credits per clip. One-time packs: ${formatPackSummary()}; purchased credits never expire.`,
-        ],
-        ['Failed tasks', 'Credits return automatically to your account balance.'],
-        [
-          'Privacy & deletion',
-          <>
-            Source photos expire within 24 hours; finished clips stay downloadable for 7 days or can be
-            deleted immediately.{' '}
-            <Link to="/guides/$slug" params={{ slug: 'photo-privacy' }}>
-              Read photo privacy guide
-            </Link>
-          </>,
-        ],
-      ];
-
+  const rows: ReactNode[][] = [
+    ...effect.facts.map(([label, value]) => [label, value]),
+    ['Photo requirements', 'JPG, PNG or WebP · 10 MB per image · at least 160 pixels on each side.'],
+    ['Video format', effect.format],
+    ...effect.tiers.map((tier) => [
+      tier.name,
+      <>
+        {tier.seconds} seconds · {tier.credits} credits per video.{' '}
+        <Link to="/pricing" search={{ return: '/effects/' + effect.slug }}>
+          Credit packs
+        </Link>{' '}
+        · {formatPackSummary()}
+      </>,
+    ]),
+    ['Failed tasks', 'Credits return automatically to your account balance.'],
+    [
+      'Privacy & deletion',
+      <>
+        Source photos expire within 24 hours. Download your clips within 7 days or delete them immediately.{' '}
+        <Link to="/guides/$slug" params={{ slug: 'photo-privacy' }}>
+          Photo privacy guide
+        </Link>
+      </>,
+    ],
+  ];
   return (
     <div className="facts-block">
       <FactTable head={['Detail', 'Specification']} rows={rows} />

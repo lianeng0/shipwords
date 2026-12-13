@@ -1,9 +1,10 @@
 import { absoluteUrl } from '@shipwords/core/seo';
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { getAvailability } from '~/lib/availability';
 import { track } from '~/lib/track';
-import { effects, launchEffect } from '~/site/effect-draft';
-import { visibleGuides } from '~/site/guides';
-import { FaqSection, ProductFacts } from '~/site/product-facts';
+import { effects } from '~/site/effect-draft';
+import { publishedGuides } from '~/site/guides';
+import { FaqSection } from '~/site/product-facts';
 import {
   DEFAULT_OG_ALT,
   DEFAULT_OG_IMAGE,
@@ -13,91 +14,83 @@ import {
   howToJsonLd,
   organizationJsonLd,
   perClipEstimate,
-  publishedEffects,
   siteHead,
-  siteIsLive,
-  softwareAppJsonLd,
   websiteJsonLd,
 } from '~/site/seo';
 import site from '../../site.config';
 
-const featured =
-  publishedEffects.find((effect) => effect.slug === launchEffect.slug) ?? publishedEffects[0] ?? launchEffect;
-const featuredTier = featured.tiers[0];
-const featuredSeconds = featuredTier?.seconds ?? 8;
-const featuredCredits = featuredTier?.credits ?? 30;
-
+const featuredCredits = Math.min(
+  ...effects.filter((e) => e.launched).flatMap((e) => e.tiers.map((t) => t.credits)),
+);
 const HOME_STEPS = [
   {
-    title: 'Frame your room photo',
-    text: 'Take one wide photo of your Christmas tree, fireplace, or doorway from a high corner with warm light and a clear floor path. No people in the frame.',
+    title: 'Choose a scene',
+    text: 'Watch a sample with sound. Each effect lists its photo requirements, length and credit cost.',
   },
   {
-    title: 'Add 1 to 3 first names',
-    text: 'Type up to three children’s first names in order and preview the exact spoken English greeting right on your device before you start.',
+    title: 'Add your photos',
+    text: 'Preview your photos on this device. Add a greeting or caption where available, then confirm you have permission.',
   },
   {
-    title: siteIsLive ? 'Download with spoken audio' : 'Preview now, generate at launch',
-    text: siteIsLive
-      ? 'Sign in, generate your fictional security-camera clip, and download it with spoken audio from your dashboard for seven days.'
-      : 'Check your room framing and spoken greeting line on-device now. Video generation and seven-day dashboard downloads open once verified samples publish.',
+    title: 'Review and save',
+    text: 'Generate your video and play it in the dashboard. Download it within seven days and label it as AI-generated when sharing.',
   },
-] as const;
-
+];
 const HOME_FAQ = [
   {
-    question: 'What does AIEffectBox make?',
-    answer: `AIEffectBox turns a single uploaded photo into a short AI video clip in your browser. Our flagship effect, ${launchEffect.name}, uses one room photo to create a ${featuredSeconds}-second Christmas Eve security-camera style video where Santa leaves a present and speaks up to three children’s first names in English.`,
-  },
-  {
-    question: 'Do I need a real security camera or a video recording?',
+    question: 'Do I need to record a video?',
     answer:
-      'No. A single JPG, PNG, or WebP photo up to 10 MB taken on your phone is all you need. Shooting from a high corner with the Christmas tree lights or a soft lamp on gives the most natural home-camera look.',
+      'No. Choose an effect and add the photos it asks for. Use JPG, PNG or WebP files up to 10 MB each.',
   },
   {
-    question: 'How much does a video cost and do credits expire?',
-    answer: `Each Santa clip uses ${featuredCredits} credits. One-time credit packs are ${formatPackSummary()} — no subscription, and purchased credits never expire. If a task fails, its credits return automatically to your balance.`,
+    question: 'What does a video cost?',
+    answer: `The studio shows the cost before you generate. Packs are ${formatPackSummary()}. Purchased credits never expire. Failed tasks return credits automatically.`,
   },
   {
-    question: 'Should my child be in the photo I upload?',
+    question: 'Where do my photos go?',
     answer:
-      'No. For the Santa Caught on Camera Generator, upload a photo of the empty room on its own and keep people, reflections, and identifying details out of frame. Provide first names only, with parent or guardian permission.',
+      'Previews stay on your device until you submit. Uploaded photos expire within 24 hours. Videos are private to your account for seven days and can be deleted sooner.',
   },
   {
-    question: 'How long are my photo and finished video kept?',
-    answer:
-      'Photo previews stay on your device until you generate, and location metadata is stripped before upload. Uploaded source photos expire within 24 hours, finished clips stay downloadable behind your signed-in account for seven days, and clicking Delete media in your dashboard revokes access immediately.',
+    question: 'Can I share my clip?',
+    answer: 'Use photos you have permission to use and disclose that your clip is AI-generated when posting.',
   },
-  {
-    question: 'Is the Santa clip real security-camera footage?',
-    answer:
-      'No. It is a fictional AI-generated holiday video designed for playful family storytelling. Label clips clearly as AI-generated when sharing them publicly.',
-  },
-] as const;
-
+];
+function catalog(disabled: string[]) {
+  return effects.filter((e) => e.launched && !disabled.includes(e.slug));
+}
 export const Route = createFileRoute('/')({
-  head: () => {
-    const title = 'AIEffectBox — Santa Caught on Camera AI Video Generator';
-    const description = `Turn one room photo into a ${featuredSeconds}s Christmas Eve Santa security-camera clip speaking 1–3 children’s first names. No watermark; source photos expire in 24h.`;
+  loader: () => getAvailability(),
+  head: ({ loaderData }) => {
+    const list = catalog(loaderData?.disabled ?? []);
     return siteHead({
-      title,
-      description,
+      title: 'AI Video Effects from Photos | AIEffectBox',
+      description:
+        'Choose an AI video effect, watch real samples and turn your photos into short videos with sound. One-time credit packs, no subscription.',
       path: '/',
       image: absoluteUrl(site, DEFAULT_OG_IMAGE),
       imageAlt: DEFAULT_OG_ALT,
       imageWidth: 1200,
-      imageHeight: 800,
-      noindex: !siteIsLive,
+      imageHeight: 630,
+      noindex: !list.length,
       jsonLd: [
         organizationJsonLd(),
         websiteJsonLd(),
-        ...(siteIsLive
+        ...(list.length
           ? [
-              softwareAppJsonLd(featured, `/effects/${featured.slug}`),
+              {
+                '@type': 'ItemList',
+                name: 'Video effects',
+                itemListElement: list.map((e, i) => ({
+                  '@type': 'ListItem',
+                  position: i + 1,
+                  name: e.name,
+                  url: absoluteUrl(site, '/effects/' + e.slug),
+                })),
+              },
               howToJsonLd(
-                'How to make a Santa Caught on Camera video from one photo',
-                HOME_STEPS.map((step) => `${step.title}: ${step.text}`),
-                absoluteUrl(site, DEFAULT_OG_IMAGE),
+                'How to make an AI video',
+                HOME_STEPS.map((s) => s.title + ' — ' + s.text),
               ),
               faqJsonLd(HOME_FAQ),
             ]
@@ -107,67 +100,71 @@ export const Route = createFileRoute('/')({
   },
   component: Home,
 });
-
 function Home() {
-  const guides = visibleGuides();
-  const published = effects.filter((effect) => effect.launched);
-
+  const published = catalog(Route.useLoaderData().disabled);
+  const guides = publishedGuides(published);
   return (
     <>
-      <section className="hero">
-        <div className="hero-copy">
-          <span className="rec-badge">
-            <span className="rec-dot" aria-hidden="true" />
-            Featured effect · Photo to video
-          </span>
+      <section id="effects" className="library">
+        <header>
+          <p className="kicker">AIEffectBox · Photo to video</p>
           <h1>
-            One room photo.
-            <br />
-            <em>Santa caught on camera.</em>
+            Pick a scene for <em>your photos.</em>
           </h1>
-          <p className="lead">{featured.description}</p>
-          <div className="hero-actions">
-            <Link to="/effects/$slug" params={{ slug: featured.slug }} className="button">
-              Open {featured.name}
-            </Link>
-            <a href="#how" className="button button-secondary">
-              How it works
-            </a>
-          </div>
-          <ul className="trust-strip">
-            <li>No watermark</li>
-            <li>Source photo expires in 24h</li>
-            <li>Failed tasks refund credits</li>
-          </ul>
+          <p className="lead">Watch a sample, choose an effect and make a short AI video with sound.</p>
+        </header>
+        {!published.length && <p>Effects are temporarily unavailable. Please check back later.</p>}
+        <div className="library-cards">
+          {published.map((effect) => {
+            const tier = effect.tiers[0]!;
+            const clip = effect.samples?.[0];
+            return (
+              <article key={effect.slug}>
+                <Link className="library-art" to="/effects/$slug" params={{ slug: effect.slug }}>
+                  {effect.illustration && (
+                    <img
+                      src={effect.illustration.src}
+                      alt={effect.illustration.alt}
+                      width={effect.illustration.width}
+                      height={effect.illustration.height}
+                      fetchPriority="high"
+                    />
+                  )}
+                  <span>
+                    {tier.seconds}s · {tier.credits} credits
+                  </span>
+                </Link>
+                <div>
+                  <h2>{effect.name.replace(' AI Video Generator', '').replace(' Generator', '')}</h2>
+                  <p>{effect.description}</p>
+                  <div className="hero-actions">
+                    <Link to="/effects/$slug" params={{ slug: effect.slug }} className="button">
+                      Create video
+                    </Link>
+                    {clip && (
+                      <Link
+                        className="watch-link"
+                        to="/watch/$slug/$clip"
+                        params={{ slug: effect.slug, clip: clip.id }}
+                      >
+                        ▶ Watch sample
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
-
-        <figure className="monitor-card">
-          <div className="monitor-viewport">
-            <div className="monitor-hud" aria-hidden="true">
-              <span className="monitor-pill">
-                <span className="rec-dot" />
-                CAM 01 · DEC 24
-              </span>
-              <span className="monitor-pill">{featuredSeconds}S · SPOKEN AUDIO</span>
-            </div>
-            <img
-              src="/santa-camera.webp"
-              alt="Illustrated security-camera view of Santa placing a present beneath a lit Christmas tree"
-              width={1200}
-              height={800}
-              fetchPriority="high"
-            />
-          </div>
-          <figcaption className="monitor-caption">
-            <span>Illustrated preview of the intended effect</span>
-            <span className="monitor-quote">“Merry Christmas, Maya and Liam!”</span>
-          </figcaption>
-        </figure>
+        <ul className="trust-strip">
+          <li>No watermark</li>
+          <li>Photos expire in 24 hours</li>
+          <li>Failed tasks return credits</li>
+        </ul>
       </section>
-
       <section className="sheet" id="how">
-        <p className="kicker">Three steps</p>
-        <h2>From a still room photo to a personalized clip</h2>
+        <p className="kicker">How it works</p>
+        <h2>From photos to a finished clip</h2>
         <ol className="steps">
           {HOME_STEPS.map((step) => (
             <li key={step.title}>
@@ -176,52 +173,7 @@ function Home() {
             </li>
           ))}
         </ol>
-        <p className="steps-more">
-          Want the sharpest framing?{' '}
-          <Link to="/guides/$slug" params={{ slug: 'santa-camera-room-photo' }}>
-            Read the room photo guide
-          </Link>
-          .
-        </p>
       </section>
-
-      <section className="band" id="specs">
-        <div className="band-head">
-          <p className="kicker">At a glance</p>
-          <h2>{featured.name} specifications</h2>
-          <p>
-            Every input rule, spoken greeting format, credit pack, and retention window in one place — pulled
-            from the same configuration the generator runs on.
-          </p>
-        </div>
-        <ProductFacts effect={featured} />
-      </section>
-
-      {published.length > 1 && (
-        <section className="band" id="effects">
-          <div className="band-head">
-            <p className="kicker">Effect catalog</p>
-            <h2>Available photo-to-video effects</h2>
-          </div>
-          <ul className="card-grid card-grid-2">
-            {published.map((effect) => (
-              <li key={effect.slug} className="effect-card">
-                <span className="card-tag">
-                  {effect.tiers[0]
-                    ? `${effect.tiers[0].seconds}s · ${effect.tiers[0].credits} credits`
-                    : 'Effect'}
-                </span>
-                <h3>{effect.name}</h3>
-                <p>{effect.description}</p>
-                <Link to="/effects/$slug" params={{ slug: effect.slug }} className="card-link">
-                  Open effect →
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
       <section className="band" id="pricing">
         <div className="band-head">
           <p className="kicker">Simple credits</p>
@@ -266,7 +218,7 @@ function Home() {
             <li>Unused credit packs eligible for 14-day refund</li>
           </ul>
           <p className="plan-fine">
-            AI outputs can vary with lighting and room layout. Review your clip before sharing.{' '}
+            AI outputs can vary with lighting and framing. Review your clip before sharing.{' '}
             <Link to="/refunds">Read refund policy</Link>
           </p>
         </div>
@@ -297,15 +249,10 @@ function Home() {
       <FaqSection id="faq" title="Frequently asked questions" items={HOME_FAQ} />
 
       <section className="closer">
-        <p className="kicker">Ready to test your photo?</p>
-        <h2>Preview your room photo and greeting line on-device</h2>
-        <p>
-          Nothing is uploaded until you sign in and start a generation task. Check your angle and greeting
-          line free right in your browser.
-        </p>
-        <Link to="/effects/$slug" params={{ slug: featured.slug }} className="button">
-          Open {featured.name}
-        </Link>
+        <h2>Which scene fits your photos?</h2>
+        <a className="button" href="#effects">
+          Browse effects ↑
+        </a>
       </section>
     </>
   );
