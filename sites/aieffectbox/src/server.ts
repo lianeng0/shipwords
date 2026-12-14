@@ -8,6 +8,7 @@ import { paraglideMiddleware } from '~/paraglide/server.js';
 import site from '../site.config';
 import models from './models.server';
 import { publicMedia } from './site/cast.server';
+import { httpsRedirect } from './site/crawl.server';
 import { effects } from './site/effect-draft';
 import { maintenance, vendorMedia } from './site/media.server';
 import { commerceEnabled, delivery, localTest } from './site/submissions.server';
@@ -51,11 +52,14 @@ export default {
     if (env.COMPOSE && commerceEnabled(env) && !localTest(env)) await runContainerMaintenance(env.COMPOSE);
   },
   async fetch(request, bindings) {
+    const url = new URL(request.url);
+    const redirect = httpsRedirect(url, request.method);
+    if (redirect) return redirect;
     const env = bindings as Env & JobsEnv & { RYBBIT_UPSTREAM?: string };
     // Rybbit analytics goes through this site's /stats/ and is proxied upstream here.
     const stats = await proxyRybbit(request, env.RYBBIT_UPSTREAM);
     if (stats) return stats;
-    const path = new URL(request.url).pathname;
+    const path = url.pathname;
     if (path.startsWith('/samples/') || path.endsWith('.webp')) return publicMedia(request, bindings);
     const vendor = /^\/vendor\/([^/]+)\/(.+)$/.exec(path);
     if (vendor && (request.method === 'GET' || request.method === 'HEAD')) {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { crawlRules, httpsRedirect } from '../src/site/crawl.server';
 import { findGuide, legacyGuideSlug, SITE_GUIDES } from '../src/site/guides';
 import { SANTA_SAMPLES } from '../src/site/santa-config';
 import {
@@ -16,6 +17,31 @@ import {
 } from '../src/site/seo';
 
 describe('SantaCamGenerator SEO and GEO outputs', () => {
+  it('upgrades production reads without changing paths, queries or local requests', () => {
+    for (const method of ['GET', 'HEAD']) {
+      const url = new URL('http://santacamgenerator.com//example.org/sample?a=%2F&b=2');
+      const response = httpsRedirect(url, method);
+      expect(response?.status).toBe(301);
+      expect(response?.headers.get('location')).toBe(
+        'https://santacamgenerator.com//example.org/sample?a=%2F&b=2',
+      );
+    }
+    expect(httpsRedirect(new URL('https://santacamgenerator.com/'), 'GET')).toBeUndefined();
+    expect(httpsRedirect(new URL('http://localhost:5110/'), 'GET')).toBeUndefined();
+    expect(httpsRedirect(new URL('http://santacamgenerator.com/api/jobs'), 'POST')).toBeUndefined();
+  });
+
+  it('allows noindex account shells and keeps private endpoints blocked', async () => {
+    const rules = await (await crawlRules(true)).text();
+    expect(rules).not.toMatch(/Disallow: \/(login|dashboard)/);
+    for (const prefix of ['/api/', '/files/', '/vendor/', '/billing/']) {
+      expect(rules).toContain(`Disallow: ${prefix}\n`);
+    }
+    expect(rules).toContain('Sitemap: https://santacamgenerator.com/sitemap.xml');
+    expect(rules).toContain('Sitemap: https://santacamgenerator.com/video-sitemap.xml');
+    expect(await (await crawlRules(false)).text()).toBe('User-agent: *\nDisallow: /\n');
+  });
+
   it('omits sitemap and llms pages when unlaunched', () => {
     expect(buildSitemapEntries(false)).toEqual([]);
     const llms = buildLlmsPayload(false);
@@ -25,6 +51,7 @@ describe('SantaCamGenerator SEO and GEO outputs', () => {
   it('publishes all P0, P1, P2, sample, and policy routes in sitemap and llms.txt', () => {
     const entries = buildSitemapEntries(true);
     const paths = entries.map((entry) => entry.path);
+    for (const path of paths) expect(path).not.toContain('$');
     expect(paths).toEqual(
       expect.arrayContaining([
         '/',

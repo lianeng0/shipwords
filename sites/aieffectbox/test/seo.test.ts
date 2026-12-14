@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { crawlRules, httpsRedirect } from '../src/site/crawl.server';
 import { effects, launchEffect, visibleEffectFaq } from '../src/site/effect-draft';
 import { findGuide, SITE_GUIDES } from '../src/site/guides';
 import {
@@ -16,6 +17,29 @@ import {
 import { videoMap } from '../src/site/video-map.server';
 
 describe('aieffectbox SEO and GEO outputs', () => {
+  it('upgrades production reads without changing paths, queries or local requests', () => {
+    for (const method of ['GET', 'HEAD']) {
+      const url = new URL('http://aieffectbox.com//example.org/sample?a=%2F&b=2');
+      const response = httpsRedirect(url, method);
+      expect(response?.status).toBe(301);
+      expect(response?.headers.get('location')).toBe('https://aieffectbox.com//example.org/sample?a=%2F&b=2');
+    }
+    expect(httpsRedirect(new URL('https://aieffectbox.com/'), 'GET')).toBeUndefined();
+    expect(httpsRedirect(new URL('http://localhost:5110/'), 'GET')).toBeUndefined();
+    expect(httpsRedirect(new URL('http://aieffectbox.com/api/jobs'), 'POST')).toBeUndefined();
+  });
+
+  it('allows noindex account shells and keeps private endpoints blocked', async () => {
+    const rules = await (await crawlRules(true)).text();
+    expect(rules).not.toMatch(/Disallow: \/(login|dashboard)/);
+    for (const prefix of ['/api/', '/files/', '/vendor/', '/billing/']) {
+      expect(rules).toContain(`Disallow: ${prefix}\n`);
+    }
+    expect(rules).toContain('Sitemap: https://aieffectbox.com/sitemap.xml');
+    expect(rules).toContain('Sitemap: https://aieffectbox.com/video-sitemap.xml');
+    expect(await (await crawlRules(false)).text()).toBe('User-agent: *\nDisallow: /\n');
+  });
+
   it('keeps unpublished effects and guides out of sitemap and llms.txt before launch', () => {
     const unlaunchedCatalog = effects.map((effect) => ({ ...effect, launched: false }));
     expect(buildSitemapEntries(unlaunchedCatalog)).toEqual([]);
@@ -46,6 +70,7 @@ describe('aieffectbox SEO and GEO outputs', () => {
     expect(paths).not.toContain('/effects/photo-dance');
     expect(paths).not.toContain('/guides/choose-a-photo-for-photo-dance');
     for (const entry of entries) {
+      expect(entry.path).not.toContain('$');
       expect(entry.lastmod).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
 

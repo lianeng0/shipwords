@@ -4,6 +4,7 @@ import handler from '@tanstack/react-start/server-entry';
 import { paraglideMiddleware } from '~/paraglide/server.js';
 import site from '../site.config';
 import models from './models.server';
+import { httpsRedirect } from './site/crawl.server';
 import { maintenance, vendorMedia } from './site/media.server';
 import { SITE_LAUNCHED } from './site/santa-config';
 import { delivery } from './site/submissions.server';
@@ -16,10 +17,13 @@ export default {
     await maintenance(env);
   },
   async fetch(request, bindings) {
+    const url = new URL(request.url);
+    const redirect = httpsRedirect(url, request.method);
+    if (redirect) return redirect;
     const env = bindings as Env & JobsEnv & { RYBBIT_UPSTREAM?: string };
     const stats = await proxyRybbit(request, env.RYBBIT_UPSTREAM);
     if (stats) return stats;
-    const path = new URL(request.url).pathname;
+    const path = url.pathname;
     const vendor = /^\/vendor\/([^/]+)\/(.+)$/.exec(path);
     if (vendor && (request.method === 'GET' || request.method === 'HEAD')) {
       return vendorMedia(env, request, vendor[1]!, vendor[2]!);
