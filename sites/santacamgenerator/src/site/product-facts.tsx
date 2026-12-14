@@ -112,7 +112,7 @@ export function SampleVideoCard({ sample, watch = false }: { sample: SantaSample
         <p className="sample-quote">{sample.captionLine}</p>
         <p className="sample-specs mono">
           {sample.seconds}s · {sample.width} × {sample.height} · {sample.fps} fps · Audio + VTT · Published{' '}
-          {sample.publishedOn}
+          <time dateTime={sample.publishedAt}>{sample.publishedAt.slice(0, 10)}</time>
         </p>
       </figcaption>
     </figure>

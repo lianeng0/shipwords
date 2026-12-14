@@ -138,7 +138,7 @@ export interface SantaSample {
   height: number;
   fps: number;
   audio: true;
-  publishedOn: string;
+  publishedAt: string;
 }
 
 export const SANTA_SAMPLES: readonly SantaSample[] = [
@@ -157,7 +157,7 @@ export const SANTA_SAMPLES: readonly SantaSample[] = [
     height: 768,
     fps: 24,
     audio: true,
-    publishedOn: '2026-12-06',
+    publishedAt: '2026-12-06T00:00:00+08:00',
   },
   {
     id: 'entryway',
@@ -174,7 +174,7 @@ export const SANTA_SAMPLES: readonly SantaSample[] = [
     height: 768,
     fps: 24,
     audio: true,
-    publishedOn: '2026-12-06',
+    publishedAt: '2026-12-06T00:00:00+08:00',
   },
   {
     id: 'cozy-room',
@@ -191,7 +191,7 @@ export const SANTA_SAMPLES: readonly SantaSample[] = [
     height: 1344,
     fps: 24,
     audio: true,
-    publishedOn: '2026-12-06',
+    publishedAt: '2026-12-06T00:00:00+08:00',
   },
 ];
 

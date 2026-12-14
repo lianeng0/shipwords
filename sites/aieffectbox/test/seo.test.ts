@@ -195,7 +195,11 @@ it('links each live video to one stable watch page and escapes XML', () => {
       const path = watchPath(e, sample);
       expect(pages).toContain(path);
       expect(xml).toContain('<loc>https://aieffectbox.com' + path + '</loc>');
-      expect(xml).toContain(videoJsonLd(e, sample).contentUrl);
+      const { uploadDate, contentUrl } = videoJsonLd(e, sample);
+      expect(uploadDate).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$/);
+      expect(Number.isFinite(Date.parse(uploadDate))).toBe(true);
+      expect(xml).toContain(`<video:publication_date>${uploadDate}</video:publication_date>`);
+      expect(xml).toContain(contentUrl);
       expect(videoJsonLd(e, sample).duration).toBe('PT' + sample.seconds + 'S');
     }
   expect(videoMap([])).not.toContain('<url>');

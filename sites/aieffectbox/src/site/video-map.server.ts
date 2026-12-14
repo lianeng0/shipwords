@@ -20,7 +20,7 @@ export function videoMap(catalog: readonly Effect[]) {
 <video:description>${escapeXml(sample.description)}</video:description>
 <video:content_loc>${escapeXml(absoluteUrl(site, sample.src))}</video:content_loc>
 <video:duration>${Math.round(sample.seconds)}</video:duration>
-<video:publication_date>${sample.publishedOn}</video:publication_date>
+<video:publication_date>${sample.publishedAt}</video:publication_date>
 </video:video></url>`,
         ) ?? [],
     );

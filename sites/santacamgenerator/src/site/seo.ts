@@ -220,7 +220,7 @@ export function sampleVideo(sample: SantaSample) {
     width: sample.width,
     height: sample.height,
     isFamilyFriendly: true,
-    uploadDate: sample.publishedOn,
+    uploadDate: sample.publishedAt,
     url: absoluteUrl(site, `/samples/${sample.sceneId}`),
   };
 }

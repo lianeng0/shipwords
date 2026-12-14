@@ -75,6 +75,7 @@ Each site picks one provider in `site.config.ts` under `billing.provider`: `stri
 - Locally in Stripe test mode (or PayPal sandbox), walk the whole flow: sign in, buy the cheapest pack, generate, receive the output, full and partial refunds claw back credits, a dispute claws back and a won dispute restores.
 - `pnpm deploy:preview` and run the main flow once on the preview URL (remember previews share production data).
 - Privacy, terms, refunds and DMCA pages exist and the footer shows the contact email. Review the refund terms yourself.
+- 视频页通过 `pageHead` 输出结构化数据。用 `@shipwords/core/seo` 的 `isVideoUploadDate` 校验首次公开时间，包含秒和时区（如 `2026-12-14T10:30:00+08:00`）。视频站点地图使用同一时间。逐页核对实际输出的 VideoObject 数量，缺失或非法时间会导致该对象被跳过并记录警告。
 - `robots.txt`, `sitemap.xml` and `llms.txt` load; the home page title, description and canonical are correct.
 - Icons: besides `favicon.svg`, add `favicon.ico` (16/32) and a 180x180 `apple-touch-icon.png`, declared in the head of `__root.tsx`. With only an SVG, link previews and many crawlers show a generic globe.
 - Have someone (or a second AI reviewer) review the money paths of a site's first launch end to end.

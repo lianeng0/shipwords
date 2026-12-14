@@ -17,6 +17,37 @@ export function absoluteUrl(site: SiteConfig, path: string) {
   return `${site.url}${path === '/' ? '' : path}`;
 }
 
+/** ISO 8601 publication time with an explicit offset. Date.parse alone normalizes February 30. */
+export function isVideoUploadDate(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const timestamp =
+    /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
+  const day = value.slice(0, 10);
+  return (
+    timestamp.test(value) && Number.isFinite(Date.parse(value)) && new Date(day).toISOString().startsWith(day)
+  );
+}
+
+function invalidVideo(node: unknown): boolean {
+  if (!node || typeof node !== 'object') return false;
+  const data = node as Record<string, unknown>;
+  const type = data['@type'];
+  const video = Array.isArray(type) ? type.includes('VideoObject') : type === 'VideoObject';
+  return video && !isVideoUploadDate(data.uploadDate);
+}
+
+// Keep unrelated nodes in graphs and lists even if a video fails validation.
+function serializeJsonLd(data: Record<string, unknown>, path: string) {
+  function keep(node: unknown) {
+    if (!invalidVideo(node)) return true;
+    console.warn('Skipping VideoObject with missing or invalid uploadDate on', path);
+    return false;
+  }
+  return JSON.stringify({ '@context': 'https://schema.org', ...data }, (_, value) =>
+    Array.isArray(value) ? value.filter(keep) : keep(value) ? value : undefined,
+  );
+}
+
 /** Returns the meta, links and scripts that TanStack Router head() expects. */
 export function pageHead(site: SiteConfig, page: PageMeta) {
   const url = absoluteUrl(site, page.path);
@@ -36,14 +67,18 @@ export function pageHead(site: SiteConfig, page: PageMeta) {
   // Explicit index directives on every indexable page: max-image-preview:large is what lets Google show a full-size
   // thumbnail in mobile results, and it is not the default.
   if (page.noindex) meta.push({ name: 'robots', content: 'noindex, nofollow' });
-  else meta.push({ name: 'robots', content: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1' });
+  else
+    meta.push({
+      name: 'robots',
+      content: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+    });
   return {
     meta,
     links: [{ rel: 'canonical', href: url }],
-    scripts: (page.jsonLd ?? []).map((data) => ({
-      type: 'application/ld+json',
-      children: JSON.stringify({ '@context': 'https://schema.org', ...data }),
-    })),
+    scripts: (page.jsonLd ?? []).flatMap((data) => {
+      const children = serializeJsonLd(data, page.path);
+      return children ? [{ type: 'application/ld+json', children }] : [];
+    }),
   };
 }
 

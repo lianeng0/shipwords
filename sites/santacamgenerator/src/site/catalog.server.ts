@@ -1,3 +1,4 @@
+import { isVideoUploadDate } from '@shipwords/core/seo';
 import type { ModelDefinition } from '@shipwords/jobs/models';
 import type { SantaSample, SantaScene, SantaTier } from './santa-config';
 
@@ -63,10 +64,10 @@ export function validateSantaCatalog(
       !sample.src.endsWith('.mp4') ||
       !sample.poster.endsWith('.webp') ||
       !sample.captions.endsWith('.vtt') ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(sample.publishedOn)
+      !isVideoUploadDate(sample.publishedAt)
     ) {
       throw new Error(
-        `SantaCamGenerator sample ${sample.id}: metadata must match a tier and include measured dimensions, WebP poster, VTT captions, and publication date`,
+        `SantaCamGenerator sample ${sample.id}: metadata must match a tier and include measured dimensions, WebP poster, VTT captions, and publication timestamp with timezone`,
       );
     }
   }

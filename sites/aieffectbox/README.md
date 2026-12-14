@@ -49,7 +49,7 @@ AIEffectBox 使用 `aieffectbox.com`。生产部署使用独立的 `aieffectbox`
 
 ## 公开页面和素材管理
 
-- 对每条样片配置稳定的 `id`。播放文件换版时保留 ID。观看页使用 `/watch/<slug>/<id>`，主站点地图、视频站点地图和 llms.txt 自动引用已发布且未暂停的条目。更新样片时维护 `page-dates.ts` 的样片页日期，有单独更新的观看页可填独立日期。
+- 对每条样片配置稳定的 `id`，并在 `publishedAt` 记录带时区的首次公开时间（如 `2026-12-14T10:30:00+08:00`）。历史样片仅有日期时按 UTC+8 当天零点补齐。播放文件换版时保留 ID。观看页使用 `/watch/<slug>/<id>`，主站点地图、视频站点地图和 llms.txt 自动引用已发布且未暂停的条目。更新样片时维护 `page-dates.ts` 的样片页日期，有单独更新的观看页可填独立日期。
 - 素材统一放在 `public/samples/` 下，在模板中登记视频、海报、字幕及插画。额外使用根目录 WebP 插画时也要将精确路径写入 `wrangler.jsonc` 的 `assets.run_worker_first`。暂停任一模板时沿用 `private/disabled/<slug>` 标记。公开文件请求先检查目录与暂停状态，暂停时返回 404。恢复时只删除对应标记。此流程不删除原文件或用户的私有视频。
 - 官方账号经核实后将完整主页 URL 填入 `src/site/seo.ts` 的 `officialProfiles`，About 与 Organization.sameAs 共用。空数组时不输出。
 - `pnpm run deploy` 发布成功后调用 IndexNow。首次从本站线上 sitemap.xml 读取全部公开 URL，此后对比当前机器 `.wrangler/indexnow-last.json`，只提交新增或 lastmod 变更的页面。新机器无记录时会全量提交。公开验证文件保存在 public 根目录，内容与 indexnow.mjs 中的验证值一致。运行 `pnpm indexnow` 预览，`node indexnow.mjs --submit` 单独重试。提交失败不回滚已经发布的 Worker。HTTP 202 表示收到请求、待验证。

@@ -53,7 +53,8 @@ export interface Effect {
     width: number;
     height: number;
     fps: number;
-    publishedOn: string;
+    // ISO 8601 with timezone. Legacy samples with date-only records use midnight UTC+08:00.
+    publishedAt: string;
   } & ({ audio: false } | { audio: true; captions: string }))[];
   guide?: { slug: string; title: string; paragraphs: readonly string[] };
   faq?: readonly EffectFaqItem[];
@@ -113,7 +114,7 @@ export const fullPriceEffect = {
       width: 768,
       height: 1344,
       fps: 24,
-      publishedOn: '2026-12-13',
+      publishedAt: '2026-12-13T00:00:00+08:00',
       audio: true,
       captions: '/samples/full-price-cats.vtt',
     },
@@ -127,7 +128,7 @@ export const fullPriceEffect = {
       width: 768,
       height: 1344,
       fps: 24,
-      publishedOn: '2026-12-13',
+      publishedAt: '2026-12-13T00:00:00+08:00',
       audio: true,
       captions: '/samples/full-price-trip.vtt',
     },
@@ -141,7 +142,7 @@ export const fullPriceEffect = {
       width: 1344,
       height: 768,
       fps: 24,
-      publishedOn: '2026-12-13',
+      publishedAt: '2026-12-13T00:00:00+08:00',
       audio: true,
       captions: '/samples/full-price-counter.vtt',
     },
@@ -256,7 +257,7 @@ export const effects: readonly Effect[] = [
         width: 1344,
         height: 768,
         fps: 24,
-        publishedOn: '2026-12-06',
+        publishedAt: '2026-12-06T00:00:00+08:00',
         audio: true,
         captions: '/samples/santa-living-room.vtt',
       },
@@ -270,7 +271,7 @@ export const effects: readonly Effect[] = [
         width: 1344,
         height: 768,
         fps: 24,
-        publishedOn: '2026-12-06',
+        publishedAt: '2026-12-06T00:00:00+08:00',
         audio: true,
         captions: '/samples/santa-entryway.vtt',
       },
@@ -284,7 +285,7 @@ export const effects: readonly Effect[] = [
         width: 768,
         height: 1344,
         fps: 24,
-        publishedOn: '2026-12-06',
+        publishedAt: '2026-12-06T00:00:00+08:00',
         audio: true,
         captions: '/samples/santa-cozy-room.vtt',
       },

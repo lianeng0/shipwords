@@ -1,3 +1,4 @@
+import { isVideoUploadDate } from '@shipwords/core/seo';
 import type { ModelDefinition } from '@shipwords/jobs/models';
 import { DELIVERY_FORMAT, type Effect, FULL_PRICE } from './effect-draft';
 
@@ -133,11 +134,11 @@ export function validateEffectCatalog(effects: readonly Effect[], models: readon
           }) ||
           !sample.src.endsWith('.mp4') ||
           !sample.poster.endsWith('.webp') ||
-          !/^\d{4}-\d{2}-\d{2}$/.test(sample.publishedOn) ||
+          !isVideoUploadDate(sample.publishedAt) ||
           (sample.audio && !sample.captions.endsWith('.vtt'))
         )
           invalid(
-            'sample metadata must match a tier and include its measured format, WebP poster and publication date',
+            'sample metadata must match a tier and include its measured format, WebP poster and publication timestamp with timezone',
           );
       }
     }

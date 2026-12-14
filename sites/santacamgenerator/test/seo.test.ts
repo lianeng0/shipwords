@@ -126,6 +126,8 @@ describe('SantaCamGenerator SEO and GEO outputs', () => {
       const video = sampleVideo(sample);
       expect(list.itemListElement[i]).toMatchObject({ position: i + 1, url: video.url });
       expect(video['@type']).toBe('VideoObject');
+      expect(video.uploadDate).toBe(sample.publishedAt);
+      expect(video.uploadDate).toBe('2026-12-06T00:00:00+08:00');
       expect(video.transcript).toMatch(/^Merry Christmas, .+!$/);
     });
   });
@@ -138,9 +140,9 @@ describe('SantaCamGenerator SEO and GEO outputs', () => {
     const xml = buildVideoSitemap();
     expect(buildVideoSitemap(false)).not.toContain('<video:video>');
     expect(xml.match(/<video:video>/g)).toHaveLength(3);
-    for (const { sceneId: scene, publishedOn } of SANTA_SAMPLES) {
+    for (const { sceneId: scene, publishedAt } of SANTA_SAMPLES) {
       const entry = xml.split('<url>').find((block) => block.includes(`/samples/${scene}</loc>`));
-      expect(entry).toContain(`<video:publication_date>${publishedOn}</video:publication_date>`);
+      expect(entry).toContain(`<video:publication_date>${publishedAt}</video:publication_date>`);
       expect(entry).toContain('<video:family_friendly>yes</video:family_friendly>');
       expect(paths).toContain(`/samples/${scene}`);
       expect(xml).toContain(`<loc>https://santacamgenerator.com/samples/${scene}</loc>`);

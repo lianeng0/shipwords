@@ -45,10 +45,19 @@ it('requires a portrait check and distinct sample specifications when changing a
     src: `/samples/fixture-${index}.mp4`,
     poster: `/samples/fixture-${index}.webp`,
     seconds: effectDraft.tiers[0]!.seconds,
-    publishedOn: '2026-12-02',
+    publishedAt: '2026-12-02T00:00:00+08:00',
     audio: false as const,
   }));
   expect(() => validateEffectCatalog([{ ...published, samples }], checked)).not.toThrow();
+  for (const publishedAt of [
+    '2026-12-02',
+    '2026-12-02T12:00:00',
+    '2026-02-30T12:00:00Z',
+    '2026-12-02T12:00:00+08:99',
+  ]) {
+    const invalid = [{ ...samples[0]!, publishedAt }, ...samples.slice(1)];
+    expect(() => validateEffectCatalog([{ ...published, samples: invalid }], checked)).toThrow('timezone');
+  }
   const wrongSize = [{ ...samples[0]!, height: 720 }, ...samples.slice(1)];
   expect(() => validateEffectCatalog([{ ...published, samples: wrongSize }], checked)).toThrow(
     'sample metadata',

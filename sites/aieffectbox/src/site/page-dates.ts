@@ -2,8 +2,8 @@
 const MODIFIED: Record<string, string> = {
   '/': '2026-12-13',
   '/effects/he-wanna-pay-full-price': '2026-12-13',
-  '/effects/he-wanna-pay-full-price/sample': '2026-12-13',
-  '/effects/santa-caught-on-camera-generator/sample': '2026-12-13',
+  '/effects/he-wanna-pay-full-price/sample': '2026-12-14',
+  '/effects/santa-caught-on-camera-generator/sample': '2026-12-14',
   '/about': '2026-12-13',
   '/pricing': '2026-12-13',
   '/effects/santa-caught-on-camera-generator': '2026-12-13',

@@ -353,7 +353,7 @@ export function videoJsonLd(effect: Effect, sample: Sample) {
     duration: `PT${sample.seconds}S`,
     width: sample.width,
     height: sample.height,
-    uploadDate: sample.publishedOn,
+    uploadDate: sample.publishedAt,
     ...(sample.audio ? { inLanguage: 'en' } : {}),
   };
 }

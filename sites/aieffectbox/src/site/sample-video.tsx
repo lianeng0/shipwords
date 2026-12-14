@@ -39,7 +39,8 @@ export function SampleVideo({
         </strong>
         <p>{sample.description}</p>
         {sample.seconds}s · {sample.width} × {sample.height} · {sample.fps} fps ·{' '}
-        {sample.audio ? 'With audio & captions' : 'Silent'} · Published {sample.publishedOn}
+        {sample.audio ? 'With audio & captions' : 'Silent'} · Published{' '}
+        <time dateTime={sample.publishedAt}>{sample.publishedAt.slice(0, 10)}</time>
       </figcaption>
     </figure>
   );

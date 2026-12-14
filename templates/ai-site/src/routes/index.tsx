@@ -20,6 +20,7 @@ export const Route = createFileRoute('/')({
       title: m.home_meta_title({ name: site.name }),
       description: m.home_meta_description(),
       path: '/',
+      // For VideoObject, validate the first publication timestamp with isVideoUploadDate before launch.
       jsonLd: [
         {
           '@type': 'WebApplication',
