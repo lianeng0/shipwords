@@ -554,3 +554,56 @@ it('withdraws media and watch links with a single R2 marker without deleting fil
   for (const path of paths) expect((await read(path)).status).toBe(200);
   expect((await read('/samples/unknown.mp4')).status).toBe(404);
 });
+
+it.each(['solo', 'duo'])('binds a consented %s dance to one photo and charges once', async (tier) => {
+  const { userId, start, api } = await fixture(30);
+  const intent = { slug: 'jt-dod-dance', tier, consent: true };
+  expect((await start({ ...intent, consent: false })).status).toBe(400);
+  const key = 'private/disabled/jt-dod-dance';
+  await api.OUTPUTS.put(key, 'off');
+  try {
+    expect((await start(intent)).status).toBe(404);
+    expect(videoMap(await activeCatalog(api))).not.toContain('jt-dod');
+    expect(
+      (
+        await publicMedia(
+          new Request('https://aieffectbox.com/samples/jt-dod-duo.mp4'),
+          api as typeof api & { ASSETS: Fetcher },
+        )
+      ).status,
+    ).toBe(404);
+  } finally {
+    await api.OUTPUTS.delete(key);
+  }
+  expect((await getBalance(db, userId)).available).toBe(30);
+  const first = await start(intent);
+  expect(first.status).toBe(202);
+  const { jobId } = await first.json<{ jobId: string }>();
+  expect(await (await start(intent)).json()).toMatchObject({ jobId });
+  expect((await start({ ...intent, tier: tier === 'solo' ? 'duo' : 'solo' })).status).toBe(409);
+  expect((await getBalance(db, userId)).available).toBe(0);
+  const job = (await loadJob(db, jobId))!;
+  expect(job.modelId).toBe('jt-dod-dance-v1');
+  const model = models.find((item) => item.id === job.modelId)!;
+  const [part] = partsOf(job, model);
+  const request = buildH3Request({
+    ...part!,
+    kind: 'video',
+    references: part!.references.map((ref) => ({
+      ...ref,
+      url: ref.url.replace(origin, 'https://aieffectbox.com'),
+    })),
+  });
+  expect(request).toMatchObject({
+    duration: 12,
+    ratio: '9:16',
+    resolution: '768P',
+    content: [
+      {
+        type: 'text',
+        text: expect.stringContaining(tier === 'duo' ? 'exactly the two adults' : 'One adult only'),
+      },
+      { type: 'image_url', role: 'reference_image', image_url: { url: expect.stringContaining('/vendor/') } },
+    ],
+  });
+});

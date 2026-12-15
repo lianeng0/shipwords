@@ -1,7 +1,17 @@
 import { definePublicModels } from '@shipwords/jobs/models';
-import { effectDraft, fullPriceEffect, launchEffect } from './src/site/effect-draft';
+import { effectDraft, fullPriceEffect, jtDodEffect, launchEffect } from './src/site/effect-draft';
 
 export default definePublicModels([
+  {
+    id: 'jt-dod-dance-v1',
+    name: jtDodEffect.name,
+    kind: 'video',
+    credits: jtDodEffect.tiers[0].credits,
+    guest: false,
+    allowedParameters: [],
+    defaults: {},
+    maxReferences: 1,
+  },
   {
     id: 'full-price-v1',
     name: fullPriceEffect.name,

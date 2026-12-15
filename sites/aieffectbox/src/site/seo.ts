@@ -1,6 +1,6 @@
 import { absoluteUrl, type LlmsPage, type PageMeta, pageHead } from '@shipwords/core/seo';
 import site from '../../site.config';
-import { type Effect, effects, FULL_PRICE } from './effect-draft';
+import { type Effect, effects, FULL_PRICE, JT_DOD } from './effect-draft';
 import { publishedGuides } from './guides';
 import { pageModified } from './page-dates';
 
@@ -143,27 +143,33 @@ export function howToJsonLd(name: string, steps: readonly string[], image?: stri
 export function softwareAppJsonLd(effect: Effect, path: string) {
   const tier = effect.tiers[0];
   const featureList =
-    effect.slug === FULL_PRICE
+    effect.slug === JT_DOD
       ? [
-          'Two salespeople and an optional customer',
-          'Original synthetic voices and celebration chant',
-          'Optional caption, 9:16 or 16:9 MP4',
-          'About 12 seconds with original AI-generated audio',
+          'One full-body photo of one or two adults',
+          'Solo or duo dance with an AI beat',
+          '12-second vertical MP4',
         ]
-      : effect.namedGreeting
+      : effect.slug === FULL_PRICE
         ? [
-            'Single room photo input (JPG, PNG, or WebP up to 10 MB)',
-            'Spoken English Christmas greeting with 1 to 3 first names',
-            `${tier?.seconds ?? 8}-second security-camera style video with native audio`,
-            'Automatic source photo expiry within 24 hours and instant dashboard deletion',
-            'Automatic credit return on failed generation tasks',
+            'Two salespeople and an optional customer',
+            'Original synthetic voices and celebration chant',
+            'Optional caption, 9:16 or 16:9 MP4',
+            'About 12 seconds with original AI-generated audio',
           ]
-        : [
-            'Single portrait photo input (JPG, PNG, or WebP up to 10 MB)',
-            '720 × 1280 vertical 30 fps MP4 delivery',
-            'Automatic source photo expiry within 24 hours and instant dashboard deletion',
-            'Automatic credit return on failed generation tasks',
-          ];
+        : effect.namedGreeting
+          ? [
+              'Single room photo input (JPG, PNG, or WebP up to 10 MB)',
+              'Spoken English Christmas greeting with 1 to 3 first names',
+              `${tier?.seconds ?? 8}-second security-camera style video with native audio`,
+              'Automatic source photo expiry within 24 hours and instant dashboard deletion',
+              'Automatic credit return on failed generation tasks',
+            ]
+          : [
+              'Single portrait photo input (JPG, PNG, or WebP up to 10 MB)',
+              '720 × 1280 vertical 30 fps MP4 delivery',
+              'Automatic source photo expiry within 24 hours and instant dashboard deletion',
+              'Automatic credit return on failed generation tasks',
+            ];
 
   return {
     '@type': 'SoftwareApplication',
@@ -313,7 +319,7 @@ export function buildLlmsPayload(catalog = effects): { summary: string; pages: L
       title: 'Privacy policy',
       path: '/privacy',
       description:
-        'How accounts, room and cast photos, captions, first names, 24-hour source expiry, and 7-day video retention are handled.',
+        'How accounts, room, dance and cast photos, captions, first names, 24-hour source expiry, and 7-day video retention are handled.',
     },
     {
       title: 'Refund policy',

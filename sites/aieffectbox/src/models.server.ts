@@ -7,6 +7,13 @@ const reference = 'assets/aieffectbox/photo-dance/reference.mp4';
 const seconds = effectDraft.tiers[0]!.seconds;
 
 const models = serverModels(catalog, {
+  'jt-dod-dance-v1': {
+    upstream: 'minimax-h3',
+    upstreamModel: 'MiniMax-H3',
+    maxCost: '1.30',
+    timeoutMinutes: 30,
+    referenceRole: 'reference_image',
+  },
   'full-price-v1': {
     upstream: 'minimax-h3',
     upstreamModel: 'MiniMax-H3',

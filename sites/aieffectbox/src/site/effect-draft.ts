@@ -186,6 +186,100 @@ export const fullPriceEffect = {
   ],
 } as const satisfies Effect;
 
+export const JT_DOD = 'jt-dod-dance';
+const danceTier = { version: 1, seconds: 12, credits: 30, modelId: 'jt-dod-dance-v1' } as const;
+
+function danceSample(id: string, title: string, description: string) {
+  const base = `/samples/jt-dod-${id}`;
+  return {
+    id,
+    title,
+    description,
+    src: `${base}.mp4`,
+    poster: `${base}.webp`,
+    captions: `${base}.vtt`,
+    seconds: 12.25,
+    width: 768,
+    height: 1344,
+    fps: 24,
+    publishedAt: '2026-12-15T11:30:00+08:00',
+    audio: true,
+  } as const;
+}
+
+export const jtDodEffect = {
+  slug: JT_DOD,
+  name: 'JT DOD Dance AI Generator',
+  description:
+    'Try the JT DOD dance AI trend with one photo. Make a solo or duo dance in a 12-second vertical video with a generated beat. Watch three examples.',
+  launched: true,
+  illustration: {
+    src: '/jt-dod-dance.webp',
+    alt: 'A solo dancer in a tangerine jacket in a sunlit teal studio',
+    width: 864,
+    height: 1536,
+  },
+  format: 'Vertical MP4 with AI-generated audio. Our 9:16 requests produced 768 × 1344 samples at 24 fps.',
+  facts: [
+    ['Dancers', 'One adult for Solo or two adults in the same photo for Duo.'],
+    ['Moves', 'Finger points, a double arm roll, a side reach and a hands-up finish. Timing varies by take.'],
+    ['Sound', 'Generated instrumental beat. The JT recording is not included.'],
+  ],
+  tiers: [
+    { ...danceTier, id: 'solo', name: 'Solo dance' },
+    { ...danceTier, id: 'duo', name: 'Duo dance' },
+  ],
+  samples: [
+    danceSample(
+      'studio',
+      'Solo in the teal studio',
+      'A dancer in an orange jacket points to the camera, rolls her arms and steps to the side. See how a tight crop affects the hands-up finish.',
+    ),
+    danceSample(
+      'duo',
+      'Side-by-side studio duet',
+      'Two friends in yellow and teal roll their arms in sync, lean to the side and lift their hands together. Made from a single photo of the pair.',
+    ),
+    danceSample(
+      'court',
+      'Solo on the outdoor court',
+      'A dancer in blue moves across a sunny basketball court. Extra space around his shoes and above his head keeps the full finish in view.',
+    ),
+  ],
+  steps: [
+    'Choose Solo or Duo. Use one front-facing photo with everyone standing, hands visible and space above their heads.',
+    'Check the framing, confirm permission and generate for 30 credits. Watch the result in your dashboard.',
+    'Download the MP4. To use another sound, mute the clip in your editor and line up the first point with the beat. Label the video as AI-generated.',
+  ],
+  faq: [
+    {
+      question: 'What is the JT DOD dance AI trend?',
+      answer:
+        'It turns a still photo into a short dance inspired by the routine people perform to “DOD” by JT. Look for finger points, rolling arms, a side reach and a hands-up finish.',
+    },
+    {
+      question: 'Does it come with the JT DOD song?',
+      answer:
+        'The clip has its own generated beat. If your social app offers the track for your intended use, turn down the video audio and add the track there.',
+    },
+    {
+      question: 'Can I use two separate selfies for the duo?',
+      answer:
+        'Duo needs one photo with both adults standing side by side. Keep a little space between them and avoid overlapping arms. Both dancers appear from the start.',
+    },
+    {
+      question: 'How can I keep hands in frame?',
+      answer:
+        'Try a wider shot like the outdoor court example. In the tighter studio solo, the fingertips leave the frame at the end. Leave a full head of space above each dancer.',
+    },
+    {
+      question: 'Will every move match the trend exactly?',
+      answer:
+        'The AI interprets the routine from your photo. Hand shapes, footwork and timing can vary. Use a clear standing pose with both hands away from your torso for a more readable arm roll.',
+    },
+  ],
+} as const satisfies Effect;
+
 export const effects: readonly Effect[] = [
   {
     slug: 'photo-dance',
@@ -337,6 +431,7 @@ export const effects: readonly Effect[] = [
     ],
   },
   fullPriceEffect,
+  jtDodEffect,
 ];
 
 export const effectDraft = effects[0]!;

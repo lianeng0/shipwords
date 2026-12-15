@@ -2,7 +2,8 @@ import { absoluteUrl } from '@shipwords/core/seo';
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { getAvailability } from '~/lib/availability';
 import { CelebrationPage } from '~/site/celebration-page';
-import { FULL_PRICE, findEffect, visibleEffectFaq } from '~/site/effect-draft';
+import { DanceStudio } from '~/site/dance-studio';
+import { FULL_PRICE, findEffect, JT_DOD, visibleEffectFaq } from '~/site/effect-draft';
 import { EffectTool } from '~/site/effect-tool';
 import { SITE_GUIDES } from '~/site/guides';
 import { EffectHeading, FactTable, FaqSection, ProductFacts } from '~/site/product-facts';
@@ -36,7 +37,10 @@ export const Route = createFileRoute('/effects/$slug')({
     const effect = findEffect(params.slug);
     if (!effect) throw notFound();
     const { test, fullPricePaused, disabled } = await getAvailability();
-    if (disabled.includes(effect.slug) || (effect.slug === FULL_PRICE && !test && !effect.launched))
+    if (
+      disabled.includes(effect.slug) ||
+      ((effect.slug === FULL_PRICE || effect.slug === JT_DOD) && !test && !effect.launched)
+    )
       throw notFound();
     const available = effect.tiers.length > 0 && (effect.launched || test);
     return { effect, fullPricePaused, available, test: test && available };
@@ -92,53 +96,62 @@ function EffectPage() {
   return (
     <div className={illustration ? 'effect-page camera-effect' : 'effect-page'}>
       <EffectHeading effect={effect} />
-      <header className="effect-header">
-        <p className="kicker">
-          {effect.namedGreeting ? 'Holiday security-camera effect' : 'Photo-to-video effect'}
-        </p>
-        <h1>{effect.name}</h1>
-        <p className="lead">{effect.description}</p>
-        {test && <p className="test-banner">Local test mode · Uses a fixture video</p>}
-      </header>
+      {effect.slug === JT_DOD ? (
+        <DanceStudio effect={effect} test={test} />
+      ) : (
+        <>
+          <header className="effect-header">
+            <p className="kicker">
+              {effect.namedGreeting ? 'Holiday security-camera effect' : 'Photo-to-video effect'}
+            </p>
+            <h1>{effect.name}</h1>
+            <p className="lead">{effect.description}</p>
+            {test && <p className="test-banner">Local test mode · Uses a fixture video</p>}
+          </header>
 
-      <section
-        className={illustration ? 'camera-workspace' : 'workspace-panel'}
-        aria-label="Effect workspace"
-      >
-        {illustration && (
-          <figure className="monitor-card">
-            <div className="monitor-viewport">
-              <div className="monitor-hud" aria-hidden="true">
-                <span className="monitor-pill">
-                  <span className="rec-dot" />
-                  CAM 01 · PREVIEW
-                </span>
-                <span className="monitor-pill">
-                  {effect.tiers[0] ? `${effect.tiers[0].seconds}S · AUDIO` : 'PREVIEW'}
-                </span>
-              </div>
-              <img
-                src={illustration.src}
-                alt={illustration.alt}
-                width={illustration.width}
-                height={illustration.height}
-                fetchPriority="high"
-              />
+          <section
+            className={illustration ? 'camera-workspace' : 'workspace-panel'}
+            aria-label="Effect workspace"
+          >
+            {illustration && (
+              <figure className="monitor-card">
+                <div className="monitor-viewport">
+                  <div className="monitor-hud" aria-hidden="true">
+                    <span className="monitor-pill">
+                      <span className="rec-dot" />
+                      CAM 01 · PREVIEW
+                    </span>
+                    <span className="monitor-pill">
+                      {effect.tiers[0] ? `${effect.tiers[0].seconds}S · AUDIO` : 'PREVIEW'}
+                    </span>
+                  </div>
+                  <img
+                    src={illustration.src}
+                    alt={illustration.alt}
+                    width={illustration.width}
+                    height={illustration.height}
+                    fetchPriority="high"
+                  />
+                </div>
+                <figcaption className="monitor-caption">
+                  <span>Illustration of the intended effect</span>
+                  <span className="mono">Room photo only · No people</span>
+                </figcaption>
+              </figure>
+            )}
+            <div className="workspace-panel">
+              <EffectTool key={effect.slug} effect={effect} available={available} />
             </div>
-            <figcaption className="monitor-caption">
-              <span>Illustration of the intended effect</span>
-              <span className="mono">Room photo only · No people</span>
-            </figcaption>
-          </figure>
-        )}
-        <div className="workspace-panel">
-          <EffectTool key={effect.slug} effect={effect} available={available} />
-        </div>
-      </section>
-
+          </section>
+        </>
+      )}
       <section className="sheet">
         <p className="kicker">Step by step</p>
-        <h2>How to make your {effect.name} video</h2>
+        <h2>
+          {effect.slug === JT_DOD
+            ? 'How to make the JT DOD dance AI trend video'
+            : `How to make your ${effect.name} video`}
+        </h2>
         <ol className="steps">
           {steps.map((step, index) => (
             <li key={step}>

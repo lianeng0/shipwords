@@ -53,3 +53,10 @@ AIEffectBox 使用 `aieffectbox.com`。生产部署使用独立的 `aieffectbox`
 - 素材统一放在 `public/samples/` 下，在模板中登记视频、海报、字幕及插画。额外使用根目录 WebP 插画时也要将精确路径写入 `wrangler.jsonc` 的 `assets.run_worker_first`。暂停任一模板时沿用 `private/disabled/<slug>` 标记。公开文件请求先检查目录与暂停状态，暂停时返回 404。恢复时只删除对应标记。此流程不删除原文件或用户的私有视频。
 - 官方账号经核实后将完整主页 URL 填入 `src/site/seo.ts` 的 `officialProfiles`，About 与 Organization.sameAs 共用。空数组时不输出。
 - `pnpm run deploy` 发布成功后调用 IndexNow。首次从本站线上 sitemap.xml 读取全部公开 URL，此后对比当前机器 `.wrangler/indexnow-last.json`，只提交新增或 lastmod 变更的页面。新机器无记录时会全量提交。公开验证文件保存在 public 根目录，内容与 indexnow.mjs 中的验证值一致。运行 `pnpm indexnow` 预览，`node indexnow.mjs --submit` 单独重试。提交失败不回滚已经发布的 Worker。HTTP 202 表示收到请求、待验证。
+
+## JT DOD Dance
+
+- 入口 `/effects/jt-dod-dance`。Solo 使用一位成年人的全身照，Duo 使用两位成年人同框的合照。两种模式均只上传一张照片，每条 30 积分。选择模式会切换样片并重新要求确认肖像授权。任务请求按所选档位绑定，不允许重试时更改模式。
+- 两个档位使用相同的 12 秒竖屏生成模型，服务端使用不同的动作指令。配乐为模型生成的器乐节拍，不提供 JT 原曲、歌词或仿声。未使用第三方舞蹈视频或真人博主肖像。用户自行在发布平台选择有权使用的音乐。
+- 2026-12-15 由本站生成虚构成年舞者参考图，用本站 MiniMax H3 流程分别生成舞房、球场、居家单人片和双人合照片。选用舞房、球场和双人三条样片公开展示，均为 768 × 1344、24 fps、12.25 秒，H.264 视频与 AAC 音频，附英文 VTT。抽帧核验人物、动作和画面四角，试听节拍。舞房单人片末尾手指略超出画面，页面已提示留白。
+- 暂停标记为本站 R2 的 `private/disabled/jt-dod-dance`，沿用统一的模板与样片暂停流程。

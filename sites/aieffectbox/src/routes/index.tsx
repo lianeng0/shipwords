@@ -119,7 +119,7 @@ function Home() {
             const tier = effect.tiers[0]!;
             const clip = effect.samples?.[0];
             return (
-              <article key={effect.slug}>
+              <article key={effect.slug} data-effect={effect.slug}>
                 <Link className="library-art" to="/effects/$slug" params={{ slug: effect.slug }}>
                   {effect.illustration && (
                     <img

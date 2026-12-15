@@ -12,7 +12,8 @@ import site from '../../site.config';
 import models from '../models.server';
 import { castKeys, castOptions, paused } from './cast.server';
 import { celebrationPrompt } from './celebration.server';
-import { childFirstNames, effects, FULL_PRICE, findEffect } from './effect-draft';
+import { childFirstNames, effects, FULL_PRICE, findEffect, JT_DOD } from './effect-draft';
+import { dancePrompt, duoPrompt } from './jt-dod.server';
 import { isBlockedSantaName, santaPrompt } from './santa-greeting.server';
 import { photos, submissions } from './schema';
 
@@ -117,6 +118,9 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
   const cast = body.slug === FULL_PRICE;
   if (effect && (await paused(env, effect.slug)))
     return errorResponse(404, 'unavailable_effect', 'This effect is paused.');
+  const dance = body.slug === JT_DOD;
+  if (dance && body.consent !== true)
+    return errorResponse(400, 'consent_required', 'Confirm permission to animate this adult photo.');
   const options = cast ? castOptions(body) : null;
   if (cast && !options)
     return errorResponse(
@@ -202,23 +206,34 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
           },
         },
       ]
-    : firstNames
+    : dance
       ? [
           {
             id: 'main',
             upstreamModel: model.upstreamModel,
             maxCost: model.maxCost,
-            prompt: santaPrompt(firstNames),
-            references: [{ url: toVendor(photo.key), role: 'first_frame' }],
-            parameters: { duration: tier.seconds, resolution: '768P', ratio: 'adaptive' },
+            prompt: tier.id === 'duo' ? duoPrompt : dancePrompt,
+            references: [{ url: toVendor(photo.key), role: 'reference_image' }],
+            parameters: { duration: tier.seconds, resolution: '768P', ratio: '9:16' },
           },
         ]
-      : effectParts(
-          model,
-          { portrait: photo.id },
-          (ref) => (ref === photo.id ? toVendor(photo.key) : null),
-          toVendor,
-        );
+      : firstNames
+        ? [
+            {
+              id: 'main',
+              upstreamModel: model.upstreamModel,
+              maxCost: model.maxCost,
+              prompt: santaPrompt(firstNames),
+              references: [{ url: toVendor(photo.key), role: 'first_frame' }],
+              parameters: { duration: tier.seconds, resolution: '768P', ratio: 'adaptive' },
+            },
+          ]
+        : effectParts(
+            model,
+            { portrait: photo.id },
+            (ref) => (ref === photo.id ? toVendor(photo.key) : null),
+            toVendor,
+          );
   if (!parts) return errorResponse(400, 'invalid_photo', 'The photo could not be used for this effect.');
 
   try {
