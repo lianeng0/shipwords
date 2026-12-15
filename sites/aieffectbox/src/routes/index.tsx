@@ -4,6 +4,7 @@ import { getAvailability } from '~/lib/availability';
 import { track } from '~/lib/track';
 import { effects } from '~/site/effect-draft';
 import { publishedGuides } from '~/site/guides';
+import { PackExamples } from '~/site/pack-examples';
 import { FaqSection } from '~/site/product-facts';
 import {
   DEFAULT_OG_ALT,
@@ -13,15 +14,11 @@ import {
   formatPackSummary,
   howToJsonLd,
   organizationJsonLd,
-  perClipEstimate,
   siteHead,
   websiteJsonLd,
 } from '~/site/seo';
 import site from '../../site.config';
 
-const featuredCredits = Math.min(
-  ...effects.filter((e) => e.launched).flatMap((e) => e.tiers.map((t) => t.credits)),
-);
 const HOME_STEPS = [
   {
     title: 'Choose a scene',
@@ -186,15 +183,12 @@ function Home() {
         <ul className="plans">
           {site.products.map((product, index) => {
             const isPopular = index === 1;
-            const clips = Math.floor(product.credits / featuredCredits);
             return (
               <li key={product.id} className={isPopular ? 'plan-card plan-featured' : 'plan-card'}>
                 {isPopular && <span className="plan-badge">Most popular</span>}
                 <div className="plan-name">{product.name}</div>
                 <p className="plan-price">{formatMoney(product.price.amount, product.price.currency)}</p>
-                <p className="plan-meta mono">
-                  {clips} {clips === 1 ? 'clip' : 'clips'} · {perClipEstimate(featuredCredits, product)}
-                </p>
+                <PackExamples product={product} />
                 <p className="plan-meta">One-time purchase · Credits never expire</p>
                 <div className="plan-actions">
                   <Link

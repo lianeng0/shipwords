@@ -2,7 +2,8 @@ import { createFileRoute, getRouteApi, Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { authClient } from '~/lib/auth';
 import { track } from '~/lib/track';
-import { findEffect } from '~/site/effect-draft';
+import { SilentDownload, TikTokSteps } from '~/site/dance-download';
+import { findEffect, JT_DOD } from '~/site/effect-draft';
 import { EmailSignIn } from '~/site/email-sign-in';
 import { siteHead } from '~/site/seo';
 import { useBalance, useViewer } from '~/site/studio';
@@ -212,6 +213,7 @@ function Dashboard() {
               {tasks.map((task) => {
                 const downloadActive =
                   task.downloads.length > 0 && task.downloadUntil !== null && task.downloadUntil > Date.now();
+                const danceUrl = downloadActive && task.slug === JT_DOD ? task.downloads[0] : undefined;
                 const downloadExpired =
                   task.status === 'succeeded' && !task.deleted && task.downloads.length === 0;
                 return (
@@ -262,13 +264,15 @@ function Dashboard() {
                             before sharing.
                           </p>
                         )}
+                        {danceUrl && <TikTokSteps />}
                         {downloadExpired && <p className="muted">Download window expired.</p>}
                         <div className="task-actions">
+                          {danceUrl && <SilentDownload url={danceUrl} />}
                           {task.downloads.map((url, index) => (
                             <a
                               key={url}
                               href={url}
-                              className={index === 0 ? 'button' : 'button button-secondary'}
+                              className={!danceUrl && index === 0 ? 'button' : 'button button-secondary'}
                               onClick={() =>
                                 track('result_download', {
                                   slug: task.slug,
@@ -276,7 +280,11 @@ function Dashboard() {
                                 })
                               }
                             >
-                              {index === 0 ? 'Download video' : 'Download silent video'}
+                              {danceUrl
+                                ? 'Download MP4 with beat'
+                                : index === 0
+                                  ? 'Download video'
+                                  : 'Download silent video'}
                             </a>
                           ))}
                           {findEffect(task.slug)?.launched && (

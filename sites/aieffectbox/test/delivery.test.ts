@@ -581,8 +581,9 @@ it.each(['solo', 'duo'])('binds a consented %s dance to one photo and charges on
   const { jobId } = await first.json<{ jobId: string }>();
   expect(await (await start(intent)).json()).toMatchObject({ jobId });
   expect((await start({ ...intent, tier: tier === 'solo' ? 'duo' : 'solo' })).status).toBe(409);
-  expect((await getBalance(db, userId)).available).toBe(0);
+  expect((await getBalance(db, userId)).available).toBe(15);
   const job = (await loadJob(db, jobId))!;
+  expect(job.costCredits).toBe(15);
   expect(job.modelId).toBe('jt-dod-dance-v1');
   const model = models.find((item) => item.id === job.modelId)!;
   const [part] = partsOf(job, model);

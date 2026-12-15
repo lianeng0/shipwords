@@ -1,10 +1,13 @@
+import site from '../../site.config';
 import type { Effect } from './effect-draft';
 import { PhotoPreview } from './photo-preview';
+import { formatMoney, perClipEstimate } from './seo';
 import { JobStarted, useStudio } from './studio';
 
 export function DanceStudio({ effect, test }: { effect: Effect; test: boolean }) {
   const { tier, setTier, photos, pick, processing, frozen, consent, setConsent, busy, controls, job, reset } =
     useStudio(effect, {});
+  const pack = site.products[0]!;
   const duo = tier.id === 'duo';
   const clip = effect.samples?.find((s) => s.id === (duo ? 'duo' : 'studio'));
   return (
@@ -15,8 +18,8 @@ export function DanceStudio({ effect, test }: { effect: Effect; test: boolean })
         </p>
         <h1>{effect.name}</h1>
         <p className="lead">
-          Try the JT DOD dance AI trend solo or with a friend. Get a vertical MP4 with a generated beat. The
-          JT recording is not included.
+          Try the JT DOD dance AI trend solo or with a friend. Keep the generated beat or add your own sound
+          in TikTok with the silent MP4. Both downloads are included.
         </p>
         {test && <p className="test-banner">Local test mode · Uses a fixture video</p>}
         {!job && (
@@ -88,6 +91,11 @@ export function DanceStudio({ effect, test }: { effect: Effect; test: boolean })
               </span>
             </label>
             {controls(!!photos[0], {}, 'Choose one photo to continue.')}
+            <p className="muted">
+              Free photo preview. The {formatMoney(pack.price.amount, pack.price.currency)} pack covers{' '}
+              {Math.floor(pack.credits / tier.credits)} dances (about {perClipEstimate(tier.credits, pack)}).
+              The JT recording is not included.
+            </p>
             <p className="muted">
               Photos expire within 24 hours. Failed tasks return all {tier.credits} credits.
             </p>

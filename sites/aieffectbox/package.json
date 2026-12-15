@@ -9,7 +9,7 @@
     "preview": "vite build --outDir .preview && node ../../tools/dev-port.mjs vite preview --outDir .preview",
     "typecheck": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide && tsr generate && wrangler types && tsc --noEmit",
     "test": "vitest run",
-    "test:media": "node --test test/compose-media.mjs",
+    "test:media": "node --test test/compose-media.mjs test/silent-mp4.mjs",
     "check": "node --test test/indexnow.mjs && pnpm test && pnpm typecheck && pnpm build && node ../../tools/check-site.mjs .",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
@@ -27,6 +27,7 @@
     "@tanstack/react-start": "1.169.4",
     "better-auth": "1.7.14",
     "drizzle-orm": "0.45.4",
+    "mediabunny": "1.66.7",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

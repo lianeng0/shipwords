@@ -187,7 +187,7 @@ export const fullPriceEffect = {
 } as const satisfies Effect;
 
 export const JT_DOD = 'jt-dod-dance';
-const danceTier = { version: 1, seconds: 12, credits: 30, modelId: 'jt-dod-dance-v1' } as const;
+const danceTier = { version: 1, seconds: 12, credits: 15, modelId: 'jt-dod-dance-v1' } as const;
 
 function danceSample(id: string, title: string, description: string) {
   const base = `/samples/jt-dod-${id}`;
@@ -211,7 +211,7 @@ export const jtDodEffect = {
   slug: JT_DOD,
   name: 'JT DOD Dance AI Generator',
   description:
-    'Try the JT DOD dance AI trend with one photo. Make a solo or duo dance in a 12-second vertical video with a generated beat. Watch three examples.',
+    'Try the JT DOD dance AI trend with one photo. Make a solo or duo dance in a 12-second vertical video with a generated beat and a silent MP4 for TikTok.',
   launched: true,
   illustration: {
     src: '/jt-dod-dance.webp',
@@ -219,11 +219,15 @@ export const jtDodEffect = {
     width: 864,
     height: 1536,
   },
-  format: 'Vertical MP4 with AI-generated audio. Our 9:16 requests produced 768 × 1344 samples at 24 fps.',
+  format:
+    'Vertical MP4 with a generated beat, plus a silent copy. Our 9:16 requests produced 768 × 1344 samples at 24 fps.',
   facts: [
     ['Dancers', 'One adult for Solo or two adults in the same photo for Duo.'],
     ['Moves', 'Finger points, a double arm roll, a side reach and a hands-up finish. Timing varies by take.'],
-    ['Sound', 'Generated instrumental beat. The JT recording is not included.'],
+    [
+      'Sound',
+      'Keep the generated beat or add your own sound to the silent MP4. The JT recording is not included.',
+    ],
   ],
   tiers: [
     { ...danceTier, id: 'solo', name: 'Solo dance' },
@@ -248,8 +252,8 @@ export const jtDodEffect = {
   ],
   steps: [
     'Choose Solo or Duo. Use one front-facing photo with everyone standing, hands visible and space above their heads.',
-    'Check the framing, confirm permission and generate for 30 credits. Watch the result in your dashboard.',
-    'Download the MP4. To use another sound, mute the clip in your editor and line up the first point with the beat. Label the video as AI-generated.',
+    `Preview the photo for free, confirm permission and generate for ${danceTier.credits} credits. Watch the result in your dashboard.`,
+    'Keep the beat or download the silent MP4. In TikTok, tap the sound name on a DOD dance, choose Use this sound and upload the silent file. Label your clip as AI-generated.',
   ],
   faq: [
     {
@@ -260,7 +264,12 @@ export const jtDodEffect = {
     {
       question: 'Does it come with the JT DOD song?',
       answer:
-        'The clip has its own generated beat. If your social app offers the track for your intended use, turn down the video audio and add the track there.',
+        'Both downloads are included. Keep the generated beat for Reels or Shorts, or add DOD by JT in TikTok if available for your use. Timing varies, so adjust the sound by ear. For promotions, use a commercially cleared track.',
+    },
+    {
+      question: 'Where should I start the TikTok sound?',
+      answer:
+        'Watch the first finger point. Use the scissors in TikTok to slide the sound until a strong beat lands on that gesture, then check the hands-up finish. Different edits start in different places, so there is no single offset.',
     },
     {
       question: 'Can I use two separate selfies for the duo?',

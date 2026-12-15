@@ -7,7 +7,7 @@ const MODIFIED: Record<string, string> = {
   '/effects/he-wanna-pay-full-price/sample': '2026-12-14',
   '/effects/santa-caught-on-camera-generator/sample': '2026-12-14',
   '/about': '2026-12-13',
-  '/pricing': '2026-12-13',
+  '/pricing': '2026-12-15',
   '/effects/santa-caught-on-camera-generator': '2026-12-13',
   '/effects/photo-dance': '2026-12-02',
   '/guides/santa-camera-room-photo': '2026-12-06',

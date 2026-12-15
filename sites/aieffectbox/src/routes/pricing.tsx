@@ -5,6 +5,7 @@ import { getAvailability } from '~/lib/availability';
 import { track } from '~/lib/track';
 import { launchEffect } from '~/site/effect-draft';
 import { EmailSignIn } from '~/site/email-sign-in';
+import { PackExamples } from '~/site/pack-examples';
 import { Breadcrumbs, FaqSection } from '~/site/product-facts';
 import {
   breadcrumbJsonLd,
@@ -12,7 +13,6 @@ import {
   formatMoney,
   formatPackSummary,
   offersJsonLd,
-  perClipEstimate,
   siteHead,
   siteIsLive,
 } from '~/site/seo';
@@ -79,7 +79,6 @@ function Pricing() {
   const session = useViewer();
   const { balance } = useBalance(session.data?.user.id);
   const payment = useCheckout();
-  const baseCredits = launchEffect.tiers[0]?.credits ?? 30;
 
   return (
     <div className="content">
@@ -121,15 +120,12 @@ function Pricing() {
           <ul className="plans">
             {site.products.map((product, index) => {
               const isPopular = index === 1;
-              const clips = Math.floor(product.credits / baseCredits);
               return (
                 <li className={isPopular ? 'plan-card plan-featured' : 'plan-card'} key={product.id}>
                   {isPopular && <span className="plan-badge">Most popular</span>}
                   <div className="plan-name">{product.name}</div>
                   <p className="plan-price">{formatMoney(product.price.amount, product.price.currency)}</p>
-                  <p className="plan-meta mono">
-                    {clips} {clips === 1 ? 'clip' : 'clips'} · {perClipEstimate(baseCredits, product)}
-                  </p>
+                  <PackExamples product={product} />
                   <p className="plan-meta">One-time purchase · Never expires</p>
                   <div className="plan-actions">
                     {checkout && (
@@ -172,7 +168,7 @@ function Pricing() {
           <h2>Planned credit packs</h2>
           <p>
             Checkout opens as soon as our first effect is verified and published. Planned one-time packs are{' '}
-            {formatPackSummary()} ({baseCredits} credits per clip).
+            {formatPackSummary()}.
           </p>
           <p>
             <Link to="/effects/$slug" params={{ slug: launchEffect.slug }} className="button">

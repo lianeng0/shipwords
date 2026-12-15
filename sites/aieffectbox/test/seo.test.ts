@@ -218,8 +218,8 @@ it('publishes the dance page, two solo clips and a duo from one photo', () => {
   ];
   expect(dance.launched).toBe(true);
   expect(dance.tiers.map((t) => [t.id, t.credits])).toEqual([
-    ['solo', 30],
-    ['duo', 30],
+    ['solo', 15],
+    ['duo', 15],
   ]);
   expect(buildSitemapEntries().map((e) => e.path)).toEqual(expect.arrayContaining(urls));
   expect(buildLlmsPayload().pages.map((e) => e.path)).toEqual(expect.arrayContaining(urls));
