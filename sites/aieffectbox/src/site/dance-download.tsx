@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { track } from '~/lib/track';
-import { JT_DOD } from './effect-draft';
+import type { EffectSoundGuidance } from './effect-draft';
 
-export function SilentDownload({ url }: { url: string }) {
+export function SilentDownload({ url, slug, filename }: { url: string; slug: string; filename: string }) {
   const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
   async function save() {
     setState('busy');
@@ -13,13 +13,13 @@ export function SilentDownload({ url }: { url: string }) {
       const video = await silentMp4(await response.blob());
       const link = document.createElement('a');
       link.href = URL.createObjectURL(video);
-      link.download = 'jt-dod-silent.mp4';
+      link.download = filename;
       document.body.appendChild(link);
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(link.href), 60000);
       setState('idle');
-      track('result_download', { slug: JT_DOD, kind: 'silent' });
+      track('result_download', { slug, kind: 'silent' });
     } catch {
       setState('error');
     }
@@ -39,34 +39,27 @@ export function SilentDownload({ url }: { url: string }) {
   );
 }
 
-export function TikTokSteps() {
+export function TikTokSteps({ guidance }: { guidance: EffectSoundGuidance }) {
   return (
     <details>
-      <summary>How to add DOD in TikTok</summary>
+      <summary>How to add {guidance.soundName} in TikTok</summary>
       <ol>
         <li>
-          <a
-            href="https://www.tiktok.com/search?q=JT%20DOD%20dance"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Find a DOD dance on TikTok ↗
+          <a href={guidance.searchUrl} target="_blank" rel="noopener noreferrer">
+            {guidance.searchLabel} ↗
           </a>
           . Open a video with the version you like, tap the sound name at the bottom and choose{' '}
           <strong>Use this sound</strong>.
         </li>
         <li>
-          Tap <strong>Upload</strong> and choose <strong>jt-dod-silent.mp4</strong>. If you picked the beat
-          version instead, set Original sound to 0 under Volume.
+          Tap <strong>Upload</strong> and choose <strong>{guidance.silentFilename}</strong>. If you picked the
+          beat version instead, set Original sound to 0 under Volume.
         </li>
-        <li>
-          Preview the first finger point. Tap the scissors and slide the sound until the point lands on a
-          beat. Check the hands-up finish, then turn on the AI-generated label before posting.
-        </li>
+        <li>{guidance.syncCue}</li>
       </ol>
       <p>
-        Already uploaded? Tap <strong>Add sound</strong> and search for “DOD” by JT. Only use tracks available
-        for your post. For promotions, choose commercially cleared music.
+        {guidance.fallbackNote} Only use tracks available for your post. For promotions, choose commercially
+        cleared music.
       </p>
     </details>
   );

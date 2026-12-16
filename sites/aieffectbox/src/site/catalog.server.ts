@@ -1,9 +1,10 @@
 import { isVideoUploadDate } from '@shipwords/core/seo';
 import type { ModelDefinition } from '@shipwords/jobs/models';
-import { DELIVERY_FORMAT, type Effect, FULL_PRICE, JT_DOD } from './effect-draft';
+import { COMPOSE_FPS, DELIVERY_FORMAT, type Effect } from './effect-draft';
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const positiveInteger = (number: number) => Number.isSafeInteger(number) && number > 0;
+const allowedComposeFps = (fps: number) => (COMPOSE_FPS as readonly number[]).includes(fps);
 
 export function validateEffectCatalog(effects: readonly Effect[], models: readonly ModelDefinition[]) {
   const slugs = new Set<string>();
@@ -22,8 +23,8 @@ export function validateEffectCatalog(effects: readonly Effect[], models: readon
     }
     if (effect.launched && effect.tiers.length === 0) invalid('at least one video tier is required');
 
-    const referenceEffect = effect.slug === FULL_PRICE || effect.slug === JT_DOD;
     const tiers = new Set<string>();
+    const composeFpsSet = new Set<number>();
     const assetPrefix = `assets/aieffectbox/${effect.slug}/`;
     for (const tier of effect.tiers) {
       if (!slugPattern.test(tier.id) || tiers.has(tier.id)) invalid('invalid or duplicate tier');
@@ -32,25 +33,26 @@ export function validateEffectCatalog(effects: readonly Effect[], models: readon
         invalid(`${tier.id} has invalid version, duration or credits`);
 
       const model = models.find((entry) => entry.id === tier.modelId);
-      if (referenceEffect) {
+      if (effect.pipeline === 'photo-reference') {
+        const expectedMaxRefs = effect.maxPhotos ?? 1;
         if (
-          !model ||
-          model.kind !== 'video' ||
+          model?.kind !== 'video' ||
           model.guest ||
           model.credits !== tier.credits ||
-          model.maxReferences !== (effect.slug === JT_DOD ? 1 : 3) ||
+          model.maxReferences !== expectedMaxRefs ||
           model.referenceRole !== 'reference_image' ||
           model.effect ||
           model.upstream !== 'minimax-h3' ||
-          tier.seconds !== 12
+          tier.seconds < 4 ||
+          tier.seconds > 15
         )
-          invalid('expected a 12-second photo reference audio model');
+          invalid(`${tier.id} expected a photo-reference MiniMax H3 audio model`);
         continue;
       }
-      if (effect.namedGreeting) {
+      if (effect.pipeline === 'first-frame-greeting') {
         if (
-          !model ||
-          model.kind !== 'video' ||
+          !effect.namedGreeting ||
+          model?.kind !== 'video' ||
           model.guest ||
           model.credits !== tier.credits ||
           model.maxReferences !== 1 ||
@@ -63,29 +65,33 @@ export function validateEffectCatalog(effects: readonly Effect[], models: readon
           invalid(`${tier.id} needs a matching native-audio video model and one room photo`);
         continue;
       }
+
+      // A-class reference-edit pipeline: requires Yir reference_video editing + COMPOSE + portrait check before launch.
+      // (validateEffect in @shipwords/jobs already guarantees non-empty referenceVideo per segment.)
       const spec = model?.effect;
       const compose = spec?.compose;
       if (
-        !model ||
-        model.kind !== 'video' ||
+        model?.kind !== 'video' ||
         model.guest ||
         model.credits !== tier.credits ||
+        model.upstream !== 'yir' ||
         !spec ||
         !compose
       )
         throw new Error(
-          `AIEffectBox effect ${effect.slug}: ${tier.id} needs a matching paid video model with compose`,
+          `AIEffectBox effect ${effect.slug}: ${tier.id} needs a matching paid Yir reference-edit video model with compose`,
         );
       if (spec.slots.length !== 1 || spec.slots[0]?.id !== 'portrait' || !spec.slots[0]?.required)
         invalid(`${tier.id} must accept exactly one required portrait`);
       if (
         compose.width !== DELIVERY_FORMAT.width ||
         compose.height !== DELIVERY_FORMAT.height ||
-        compose.fps !== DELIVERY_FORMAT.fps ||
+        !allowedComposeFps(compose.fps) ||
         compose.audioDuration !== tier.seconds ||
         spec.segments.reduce((sum, segment) => sum + (segment.target ?? 0), 0) !== tier.seconds
       )
         invalid(`${tier.id} display and compose specifications disagree`);
+      composeFpsSet.add(compose.fps);
       const keys = [
         compose.audio,
         ...spec.segments.flatMap((segment) => [
@@ -108,8 +114,11 @@ export function validateEffectCatalog(effects: readonly Effect[], models: readon
 
     if (effect.launched) {
       const samples = effect.samples ?? [];
+      const nativeAudioPipeline = effect.pipeline !== 'reference-edit';
       if (
-        !(referenceEffect ? effect.steps?.length === 3 : effect.guide?.paragraphs.length) ||
+        !(effect.pipeline === 'photo-reference'
+          ? effect.steps?.length === 3
+          : effect.guide?.paragraphs.length) ||
         !effect.faq?.length
       )
         invalid('a guide and FAQ are required for publication');
@@ -120,16 +129,17 @@ export function validateEffectCatalog(effects: readonly Effect[], models: readon
         if (!slugPattern.test(sample.id) || clipIds.has(sample.id)) invalid('missing or duplicate sample id');
         clipIds.add(sample.id);
         if (
-          (effect.namedGreeting || referenceEffect
+          (nativeAudioPipeline
             ? !sample.audio || ![sample.width, sample.height, sample.fps].every(positiveInteger)
             : sample.width !== DELIVERY_FORMAT.width ||
               sample.height !== DELIVERY_FORMAT.height ||
-              sample.fps !== DELIVERY_FORMAT.fps) ||
+              !composeFpsSet.has(sample.fps)) ||
           !effect.tiers.some((tier) => {
             // H3 can append six frames of audio tail to 12-second clips.
             const delta = sample.seconds - tier.seconds;
             return (
-              Math.abs(delta) <= 1 / sample.fps || (referenceEffect && delta === 0.25 && sample.fps === 24)
+              Math.abs(delta) <= 1 / sample.fps ||
+              (effect.pipeline === 'photo-reference' && delta === 0.25 && sample.fps === 24)
             );
           }) ||
           !sample.src.endsWith('.mp4') ||

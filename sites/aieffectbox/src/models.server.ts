@@ -2,17 +2,59 @@ import { serverModels } from '@shipwords/jobs/models';
 import catalog from '../site.models';
 import { validateEffectCatalog } from './site/catalog.server';
 import { DELIVERY_FORMAT, effectDraft, effects } from './site/effect-draft';
+import { jtDodEditPrompt } from './site/jt-dod.server';
 
 const reference = 'assets/aieffectbox/photo-dance/reference.mp4';
 const seconds = effectDraft.tiers[0]!.seconds;
 
+// Staged A1 reference-edit assets for jt-dod-dance-v2 (upload to private R2 + replace 3 samples before switching tiers).
+const JT_DOD_SOLO_SOURCE = 'assets/aieffectbox/jt-dod-dance/solo-source-10s-silent.mp4';
+const JT_DOD_SOLO_BEAT = 'assets/aieffectbox/jt-dod-dance/solo-beat-10s.m4a';
+/** Initial front-facing face center at t=1.0s in solo-source-10s-silent.mp4; calibrate maxSimilarity on real swap + missed-swap runs before cutover. */
+const JT_DOD_SOLO_FACE = [0.577, 0.217, 1] as const;
+
 const models = serverModels(catalog, {
+  // Legacy v1 kept while jt-dod-dance-v1 serves live traffic and in-flight jobs before v2 R2 assets are cut over.
   'jt-dod-dance-v1': {
     upstream: 'minimax-h3',
     upstreamModel: 'MiniMax-H3',
     maxCost: '1.30',
     timeoutMinutes: 30,
     referenceRole: 'reference_image',
+  },
+  // A1 standard recipe: Yir Kling 4.0 Flash ($0.936 / 10s @ 720p) + private silent reference video + COMPOSE (beat + silent MP4) + portrait check.
+  'jt-dod-dance-v2': {
+    upstream: 'yir',
+    upstreamModel: 'klingai/kling-4.0-flash',
+    maxCost: '1.20',
+    timeoutMinutes: 30,
+    effect: {
+      segments: [
+        {
+          id: 'main',
+          referenceVideo: JT_DOD_SOLO_SOURCE,
+          base: JT_DOD_SOLO_SOURCE,
+          target: 10,
+          maxCost: '1.20',
+          slots: ['portrait'],
+          prompt: jtDodEditPrompt,
+          parameters: { duration: 10, resolution: '720p', aspect_ratio: 'auto' },
+          check: {
+            original: JT_DOD_SOLO_SOURCE,
+            faces: { portrait: JT_DOD_SOLO_FACE },
+            maxSimilarity: 0.45,
+          },
+        },
+      ],
+      compose: {
+        audio: JT_DOD_SOLO_BEAT,
+        audioStart: 0,
+        audioDuration: 10,
+        width: DELIVERY_FORMAT.width,
+        height: DELIVERY_FORMAT.height,
+        fps: 24,
+      },
+    },
   },
   'full-price-v1': {
     upstream: 'minimax-h3',

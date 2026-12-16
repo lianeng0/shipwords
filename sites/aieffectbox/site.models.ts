@@ -13,6 +13,17 @@ export default definePublicModels([
     maxReferences: 1,
   },
   {
+    id: 'jt-dod-dance-v2',
+    name: jtDodEffect.name,
+    kind: 'video',
+    credits: jtDodEffect.tiers[0].credits,
+    guest: false,
+    allowedParameters: [],
+    defaults: {},
+    maxReferences: 1,
+    effect: { slots: [{ id: 'portrait', label: 'Portrait', required: true }] },
+  },
+  {
     id: 'full-price-v1',
     name: fullPriceEffect.name,
     kind: 'video',

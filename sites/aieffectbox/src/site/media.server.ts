@@ -9,7 +9,7 @@ import { jobs } from '@shipwords/jobs/schema';
 import type { JobsEnv } from '@shipwords/jobs/workflow';
 import { and, eq, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { castKeys, paused } from './cast.server';
-import { fullPriceEffect, PHOTO_FORMATS, PHOTO_MAX_BYTES } from './effect-draft';
+import { findEffect, fullPriceEffect, PHOTO_FORMATS, PHOTO_MAX_BYTES } from './effect-draft';
 import { photos, submissions } from './schema';
 import {
   commerceEnabled,
@@ -200,14 +200,17 @@ export async function download(
   const job = await loadJob(db, jobId);
   if (job?.status !== 'succeeded' || !job.finishedAt || job.finishedAt + DOWNLOAD_DAYS * DAY <= Date.now())
     return missing();
+  const index = Number(rawIndex);
   const stored = job.outputsJson ? (JSON.parse(job.outputsJson) as StoredOutput[]) : [];
-  const output = stored[Number(rawIndex)];
+  const output = stored[index];
   if (!output?.key.startsWith(`jobs/${jobId}/`)) return missing();
+  const guidance = findEffect(entry.slug)?.soundGuidance;
+  const filename = index === 1 && guidance ? guidance.silentFilename : `aieffectbox-${index + 1}.mp4`;
   return (
     (await r2Response(env.OUTPUTS, output.key, request, {
       ...PRIVATE_HEADERS,
       'content-type': 'video/mp4',
-      'content-disposition': `${new URL(request.url).searchParams.get('play') === '1' ? 'inline' : 'attachment'}; filename="aieffectbox-${Number(rawIndex) + 1}.mp4"`,
+      'content-disposition': `${new URL(request.url).searchParams.get('play') === '1' ? 'inline' : 'attachment'}; filename="${filename}"`,
     })) ?? missing()
   );
 }

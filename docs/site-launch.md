@@ -113,7 +113,9 @@ Deploy only from main. Afterwards, check Workers Logs and the provider's webhook
 
 ## 视频特效的生成渠道
 
-每个站点在 `src/models.server.ts` 为视频配方选择渠道。现有配方使用 `upstream: 'yir'`。新增 H3 配方时，设置以下服务端字段，沿用该特效自己的分镜、素材、提示词、积分和合成规格。
+> 新词特效立项分级（A 类强卡点动作复刻 vs B 类剧情/氛围）、A1 静音原片直出与 A2 Pose3D 灰人偶母带、音乐版权双下载交付（配乐版 + 静音版 + 加歌指引）以及原片同屏验收门禁，统一遵循 [video-effect-launch-sop.md](video-effect-launch-sop.md)。
+
+每个站点在 `src/models.server.ts` 为视频配方选择渠道。A 类强卡点舞蹈与动作复刻默认使用 `upstream: 'yir'` + `klingai/kling-4.0-flash`（`Edit @video_1`）并配 `COMPOSE` 容器与换人质检（启用 `COMPOSE` 需本机 Docker、Workers Paid 计划并计入容器内存/磁盘按时长费用，首次引入 Durable Object `new_sqlite_classes` 迁移必须先走生产 `wrangler deploy`，无法通过 `deploy:preview` 首次上传）；B 类剧情、对话和氛围类特效使用 `upstream: 'minimax-h3'`。新增 H3 配方时，设置以下服务端字段，沿用该特效自己的分镜、素材、提示词、积分和合成规格。
 
 ```ts
 upstream: 'minimax-h3',

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { authClient } from '~/lib/auth';
 import { track } from '~/lib/track';
 import { SilentDownload, TikTokSteps } from '~/site/dance-download';
-import { findEffect, JT_DOD } from '~/site/effect-draft';
+import { findEffect } from '~/site/effect-draft';
 import { EmailSignIn } from '~/site/email-sign-in';
 import { siteHead } from '~/site/seo';
 import { useBalance, useViewer } from '~/site/studio';
@@ -211,9 +211,11 @@ function Dashboard() {
           ) : (
             <ul className="task-list">
               {tasks.map((task) => {
+                const effect = findEffect(task.slug);
                 const downloadActive =
                   task.downloads.length > 0 && task.downloadUntil !== null && task.downloadUntil > Date.now();
-                const danceUrl = downloadActive && task.slug === JT_DOD ? task.downloads[0] : undefined;
+                const soundGuidance = downloadActive ? effect?.soundGuidance : undefined;
+                const needsClientSilent = Boolean(soundGuidance) && task.downloads.length === 1;
                 const downloadExpired =
                   task.status === 'succeeded' && !task.deleted && task.downloads.length === 0;
                 return (
@@ -264,15 +266,26 @@ function Dashboard() {
                             before sharing.
                           </p>
                         )}
-                        {danceUrl && <TikTokSteps />}
+                        {soundGuidance && <TikTokSteps guidance={soundGuidance} />}
                         {downloadExpired && <p className="muted">Download window expired.</p>}
                         <div className="task-actions">
-                          {danceUrl && <SilentDownload url={danceUrl} />}
+                          {needsClientSilent && soundGuidance && task.downloads[0] && (
+                            <SilentDownload
+                              url={task.downloads[0]}
+                              slug={task.slug}
+                              filename={soundGuidance.silentFilename}
+                            />
+                          )}
                           {task.downloads.map((url, index) => (
                             <a
                               key={url}
                               href={url}
-                              className={!danceUrl && index === 0 ? 'button' : 'button button-secondary'}
+                              className={
+                                (!soundGuidance && index === 0) ||
+                                (soundGuidance && !needsClientSilent && index === 1)
+                                  ? 'button'
+                                  : 'button button-secondary'
+                              }
                               onClick={() =>
                                 track('result_download', {
                                   slug: task.slug,
@@ -280,8 +293,10 @@ function Dashboard() {
                                 })
                               }
                             >
-                              {danceUrl
-                                ? 'Download MP4 with beat'
+                              {soundGuidance
+                                ? index === 0
+                                  ? 'Download MP4 with beat'
+                                  : 'TikTok · Download silent MP4'
                                 : index === 0
                                   ? 'Download video'
                                   : 'Download silent video'}

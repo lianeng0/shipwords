@@ -62,8 +62,12 @@ export const delivery = {
 
 export async function ensureDispatch(env: JobsEnv, db: Db, job: JobRow) {
   if (job.status !== 'queued') return true;
-  const owner = effects.find((effect) => effect.tiers.some((t) => t.modelId === job.modelId));
-  if (owner && (await paused(env, owner.slug))) return false;
+  // Look up slug from the submission row (not active tier.modelId) so pausing an effect
+  // also blocks queued jobs that belong to a retired model version (e.g. v1 during a v2 cutover).
+  const entry = await findSubmission(db, job.id);
+  const slug =
+    entry?.slug ?? effects.find((effect) => effect.tiers.some((t) => t.modelId === job.modelId))?.slug;
+  if (slug && (await paused(env, slug))) return false;
   try {
     await env.GENERATION_WORKFLOW.create({ id: job.id, params: { jobId: job.id } });
   } catch (error) {
@@ -119,7 +123,7 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
   if (effect && (await paused(env, effect.slug)))
     return errorResponse(404, 'unavailable_effect', 'This effect is paused.');
   const dance = body.slug === JT_DOD;
-  if (dance && body.consent !== true)
+  if (effect?.requireAdultConsent && body.consent !== true)
     return errorResponse(400, 'consent_required', 'Confirm permission to animate this adult photo.');
   const options = cast ? castOptions(body) : null;
   if (cast && !options)
@@ -191,49 +195,51 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
   const keys = castKeys(photo.key);
   if (cast !== Boolean(keys.length))
     return errorResponse(400, 'wrong_photos', 'Select the photos again for this effect.');
-  const parts = options
-    ? [
-        {
-          id: 'main',
-          upstreamModel: model.upstreamModel,
-          maxCost: model.maxCost,
-          prompt: celebrationPrompt(keys.length === 3, options.caption, options.pets),
-          references: keys.map((key) => ({ url: toVendor(key), role: 'reference_image' })),
-          parameters: {
-            duration: tier.seconds,
-            resolution: '768P',
-            ratio: options.ratio,
-          },
-        },
-      ]
-    : dance
+  const parts = model.effect
+    ? effectParts(
+        model,
+        { portrait: photo.id },
+        (ref) => (ref === photo.id ? toVendor(photo.key) : null),
+        toVendor,
+      )
+    : options
       ? [
           {
             id: 'main',
             upstreamModel: model.upstreamModel,
             maxCost: model.maxCost,
-            prompt: tier.id === 'duo' ? duoPrompt : dancePrompt,
-            references: [{ url: toVendor(photo.key), role: 'reference_image' }],
-            parameters: { duration: tier.seconds, resolution: '768P', ratio: '9:16' },
+            prompt: celebrationPrompt(keys.length === 3, options.caption, options.pets),
+            references: keys.map((key) => ({ url: toVendor(key), role: 'reference_image' })),
+            parameters: {
+              duration: tier.seconds,
+              resolution: '768P',
+              ratio: options.ratio,
+            },
           },
         ]
-      : firstNames
+      : dance
         ? [
             {
               id: 'main',
               upstreamModel: model.upstreamModel,
               maxCost: model.maxCost,
-              prompt: santaPrompt(firstNames),
-              references: [{ url: toVendor(photo.key), role: 'first_frame' }],
-              parameters: { duration: tier.seconds, resolution: '768P', ratio: 'adaptive' },
+              prompt: tier.id === 'duo' ? duoPrompt : dancePrompt,
+              references: [{ url: toVendor(photo.key), role: 'reference_image' }],
+              parameters: { duration: tier.seconds, resolution: '768P', ratio: '9:16' },
             },
           ]
-        : effectParts(
-            model,
-            { portrait: photo.id },
-            (ref) => (ref === photo.id ? toVendor(photo.key) : null),
-            toVendor,
-          );
+        : firstNames
+          ? [
+              {
+                id: 'main',
+                upstreamModel: model.upstreamModel,
+                maxCost: model.maxCost,
+                prompt: santaPrompt(firstNames),
+                references: [{ url: toVendor(photo.key), role: 'first_frame' }],
+                parameters: { duration: tier.seconds, resolution: '768P', ratio: 'adaptive' },
+              },
+            ]
+          : null;
   if (!parts) return errorResponse(400, 'invalid_photo', 'The photo could not be used for this effect.');
 
   try {

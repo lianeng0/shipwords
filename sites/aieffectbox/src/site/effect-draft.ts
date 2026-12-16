@@ -1,4 +1,6 @@
 export const DELIVERY_FORMAT = { width: 720, height: 1280, fps: 30 } as const;
+export const COMPOSE_FPS = [24, 30] as const;
+export type EffectPipeline = 'reference-edit' | 'photo-reference' | 'first-frame-greeting';
 export const CHILD_NAME_LIMIT = 20;
 export const MAX_CHILD_NAMES = 3;
 
@@ -32,12 +34,29 @@ export interface EffectFaqItem {
   previewOnly?: true;
 }
 
+export interface EffectSoundGuidance {
+  soundName: string;
+  searchUrl: string;
+  searchLabel: string;
+  silentFilename: string;
+  syncCue: string;
+  fallbackNote: string;
+}
+
 export interface Effect {
   slug: string;
   name: string;
   description: string;
   launched: boolean;
+  /** Generation pipeline class: A-class 'reference-edit' (Yir Kling + COMPOSE + check), B-class 'photo-reference' or 'first-frame-greeting' (MiniMax H3). */
+  pipeline: EffectPipeline;
   namedGreeting?: true;
+  /** Requires explicit adult-portrait permission checkbox before submitting. */
+  requireAdultConsent?: true;
+  /** Expected max reference photos for photo-reference models (defaults to 1). */
+  maxPhotos?: number;
+  /** Shows dual beat + silent MP4 download controls and platform sound-matching steps on the dashboard. */
+  soundGuidance?: EffectSoundGuidance;
   facts: readonly (readonly [string, string])[];
   format: string;
   photoInput?: { label: string; previewAlt: string };
@@ -78,6 +97,8 @@ export const FULL_PRICE = 'he-wanna-pay-full-price';
 export const fullPriceEffect = {
   slug: FULL_PRICE,
   name: 'He Wanna Pay Full Price AI Video Generator',
+  pipeline: 'photo-reference',
+  maxPhotos: 3,
   format: 'MP4 with AI voices and music · 9:16 portrait or 16:9 landscape',
   facts: [
     ['Photos', 'Two salespeople and an optional third customer. One face per photo.'],
@@ -210,6 +231,18 @@ function danceSample(id: string, title: string, description: string) {
 export const jtDodEffect = {
   slug: JT_DOD,
   name: 'JT DOD Dance AI Generator',
+  pipeline: 'photo-reference',
+  requireAdultConsent: true,
+  maxPhotos: 1,
+  soundGuidance: {
+    soundName: 'DOD',
+    searchUrl: 'https://www.tiktok.com/search?q=JT%20DOD%20dance',
+    searchLabel: 'Find a DOD dance on TikTok',
+    silentFilename: 'jt-dod-silent.mp4',
+    syncCue:
+      'Preview the first signature move. Tap the scissors and slide the sound until a strong beat lands on it, then check the ending before turning on the AI-generated label.',
+    fallbackNote: 'Already uploaded? Tap Add sound and search for “DOD” by JT.',
+  },
   description:
     'Try the JT DOD dance AI trend with one photo. Make a solo or duo dance in a 12-second vertical video with a generated beat and a silent MP4 for TikTok.',
   launched: true,
@@ -293,6 +326,7 @@ export const effects: readonly Effect[] = [
   {
     slug: 'photo-dance',
     name: 'Photo Dance',
+    pipeline: 'reference-edit',
     format: '720 × 1280 vertical MP4 at 30 fps',
     facts: [['Input photo', 'One clear portrait with one visible face.']],
     description: 'Make a vertical dance video from a single portrait.',
@@ -327,6 +361,7 @@ export const effects: readonly Effect[] = [
   {
     slug: 'santa-caught-on-camera-generator',
     name: 'Santa Caught on Camera Generator',
+    pipeline: 'first-frame-greeting',
     description:
       'Use one photo of your room to create a Christmas Eve security-camera clip where Santa leaves a gift and says up to three children’s first names.',
     launched: true,

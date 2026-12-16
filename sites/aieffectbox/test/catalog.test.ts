@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import models from '../src/models.server';
 import { validateEffectCatalog } from '../src/site/catalog.server';
-import { DELIVERY_FORMAT, effectDraft, effects, launchEffect } from '../src/site/effect-draft';
+import { DELIVERY_FORMAT, effectDraft, effects, jtDodEffect, launchEffect } from '../src/site/effect-draft';
 
 it('accepts the draft and detects conflicting routes or public durations', () => {
   expect(() => validateEffectCatalog(effects, models)).not.toThrow();
@@ -13,6 +13,74 @@ it('accepts the draft and detects conflicting routes or public durations', () =>
   expect(() =>
     validateEffectCatalog([{ ...effectDraft, tiers: [{ ...tier, seconds: tier.seconds + 1 }] }], models),
   ).toThrow('specifications disagree');
+});
+
+it('enforces Yir reference-edit rules and accepts the staged 24fps jt-dod-dance-v2 recipe', () => {
+  // An A-class reference-edit effect cannot silently fall back to MiniMax H3.
+  expect(() =>
+    validateEffectCatalog(
+      [
+        {
+          ...jtDodEffect,
+          pipeline: 'reference-edit',
+          tiers: [
+            {
+              id: 'solo',
+              name: 'Solo dance',
+              version: 1,
+              seconds: 12,
+              credits: 15,
+              modelId: 'jt-dod-dance-v1',
+            },
+          ],
+        },
+      ],
+      models,
+    ),
+  ).toThrow('Yir reference-edit');
+
+  // Once R2 assets and 3 verified 10s 720x1280@24fps samples are uploaded, jt-dod-dance-v2 passes all gates.
+  const samples24 = [1, 2, 3].map((index) => ({
+    id: `v2-${index}`,
+    title: 'JT DOD v2',
+    description: 'Verified Kling 4.0 Flash sample',
+    src: `/samples/jt-dod-v2-${index}.mp4`,
+    poster: `/samples/jt-dod-v2-${index}.webp`,
+    captions: `/samples/jt-dod-v2-${index}.vtt`,
+    seconds: 10,
+    width: 720,
+    height: 1280,
+    fps: 24,
+    publishedAt: '2026-12-16T14:00:00+08:00',
+    audio: true as const,
+  }));
+  expect(() =>
+    validateEffectCatalog(
+      [
+        {
+          ...jtDodEffect,
+          pipeline: 'reference-edit',
+          guide: {
+            slug: 'choose-a-photo-for-jt-dod-v2',
+            title: 'How to take a photo for JT DOD Dance',
+            paragraphs: ['Use one full-body adult photo with clear light.'],
+          },
+          tiers: [
+            {
+              id: 'solo',
+              name: 'Solo dance',
+              version: 2,
+              seconds: 10,
+              credits: 15,
+              modelId: 'jt-dod-dance-v2',
+            },
+          ],
+          samples: samples24,
+        },
+      ],
+      models,
+    ),
+  ).not.toThrow();
 });
 
 it('requires a portrait check and distinct sample specifications when changing a draft to published', () => {
