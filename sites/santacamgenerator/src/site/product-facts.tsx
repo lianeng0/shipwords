@@ -18,7 +18,9 @@ export function FactTable({
           <tr>
             {head.map((cell, index) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: header cells are positional and never reorder.
-              <th key={index}>{cell}</th>
+              <th key={index} scope="col">
+                {cell}
+              </th>
             ))}
           </tr>
         </thead>

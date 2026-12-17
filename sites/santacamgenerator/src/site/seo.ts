@@ -4,11 +4,13 @@ import { publishedGuides } from './guides';
 import { pageModified } from './page-dates';
 import {
   DEFAULT_TIER,
+  formatMoney,
   HERO_ILLUSTRATION,
   SANTA_SAMPLES,
   SANTA_SCENES,
   type SantaSample,
   SITE_LAUNCHED,
+  STARTING_PRICE,
 } from './santa-config';
 
 export const CONTACT_EMAIL = 'support@santacamgenerator.com';
@@ -18,11 +20,7 @@ export const DEFAULT_OG_ALT = HERO_ILLUSTRATION.alt;
 
 export const siteIsLive = SITE_LAUNCHED;
 
-export function formatMoney(amount: number, currency = 'usd'): string {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount / 100);
-}
-
-export const STARTING_PRICE = formatMoney(Math.min(...site.products.map((pack) => pack.price.amount)));
+export { formatMoney, STARTING_PRICE };
 export const REMAKE_FAQ = {
   question: 'Can I get a free remake if Santa mispronounces a name?',
   answer: `Each Duo or Family Pack includes one free remake of one completed video for a pronunciation or quality issue. A different scene preference alone doesn’t qualify. Use “Request a remake” in your dashboard or email ${CONTACT_EMAIL} with your order ID, video ID and a description of the issue. Support reviews requests manually. A qualifying remake uses no credits.`,
@@ -193,6 +191,14 @@ export function articleJsonLd(article: {
   };
 }
 
+export function homeSeo(checkout = false) {
+  const pitch = `Turn 1 room or porch photo into a realistic ${DEFAULT_TIER.seconds}s AI Santa cam video saying your child’s name. Free browser frame preview, no app download`;
+  return {
+    title: 'Santa Cam Generator | Santa Caught on Camera AI Video',
+    description: checkout ? `${pitch} — from ${STARTING_PRICE}.` : `${pitch}.`,
+  };
+}
+
 export const videoIdeas = {
   personalized: {
     path: '/personalized-santa-video',
@@ -202,9 +208,8 @@ export const videoIdeas = {
   },
   house: {
     path: '/catch-santa-in-my-house',
-    title: 'How to Catch Santa in My House With One Photo',
-    description:
-      'Choose a camera angle for the tree, front door or hallway. Turn a photo of your own home into an AI Santa visit with a spoken Christmas greeting.',
+    title: 'Catch Santa in My House — Browser AI Video (No App)',
+    description: `Skip static Santa photo apps. Turn 1 house photo into a realistic ${DEFAULT_TIER.seconds}s AI Santa video that says your child’s name — free browser preview, no app download.`,
   },
 } as const;
 

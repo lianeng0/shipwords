@@ -1862,6 +1862,40 @@ main.container {
   font-size: 0.88rem;
 }
 
+.guide-hero-demo {
+  margin: 0 0 1.35rem;
+  padding: 1rem 1.15rem 1.15rem;
+  border-radius: 16px;
+  background: var(--frost);
+  border: 1px solid var(--line);
+}
+
+.article .guide-hero-heading {
+  margin: 0 0 0.35rem;
+  font-size: 1.2rem;
+}
+
+.guide-hero-note {
+  margin: 0 0 0.85rem;
+  color: var(--ink-soft);
+  font-size: 0.96rem;
+}
+
+.guide-hero-demo .sample-card {
+  margin-bottom: 0.95rem;
+}
+
+.guide-hero-cta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.guide-hero-sub {
+  margin: 0;
+  font-size: 0.86rem;
+}
+
 .direct-answer {
   padding: 1rem 1.15rem;
   border-radius: 12px;

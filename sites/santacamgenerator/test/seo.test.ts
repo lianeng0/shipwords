@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { crawlRules, httpsRedirect } from '../src/site/crawl.server';
-import { findGuide, legacyGuideSlug, SITE_GUIDES } from '../src/site/guides';
+import { findGuide, guideCtaLabel, legacyGuideSlug, SITE_GUIDES, visibleGuides } from '../src/site/guides';
 import { SANTA_SAMPLES } from '../src/site/santa-config';
 import {
   articleJsonLd,
@@ -9,11 +9,14 @@ import {
   buildSitemapEntries,
   buildVideoSitemap,
   faqJsonLd,
+  homeSeo,
   organizationJsonLd,
+  STARTING_PRICE,
   sampleListJsonLd,
   sampleVideo,
   siteHead,
   softwareAppJsonLd,
+  videoIdeas,
 } from '../src/site/seo';
 
 describe('SantaCamGenerator SEO and GEO outputs', () => {
@@ -106,13 +109,18 @@ describe('SantaCamGenerator SEO and GEO outputs', () => {
     expect(legacyGuideSlug('missing')).toBeUndefined();
   });
 
-  it('keeps the llms summary and pricing entry aligned with checkout', () => {
+  it('keeps the llms summary and all page entries aligned with checkout', () => {
     for (const enabled of [true, false]) {
       const { summary, pages } = buildLlmsPayload(true, enabled);
       expect(summary).toContain('free on-device');
       for (const text of [summary, pages.find((p) => p.path === '/pricing')?.description]) {
-        expect(text).toContain(enabled ? '$4.99' : 'purchases are paused');
-        expect(text).not.toContain(enabled ? 'purchases are paused' : '$4.99');
+        expect(text).toContain(enabled ? STARTING_PRICE : 'purchases are paused');
+        expect(text).not.toContain(enabled ? 'purchases are paused' : STARTING_PRICE);
+      }
+      if (!enabled) {
+        for (const page of pages) {
+          expect(page.description).not.toContain(STARTING_PRICE);
+        }
       }
     }
   });
@@ -169,7 +177,40 @@ describe('SantaCamGenerator SEO and GEO outputs', () => {
       expect(guide.directAnswer.length).toBeGreaterThan(40);
       expect(guide.sections.length).toBeGreaterThan(0);
       expect(guide.title.toLowerCase()).not.toContain('ring');
+      expect((guide.seoTitle ?? '').toLowerCase()).not.toContain('ring');
     }
+  });
+
+  it('keeps priority page titles <= 60 chars and descriptions <= 155 chars', () => {
+    for (const checkout of [true, false]) {
+      const home = homeSeo(checkout);
+      expect(home.title.length).toBeLessThanOrEqual(60);
+      expect(home.description.length).toBeLessThanOrEqual(155);
+      expect(home.title.toLowerCase()).toContain('santa cam');
+      if (checkout) expect(home.description).toContain(STARTING_PRICE);
+      else expect(home.description).not.toContain(STARTING_PRICE);
+    }
+
+    const realLifeGuide = findGuide('santa-caught-on-camera-in-real-life');
+    expect(realLifeGuide?.seoTitle).toBeDefined();
+    expect(realLifeGuide!.seoTitle!.length).toBeLessThanOrEqual(60);
+    expect(realLifeGuide!.description.length).toBeLessThanOrEqual(155);
+    expect(realLifeGuide!.seoTitle!.toLowerCase()).toContain('footage');
+    expect(realLifeGuide!.title.toLowerCase()).toContain('footage');
+    expect(realLifeGuide!.description.toLowerCase()).toContain('1 room photo');
+    expect(realLifeGuide!.description.toLowerCase()).toContain('no app');
+    expect(guideCtaLabel(realLifeGuide!, true)).toContain(STARTING_PRICE);
+    expect(guideCtaLabel(realLifeGuide!, false)).toBe('Preview Your Room Photo Free');
+    for (const guide of visibleGuides()) {
+      expect(guideCtaLabel(guide, false)).not.toContain(STARTING_PRICE);
+    }
+
+    expect(videoIdeas.house.title.length).toBeLessThanOrEqual(60);
+    expect(videoIdeas.house.description.length).toBeLessThanOrEqual(155);
+    expect(videoIdeas.house.title.toLowerCase()).toContain('catch santa in my house');
+    expect(videoIdeas.house.title.toLowerCase()).toContain('no app');
+    expect(videoIdeas.house.title.toLowerCase()).not.toContain('alternative');
+    expect(videoIdeas.house.description.toLowerCase()).toContain('no app');
   });
 
   it('builds canonical links, social meta, and structured JSON-LD for santacamgenerator.com', () => {

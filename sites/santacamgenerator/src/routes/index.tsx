@@ -14,6 +14,7 @@ import {
   faqJsonLd,
   formatMoney,
   formatPackSummary,
+  homeSeo,
   howToJsonLd,
   organizationJsonLd,
   perClipEstimate,
@@ -28,9 +29,6 @@ import { openSignIn } from '~/site/sign-in';
 import site from '../../site.config';
 
 const root = getRouteApi('__root__');
-
-const HOME_TITLE = 'Santa Caught on Camera Generator | AI Santa Cam Video — SantaCamGenerator';
-const HOME_DESCRIPTION = `Create an AI Santa video from one photo of your room — Santa on your security camera, saying your child's name. Free on-device frame preview, ${DEFAULT_TIER.seconds}s MP4, no app download.`;
 
 const HOME_STEPS = [
   {
@@ -95,10 +93,11 @@ export const Route = createFileRoute('/')({
     const available = SITE_LAUNCHED || test;
     return { available, test, checkout };
   },
-  head: ({ loaderData }) =>
-    siteHead({
-      title: HOME_TITLE,
-      description: HOME_DESCRIPTION,
+  head: ({ loaderData }) => {
+    const { title, description } = homeSeo(loaderData?.checkout);
+    return siteHead({
+      title,
+      description,
       path: '/',
       image: absoluteUrl(site, DEFAULT_OG_IMAGE),
       imageAlt: DEFAULT_OG_ALT,
@@ -110,12 +109,7 @@ export const Route = createFileRoute('/')({
         websiteJsonLd(),
         ...(siteIsLive
           ? [
-              softwareAppJsonLd(
-                'Santa Caught on Camera Generator',
-                HOME_DESCRIPTION,
-                '/',
-                loaderData?.checkout,
-              ),
+              softwareAppJsonLd('Santa Caught on Camera Generator', description, '/', loaderData?.checkout),
               howToJsonLd(
                 'How to make a Santa caught on camera video from one room photo',
                 HOME_STEPS.map((step) => `${step.title}: ${step.text}`),
@@ -125,7 +119,8 @@ export const Route = createFileRoute('/')({
             ]
           : []),
       ],
-    }),
+    });
+  },
   component: HomePage,
 });
 

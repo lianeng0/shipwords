@@ -1,15 +1,17 @@
+import { absoluteUrl } from '@shipwords/core/seo';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { getAvailability } from '~/lib/availability';
-import { Breadcrumbs, SampleVideoCard } from '~/site/product-facts';
-import { SANTA_SAMPLES, SITE_LAUNCHED } from '~/site/santa-config';
+import { Breadcrumbs, FactTable, SampleVideoCard } from '~/site/product-facts';
+import { DEFAULT_TIER, SANTA_SAMPLES, SITE_LAUNCHED } from '~/site/santa-config';
 import { SantaStudio } from '~/site/santa-studio';
-import { breadcrumbJsonLd, siteHead, softwareAppJsonLd, videoIdeas } from '~/site/seo';
+import { breadcrumbJsonLd, STARTING_PRICE, siteHead, softwareAppJsonLd, videoIdeas } from '~/site/seo';
 import site from '../../site.config';
 
 const page = videoIdeas.house;
+const shareSample = SANTA_SAMPLES.find((sample) => sample.sceneId === 'living-room');
 const crumbs = [
   { name: site.name, path: '/' },
-  { name: page.title, path: page.path },
+  { name: 'Catch Santa in My House', path: page.path },
 ];
 
 export const Route = createFileRoute('/catch-santa-in-my-house')({
@@ -20,10 +22,23 @@ export const Route = createFileRoute('/catch-santa-in-my-house')({
   head: ({ loaderData }) =>
     siteHead({
       ...page,
+      ...(shareSample
+        ? {
+            image: absoluteUrl(site, shareSample.poster),
+            imageAlt: 'Unedited AI sample of Santa caught on camera inside a living room',
+            imageWidth: shareSample.width,
+            imageHeight: shareSample.height,
+          }
+        : {}),
       noindex: !SITE_LAUNCHED,
       jsonLd: [
         breadcrumbJsonLd(crumbs),
-        softwareAppJsonLd(page.title, page.description, page.path, loaderData?.checkout),
+        softwareAppJsonLd(
+          'Catch Santa in My House AI Video Generator',
+          page.description,
+          page.path,
+          loaderData?.checkout,
+        ),
       ],
     }),
   component: HousePage,
@@ -36,12 +51,23 @@ function HousePage() {
       <Breadcrumbs items={crumbs} />
       <div className="festive-hero">
         <header className="hero-head">
-          <p className="kicker">From the hallway to the Christmas tree</p>
-          <h1>{page.title}</h1>
+          <p className="kicker">A web-based alternative to Santa photo apps</p>
+          <h1>Catch Santa in My House — Browser AI Video, No App</h1>
           <p className="lead">
-            Pick a spot your family will recognize, from the rug under the tree to the front step. Preview one
-            photo free, then turn it into a fictional AI visit from Santa in your own home.
+            Skip static Santa photo-overlay apps. Upload one empty photo of your living room, hallway, or
+            porch — preview free in your browser, then generate a realistic {DEFAULT_TIER.seconds}-second AI
+            Santa cam video that says up to three children’s names.
           </p>
+          <ul className="trust-pills">
+            <li>Works in Safari & Chrome — no app install</li>
+            <li>Realistic {DEFAULT_TIER.seconds}s AI video, not a 2D photo sticker</li>
+            <li>Santa says 1–3 children’s first names</li>
+            <li>
+              {checkout
+                ? `From ${STARTING_PRICE} one-time · Free browser preview`
+                : 'Free on-device browser preview'}
+            </li>
+          </ul>
         </header>
         <SantaStudio
           initialScene="security-camera"
@@ -51,6 +77,32 @@ function HousePage() {
         />
       </div>
       <section className="panel article">
+        <h2>Browser AI video vs. static Santa photo apps</h2>
+        <p>
+          Many “catch Santa in my house” apps need an App Store or Google Play install and place a flat 2D
+          Santa cutout onto a still image. SantaCamGenerator works in your mobile or desktop browser and
+          generates a fixed-camera AI video from your own room photo, keeping its layout, lighting, and tree
+          glow.
+        </p>
+        <FactTable
+          head={['Feature', 'Typical Santa photo apps', 'SantaCamGenerator (Web AI)']}
+          rows={[
+            ['Download needed', 'iOS / Android app install', 'None — works in Safari & Chrome'],
+            [
+              'Output format',
+              'Still photo or flat 2D sticker overlay',
+              `Realistic ${DEFAULT_TIER.seconds}s MP4 security-cam AI video`,
+            ],
+            ['Spoken child names', 'None (silent image)', 'Santa speaks 1–3 first names in English'],
+            [
+              'Pricing model',
+              'Often in-app upsells or subscriptions',
+              checkout
+                ? `One-time packs from ${STARTING_PRICE} · Free frame preview`
+                : 'Free on-device frame preview · New purchases paused',
+            ],
+          ]}
+        />
         <h2>Where would Santa leave the present?</h2>
         <p>
           Stand near the doorway and look for a clear path to the tree. If the coffee table hides most of the

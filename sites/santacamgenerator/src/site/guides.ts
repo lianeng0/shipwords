@@ -1,5 +1,5 @@
 import { pageModified } from './page-dates';
-import { CHILD_NAME_LIMIT, DEFAULT_TIER, SITE_LAUNCHED } from './santa-config';
+import { CHILD_NAME_LIMIT, DEFAULT_TIER, SITE_LAUNCHED, STARTING_PRICE } from './santa-config';
 
 export interface GuideTable {
   head: readonly string[];
@@ -22,10 +22,13 @@ export interface SiteGuide {
   slug: string;
   kicker: string;
   title: string;
+  seoTitle?: string;
   description: string;
   directAnswer: string;
   ctaPath: '/' | '/santa-doorbell-camera' | '/santa-security-camera';
   ctaLabel: string;
+  ctaShowsPrice?: boolean;
+  pausedCtaLabel?: string;
   publishedOn: string;
   reviewedOn: string;
   sections: readonly GuideSection[];
@@ -118,14 +121,17 @@ export const SITE_GUIDES: readonly SiteGuide[] = [
   },
   {
     slug: 'santa-caught-on-camera-in-real-life',
-    kicker: 'Honest AI explainer',
-    title: 'Santa Caught on Camera in Real Life: Real Footage vs. AI Holiday Clips',
+    kicker: 'AI sample & honest guide',
+    title: 'Santa Caught on Camera in Real Life: Real Footage vs. AI Sample',
+    seoTitle: 'Santa Caught on Camera in Real Life: Watch AI Footage',
     description:
-      'Is Santa caught on camera real? Watch an AI Santa visit, compare the opening frame with the finished clip, and learn how to make your own from a room photo.',
+      'Watch an unedited AI sample of Santa caught on camera, see how realistic AI footage is made from 1 room photo, and preview free in your browser — no app.',
     directAnswer:
-      'A Santa sighting on a doorbell or security camera can be staged with a costume, edited with an overlay, or generated with AI. The clip below is an AI example made from one room photo.',
-    ctaPath: '/santa-security-camera',
-    ctaLabel: 'Try the AI Security Cam Generator',
+      'A Santa sighting on a doorbell or security camera is either staged in costume, edited with a 2D overlay, or generated with AI. The unedited AI sample on this page was made from one empty room photo — no app download needed.',
+    ctaPath: '/',
+    ctaLabel: 'Make Your Own Santa Cam Video',
+    ctaShowsPrice: true,
+    pausedCtaLabel: 'Preview Your Room Photo Free',
     publishedOn: '2026-12-08',
     reviewedOn: pageModified('/guides/santa-caught-on-camera-in-real-life'),
     sections: [
@@ -319,6 +325,11 @@ export function legacyGuideSlug(slug: string) {
 
 export function findGuide(slug: string): SiteGuide | undefined {
   return SITE_GUIDES.find((guide) => guide.slug === slug);
+}
+
+export function guideCtaLabel(guide: SiteGuide, checkout: boolean): string {
+  if (!checkout) return guide.pausedCtaLabel ?? guide.ctaLabel;
+  return guide.ctaShowsPrice ? `${guide.ctaLabel} (${STARTING_PRICE})` : guide.ctaLabel;
 }
 
 export function publishedGuides(launched = SITE_LAUNCHED): readonly SiteGuide[] {

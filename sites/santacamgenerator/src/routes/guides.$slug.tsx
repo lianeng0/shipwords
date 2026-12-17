@@ -1,31 +1,50 @@
+import { absoluteUrl } from '@shipwords/core/seo';
 import { createFileRoute, Link, notFound, redirect } from '@tanstack/react-router';
+import { getAvailability } from '~/lib/availability';
 import { track } from '~/lib/track';
-import { findGuide, legacyGuideSlug, visibleGuides } from '~/site/guides';
+import { findGuide, guideCtaLabel, legacyGuideSlug, visibleGuides } from '~/site/guides';
 import { formatReviewDate } from '~/site/page-dates';
 import { Breadcrumbs, FactTable, SampleComparison, SampleVideoCard } from '~/site/product-facts';
-import { SANTA_SAMPLES, SITE_LAUNCHED } from '~/site/santa-config';
+import { DEFAULT_TIER, SANTA_SAMPLES, SITE_LAUNCHED } from '~/site/santa-config';
 import { articleJsonLd, breadcrumbJsonLd, faqJsonLd, siteHead } from '~/site/seo';
 import site from '../../site.config';
 
+function guideExample(slug: string) {
+  return slug === 'santa-caught-on-camera-in-real-life'
+    ? SANTA_SAMPLES.find((sample) => sample.sceneId === 'living-room')
+    : undefined;
+}
+
 export const Route = createFileRoute('/guides/$slug')({
-  loader: ({ params }) => {
+  loader: async ({ params }) => {
     const canonicalSlug = legacyGuideSlug(params.slug);
     if (canonicalSlug) {
       throw redirect({ to: '/guides/$slug', params: { slug: canonicalSlug }, statusCode: 301 });
     }
     const guide = findGuide(params.slug);
     if (!guide) throw notFound();
-    return { guide, published: SITE_LAUNCHED };
+    const { checkout } = await getAvailability();
+    return { guide, published: SITE_LAUNCHED, checkout };
   },
   head: ({ loaderData }) => {
     if (!loaderData) return {};
     const { guide, published } = loaderData;
     const path = `/guides/${guide.slug}`;
+    const example = guideExample(guide.slug);
+    const image = example ? absoluteUrl(site, example.poster) : undefined;
     return siteHead({
-      title: `${guide.title} | ${site.name}`,
+      title: guide.seoTitle ?? `${guide.title} | ${site.name}`,
       description: guide.description,
       path,
       ogType: 'article',
+      ...(example
+        ? {
+            image,
+            imageAlt: `Unedited AI sample of Santa caught on camera: ${example.title}`,
+            imageWidth: example.width,
+            imageHeight: example.height,
+          }
+        : {}),
       noindex: !published,
       jsonLd: [
         breadcrumbJsonLd([
@@ -40,6 +59,7 @@ export const Route = createFileRoute('/guides/$slug')({
                 path,
                 datePublished: guide.publishedOn,
                 dateModified: guide.reviewedOn,
+                image,
               }),
               ...(guide.faq.length ? [faqJsonLd(guide.faq)] : []),
             ]
@@ -51,11 +71,9 @@ export const Route = createFileRoute('/guides/$slug')({
 });
 
 function GuidePage() {
-  const { guide } = Route.useLoaderData();
-  const example =
-    guide.slug === 'santa-caught-on-camera-in-real-life'
-      ? SANTA_SAMPLES.find((sample) => sample.sceneId === 'living-room')
-      : undefined;
+  const { guide, checkout } = Route.useLoaderData();
+  const example = guideExample(guide.slug);
+  const ctaLabel = guideCtaLabel(guide, checkout);
   const siblingGuides = visibleGuides().filter((item) => item.slug !== guide.slug);
 
   return (
@@ -76,6 +94,37 @@ function GuidePage() {
           </span>
         </div>
 
+        {example && (
+          <section className="guide-hero-demo" aria-labelledby="guide-hero-sample-heading">
+            <h2 id="guide-hero-sample-heading" className="guide-hero-heading">
+              Watch an unedited AI Santa Cam sample
+            </h2>
+            <p className="guide-hero-note">
+              Turn sound on to hear Santa say Maya and Liam’s names. Turn 1 empty room photo into your own
+              realistic {DEFAULT_TIER.seconds}s AI security-cam clip from your browser, no app download.
+            </p>
+            <SampleVideoCard sample={example} />
+            <div className="guide-hero-cta">
+              <div className="studio-actions">
+                <Link
+                  to="/"
+                  hash="generator"
+                  className="button button-lg"
+                  onClick={() => track('guide_generator_click', { ui_location: 'living_room_example' })}
+                >
+                  {ctaLabel}
+                </Link>
+                <Link to="/personalized-santa-video">How spoken names work →</Link>
+              </div>
+              <p className="guide-hero-sub muted">
+                {checkout
+                  ? '1 room photo · Free on-device preview · No app download · Failed renders refund credits'
+                  : '1 room photo · Free on-device browser preview · No app download'}
+              </p>
+            </div>
+          </section>
+        )}
+
         <div className="direct-answer">
           <strong>Quick answer</strong>
           <p>{guide.directAnswer}</p>
@@ -83,18 +132,7 @@ function GuidePage() {
 
         {example && (
           <section>
-            <h2>Watch Santa visit a living room</h2>
-            <SampleVideoCard sample={example} />
-            <div className="studio-actions">
-              <Link
-                to="/"
-                className="button"
-                onClick={() => track('guide_generator_click', { ui_location: 'living_room_example' })}
-              >
-                Make Your Own Santa Video
-              </Link>
-              <Link to="/personalized-santa-video">How spoken names work</Link>
-            </div>
+            <h2>Opening room photo vs. finished AI Santa clip</h2>
             <SampleComparison sample={example} />
             <p>
               Watch the space between the fireplace and the tree. Leaving that patch of floor clear gives
@@ -162,10 +200,11 @@ function GuidePage() {
         <div className="article-cta">
           <Link
             to={guide.ctaPath}
+            hash="generator"
             className="button"
             onClick={() => track('guide_generator_click', { ui_location: guide.slug })}
           >
-            {guide.ctaLabel}
+            {ctaLabel}
           </Link>
           <span className="muted">Free on-device frame preview before signing in or spending credits.</span>
         </div>

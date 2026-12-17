@@ -50,6 +50,7 @@ All fonts are self-hosted with `font-display: swap` and immutable cache headers 
   4. **One-Time Credit Packs** (clean 3-column cards, no subscription).
   5. **Guides & TikTok Sharing Tips** (links to `/guides/how-to-make-santa-caught-on-camera-video`, `/guides/santa-caught-on-camera-in-real-life`, `/guides/photo-privacy`).
   6. **Long-Tail FAQ Accordion** (`Can Santa say my child's name?`, `Is the Santa caught on camera video real?`, `Do I need a real security camera?`, `How long is the video?`, etc.).
+- **Sample-led guide (`/guides/santa-caught-on-camera-in-real-life`)**: Right below the article meta, a frost-tinted rounded panel (`.guide-hero-demo`, `--frost` background + hairline border) plays the living-room sample with a large CTA and a muted one-line trust note, before the Quick answer box.
 - **Scene Pages (`/santa-doorbell-camera` & `/santa-security-camera`)**: Reuse the exact same **Interactive Santa Cam Studio** with the matching camera preset pre-selected, tailored framing tips, matching sample video featured first, and dedicated scene FAQ.
 
 ## Avoid

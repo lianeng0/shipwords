@@ -1,9 +1,17 @@
+import site from '../../site.config';
+
 export const CHILD_NAME_LIMIT = 20;
 export const MAX_CHILD_NAMES = 3;
 export const PHOTO_FORMATS = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const PHOTO_MIN_SIDE = 160;
 export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 export const SITE_LAUNCHED = true;
+
+export function formatMoney(amount: number, currency = 'usd'): string {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount / 100);
+}
+
+export const STARTING_PRICE = formatMoney(Math.min(...site.products.map((pack) => pack.price.amount)));
 
 const NAME_TOKEN = /\p{L}[\p{L}\p{M}]*(?:[’'-]\p{L}[\p{L}\p{M}]*)*/u;
 const FIRST_NAME_PATTERN = new RegExp(`^${NAME_TOKEN.source}(?: ${NAME_TOKEN.source})?$`, 'u');
