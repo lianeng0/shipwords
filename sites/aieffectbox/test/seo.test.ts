@@ -208,22 +208,22 @@ it('links each live video to one stable watch page and escapes XML', () => {
   ).toContain('A &amp; &lt;B&gt;');
 });
 
-it('publishes the dance page, two solo clips and a duo from one photo', () => {
+it('publishes the solo v2 dance page, photo guide and three 10s samples from one photo', () => {
   const dance = effects.find((e) => e.slug === 'jt-dod-dance')!;
   const path = '/effects/jt-dod-dance';
   const urls = [
     path,
     `${path}/sample`,
-    ...['studio', 'court', 'duo'].map((id) => `/watch/jt-dod-dance/${id}`),
+    '/guides/choose-a-photo-for-jt-dod-dance',
+    ...['studio', 'court', 'rooftop'].map((id) => `/watch/jt-dod-dance/${id}`),
   ];
   expect(dance.launched).toBe(true);
-  expect(dance.tiers.map((t) => [t.id, t.credits])).toEqual([
-    ['solo', 15],
-    ['duo', 15],
+  expect(dance.tiers.map((t) => [t.id, t.credits, t.seconds, t.modelId])).toEqual([
+    ['solo', 15, 10, 'jt-dod-dance-v2'],
   ]);
   expect(buildSitemapEntries().map((e) => e.path)).toEqual(expect.arrayContaining(urls));
   expect(buildLlmsPayload().pages.map((e) => e.path)).toEqual(expect.arrayContaining(urls));
   expect(dance.description).toContain('JT DOD dance AI trend');
-  expect(softwareAppJsonLd(dance, path).featureList.join(' ')).toContain('duo');
-  expect(dance.samples?.map((s) => s.id)).toEqual(['studio', 'duo', 'court']);
+  expect(softwareAppJsonLd(dance, path).featureList.join(' ')).toContain('10-second');
+  expect(dance.samples?.map((s) => s.id)).toEqual(['studio', 'court', 'rooftop']);
 });

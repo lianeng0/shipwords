@@ -1,6 +1,6 @@
 # AIEffectBox
 
-AIEffectBox 使用 `aieffectbox.com`。生产部署使用独立的 `aieffectbox` Worker 和 D1、`aieffectbox-outputs` R2、`aieffectbox-generation` Workflow。`src/server.ts` 已预置 `ComposeContainer`，当前线上已发布特效暂不依赖容器，为保持免 Docker 热修与 `deploy:preview` 可用，`wrangler.jsonc` 暂不挂载 `COMPOSE` 绑定，待首个 A 类 `reference-edit` 特效（如 `jt-dod-dance-v2`）切流发布时再同步补齐。账号、积分包、邮件和任务面板由本站各特效共用。
+AIEffectBox 使用 `aieffectbox.com`。生产部署使用独立的 `aieffectbox` Worker 和 D1、`aieffectbox-outputs` R2、`aieffectbox-generation` Workflow，以及 `COMPOSE`（Cloudflare Container + Durable Object，负责参考视频编辑成片的原创节拍合成、静音 MP4 同步产出与 YuNet/SFace 换人质检）。首次引入 `COMPOSE` 的 `v1` DO 迁移需本机 Docker 与 Workers Paid 计划走生产 `wrangler deploy`（迁移生效后恢复 `deploy:preview`）。账号、积分包、邮件和任务面板由本站各特效共用。
 
 ## 本地开发
 
@@ -59,12 +59,9 @@ AIEffectBox 使用 `aieffectbox.com`。生产部署使用独立的 `aieffectbox`
 
 ## JT DOD Dance
 
-- 入口 `/effects/jt-dod-dance`。Solo 使用一位成年人的全身照，Duo 使用两位成年人同框的合照。两种模式均只上传一张照片，每条 15 积分。仪表盘按需在浏览器内用 Mediabunny 去掉音轨，静音下载不触发二次生成、存储或扣费。选择模式会切换样片并重新要求确认肖像授权。任务请求按所选档位绑定，不允许重试时更改模式。
-- 两个档位使用相同的 12 秒竖屏生成模型，服务端使用不同的动作指令。配乐为模型生成的器乐节拍，不提供 JT 原曲、歌词或仿声。未使用第三方舞蹈视频或真人博主肖像。用户自行在发布平台选择有权使用的音乐。
-- 2026-12-15 由本站生成虚构成年舞者参考图，用本站 MiniMax H3 流程分别生成舞房、球场、居家单人片和双人合照片。选用舞房、球场和双人三条样片公开展示，均为 768 × 1344、24 fps、12.25 秒，H.264 视频与 AAC 音频，附英文 VTT。抽帧核验人物、动作和画面四角，试听节拍。舞房单人片末尾手指略超出画面，页面已提示留白。
-- `jt-dod-dance-v2`（A1 标准配方，Yir `klingai/kling-4.0-flash` + 10s 720×1280@24fps + `COMPOSE` 双下载 + 换人质检）已预埋在 `site.models.ts` 与 `src/models.server.ts`。切流上线前需确认并完成以下清单：
-  1. **Duo 档位决策**：`pipeline` 按特效统一校验，切流前必须二选一——补齐 `jt-dod-dance-v2-duo`（双人源片 + 双人脸质检能力，必要时扩展共享 `check.faces`），或随 v2 切流下线 Duo 档并同步删改 facts / FAQ / Duo 样片；
-  2. **R2 素材与质检校准**：由 Agent 用 Yir `suno/suno-v6-mini`（`instrumental: true`，`$0.05`）生成并按原曲重拍对齐 10s 纯器乐节拍 `solo-beat-10s.m4a`（核对商用条款，或改走纯静音交付），与私有静音母带 `solo-source-10s-silent.mp4` 一同上传至生产 R2 `assets/aieffectbox/jt-dod-dance/`；实测并记录换人成功与漏换相似度分布以校准 `JT_DOD_SOLO_FACE` 与 `maxSimilarity`；
-  3. **公开文案、规格与合规同步更新**：用 v2 生成并替换 3 条 10s 720×1280@24fps 公开样片、封面与 VTT；在 `effect-draft.ts` 切换 `pipeline: 'reference-edit'`、`modelId: 'jt-dod-dance-v2'`、`version: 2`、补齐 `guide`，并同步更新 `effect-draft.ts`（description / format / facts / FAQ 中的 12s 与旧规格）、`src/site/seo.ts`（硬编码的 12 秒描述）、`src/site/page-dates.ts` 以及本 README 上方“未使用第三方舞蹈视频”的旧说明与 DMCA/隐私条款披露（同时保留 `jt-dod-dance-v1` 直到在途任务结束）；
-  4. **容器绑定与首次迁移部署**：切流提交中向 `wrangler.jsonc` 补回 `COMPOSE` 容器配置（`containers`、`durable_objects`、`migrations: v1 new_sqlite_classes: ["ComposeContainer"]`、`dev.enable_containers: false`，参考 `sites/baby-dance/wrangler.jsonc`）。确认生产 `aieffectbox` 从未应用 `v1` 迁移后，首次启用 `COMPOSE` 需本机 Docker 与 Workers Paid 计划走生产 `wrangler deploy` 应用迁移（`deploy:preview` 无法上传新 DO 迁移，迁移生效后即可恢复预览）。
+- 入口 `/effects/jt-dod-dance`。v2 采用 Solo 单人模式（一张成年人正面全身照，每条 15 积分，10 秒 720 × 1280 @ 24 fps，模型 ID `jt-dod-dance-v2`）；旧模型 `jt-dod-dance-v1` 保留在 `site.models.ts` 与 `src/models.server.ts` 中兼容历史在途任务。提交前需确认成年人肖像授权。
+- 生成链路采用 SOP A1 标准：Yir `klingai/kling-4.0-flash`（`Edit @video_1` 通用生产提示词，10s 实结 `$0.936`）读取私有 R2 静音动作参考片 `assets/aieffectbox/jt-dod-dance/solo-source-10s-silent.mp4`（不公开，任务终态或删除后 60 分钟 `vendorToken` 立即失效），再经 `COMPOSE` 容器合入 Yir `suno/suno-v6-mini`（`instrumental: true`，`$0.05`）离线生成并对齐重拍的 150 BPM 原创无词纯器乐节拍 `solo-beat-10s.m4a`，同步输出带配乐版与静音版 `jt-dod-silent.mp4`（不提供 JT 原曲、歌词或仿声；用户按 Dashboard 指引在发布平台自选有权使用的音乐）。
+- 换人质检校准（`packages/jobs/compose/faces.py`，YuNet + SFace，参考点 `[0.577, 0.217, 1]`）：未换人原片 `similarity=0.750 / change=0.0`，3 条 Kling 4.0 Flash 实测换人样片 `similarity=0.119–0.251 / change=69.8–77.2`，阈值设 `maxSimilarity: 0.45`，漏换自动失败并全额退分。
+- 2026-12-17 用虚构成年测试照经 `jt-dod-dance-v2` 生产提示词与 `COMPOSE` 合成流程生成并公开舞房（`studio`）、球场（`court`）、屋顶（`rooftop`）3 条真实直出样片（720 × 1280、24 fps、10s、H.264/AAC、WebP 封面与英文 VTT），逐秒同屏对照原片确认动作卡点与四角无水印。
 - 暂停标记为本站 R2 的 `private/disabled/jt-dod-dance`，沿用统一的模板与样片暂停流程。
+- **发布前生产操作（需用户确认）**：① 上传 `solo-source-10s-silent.mp4` 与 `solo-beat-10s.m4a` 至生产 R2 `aieffectbox-outputs` 的 `assets/aieffectbox/jt-dod-dance/`；② 确认生产 Worker 已配置 `YIR_API_KEY`；③ 本机启动 Docker 执行生产 `pnpm run deploy` 应用 `COMPOSE` 首次 DO 迁移并线上实测 1 条真实任务。

@@ -555,9 +555,9 @@ it('withdraws media and watch links with a single R2 marker without deleting fil
   expect((await read('/samples/unknown.mp4')).status).toBe(404);
 });
 
-it.each(['solo', 'duo'])('binds a consented %s dance to one photo and charges once', async (tier) => {
+it('binds a consented solo dance to one photo, plans Kling 4.0 Flash reference edit and names the silent download', async () => {
   const { userId, start, api } = await fixture(30);
-  const intent = { slug: 'jt-dod-dance', tier, consent: true };
+  const intent = { slug: 'jt-dod-dance', tier: 'solo', consent: true };
   expect((await start({ ...intent, consent: false })).status).toBe(400);
   const key = 'private/disabled/jt-dod-dance';
   await api.OUTPUTS.put(key, 'off');
@@ -567,7 +567,7 @@ it.each(['solo', 'duo'])('binds a consented %s dance to one photo and charges on
     expect(
       (
         await publicMedia(
-          new Request('https://aieffectbox.com/samples/jt-dod-duo.mp4'),
+          new Request('https://aieffectbox.com/samples/jt-dod-rooftop.mp4'),
           api as typeof api & { ASSETS: Fetcher },
         )
       ).status,
@@ -580,31 +580,45 @@ it.each(['solo', 'duo'])('binds a consented %s dance to one photo and charges on
   expect(first.status).toBe(202);
   const { jobId } = await first.json<{ jobId: string }>();
   expect(await (await start(intent)).json()).toMatchObject({ jobId });
-  expect((await start({ ...intent, tier: tier === 'solo' ? 'duo' : 'solo' })).status).toBe(409);
+  expect((await start({ ...intent, tier: 'other' })).status).toBe(409);
   expect((await getBalance(db, userId)).available).toBe(15);
   const job = (await loadJob(db, jobId))!;
   expect(job.costCredits).toBe(15);
-  expect(job.modelId).toBe('jt-dod-dance-v1');
+  expect(job.modelId).toBe('jt-dod-dance-v2');
   const model = models.find((item) => item.id === job.modelId)!;
   const [part] = partsOf(job, model);
-  const request = buildH3Request({
+  const upstream = buildYirRequest({
     ...part!,
     kind: 'video',
-    references: part!.references.map((ref) => ({
-      ...ref,
-      url: ref.url.replace(origin, 'https://aieffectbox.com'),
-    })),
   });
-  expect(request).toMatchObject({
-    duration: 12,
-    ratio: '9:16',
-    resolution: '768P',
-    content: [
-      {
-        type: 'text',
-        text: expect.stringContaining(tier === 'duo' ? 'exactly the two adults' : 'One adult only'),
-      },
-      { type: 'image_url', role: 'reference_image', image_url: { url: expect.stringContaining('/vendor/') } },
-    ],
+  expect(upstream).toMatchObject({
+    model: 'klingai/kling-4.0-flash',
+    max_cost: '1.20',
+    parameters: { duration: 10, resolution: '720p', aspect_ratio: 'auto' },
+    input: {
+      type: 'reference',
+      prompt: expect.stringContaining('Edit @video_1.'),
+      references: expect.arrayContaining([
+        { role: 'reference_image', url: expect.stringContaining('/vendor/') },
+        {
+          role: 'reference_video',
+          url: expect.stringContaining('/assets/aieffectbox/jt-dod-dance/solo-source-10s-silent.mp4'),
+        },
+      ]),
+    },
   });
+  const beatKey = `jobs/${jobId}/0.mp4`;
+  const silentKey = `jobs/${jobId}/1.mp4`;
+  await env.OUTPUTS.put(beatKey, new Uint8Array([1, 2, 3]), { httpMetadata: { contentType: 'video/mp4' } });
+  await env.OUTPUTS.put(silentKey, new Uint8Array([4, 5, 6]), { httpMetadata: { contentType: 'video/mp4' } });
+  await markSubmitted(db, jobId, 'yir-fixture');
+  expect(
+    await markSucceeded(db, jobId, [
+      { key: beatKey, mediaType: 'video/mp4' },
+      { key: silentKey, mediaType: 'video/mp4' },
+    ]),
+  ).toBe(true);
+  const silentRes = await download(api, userId, new Request(`${origin}/files/${jobId}/1`), jobId, '1');
+  expect(silentRes.status).toBe(200);
+  expect(silentRes.headers.get('content-disposition')).toBe('attachment; filename="jt-dod-silent.mp4"');
 });

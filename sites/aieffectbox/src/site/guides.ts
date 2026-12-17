@@ -268,6 +268,60 @@ export const SITE_GUIDES: readonly SiteGuide[] = [
       },
     ],
   },
+  {
+    slug: 'choose-a-photo-for-jt-dod-dance',
+    kicker: 'Photo guide',
+    title: 'How to take a photo for JT DOD Dance AI',
+    description:
+      'Framing, lighting, and TikTok sound-sync tips for turning one full-body adult photo into a 10-second vertical JT DOD dance video.',
+    directAnswer:
+      'Use one bright, front-facing full-body JPG, PNG, or WebP photo (up to 10 MB) of a single adult standing head to shoes with clear space above the head, floor visible under both shoes, and arms separated slightly from the torso. Every task includes both an original beat MP4 and a silent MP4 (jt-dod-silent.mp4) ready for TikTok.',
+    effectSlug: 'jt-dod-dance',
+    publishedOn: '2026-12-17',
+    reviewedOn: pageModified('/guides/choose-a-photo-for-jt-dod-dance'),
+    sections: [
+      {
+        heading: 'Full-body framing checklist',
+        paragraphs: [
+          'The 10-second JT DOD routine includes springy hops, high knee lifts, a parallel diagonal arm sweep, and a deep wide squat bounce. Leaving headroom above the dancer and open floor around both shoes keeps every move cleanly inside the 720 × 1280 vertical frame.',
+          'Both indoor studios and wider outdoor settings work well as long as the camera faces the person directly and lighting is even across the face and outfit.',
+        ],
+        table: {
+          head: ['Detail', 'Works best', 'Avoid'],
+          rows: [
+            ['Subjects in frame', 'One centered adult', 'Group shots or overlapping bystanders'],
+            ['Framing', 'Full body head to shoes with headroom', 'Waist-up crops or cut-off feet'],
+            ['Pose', 'Standing front-facing, hands visible', 'Crossed arms, sitting, or side profile'],
+            ['Lighting', 'Even daylight or indoor studio light', 'Heavy backlight or motion blur'],
+            [
+              'Output files',
+              '10s 720 × 1280 @ 24 fps beat + silent MP4',
+              'Low-res screenshots with watermarks',
+            ],
+          ],
+        },
+      },
+      {
+        heading: 'Adding the sound in TikTok',
+        paragraphs: [
+          'Because copyrighted recordings are not bundled into the download, AIEffectBox delivers two files per task: a ready-to-share MP4 with an original instrumental beat, plus jt-dod-silent.mp4 with zero audio track.',
+          'To pair the clip with a TikTok sound available for your post, open a DOD dance video on TikTok, tap Use this sound, upload jt-dod-silent.mp4, slide the sound with the scissors tool to match the opening step and knee lift, and enable the AI-generated label before posting.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Does the photo need to show shoes?',
+        answer:
+          'Yes. A full-body shot from head to shoes gives the cleanest hops, high knees, and wide squat finish.',
+      },
+      {
+        question: 'What if the portrait check rejects my clip?',
+        answer:
+          'Every render passes an automated portrait swap check before delivery. If a swap fails, all 15 credits return automatically to your balance.',
+      },
+    ],
+  },
 ];
 
 export function findGuide(slug: string): SiteGuide | undefined {

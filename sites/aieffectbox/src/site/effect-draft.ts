@@ -208,7 +208,7 @@ export const fullPriceEffect = {
 } as const satisfies Effect;
 
 export const JT_DOD = 'jt-dod-dance';
-const danceTier = { version: 1, seconds: 12, credits: 15, modelId: 'jt-dod-dance-v1' } as const;
+const danceTier = { version: 2, seconds: 10, credits: 15, modelId: 'jt-dod-dance-v2' } as const;
 
 function danceSample(id: string, title: string, description: string) {
   const base = `/samples/jt-dod-${id}`;
@@ -219,11 +219,11 @@ function danceSample(id: string, title: string, description: string) {
     src: `${base}.mp4`,
     poster: `${base}.webp`,
     captions: `${base}.vtt`,
-    seconds: 12.25,
-    width: 768,
-    height: 1344,
+    seconds: 10,
+    width: 720,
+    height: 1280,
     fps: 24,
-    publishedAt: '2026-12-15T11:30:00+08:00',
+    publishedAt: '2026-12-17T01:20:00+08:00',
     audio: true,
   } as const;
 }
@@ -231,7 +231,7 @@ function danceSample(id: string, title: string, description: string) {
 export const jtDodEffect = {
   slug: JT_DOD,
   name: 'JT DOD Dance AI Generator',
-  pipeline: 'photo-reference',
+  pipeline: 'reference-edit',
   requireAdultConsent: true,
   maxPhotos: 1,
   soundGuidance: {
@@ -240,11 +240,11 @@ export const jtDodEffect = {
     searchLabel: 'Find a DOD dance on TikTok',
     silentFilename: 'jt-dod-silent.mp4',
     syncCue:
-      'Preview the first signature move. Tap the scissors and slide the sound until a strong beat lands on it, then check the ending before turning on the AI-generated label.',
+      'Preview the opening step and knee lift. Tap the scissors and slide the sound until the strong downbeat lands on it, then check the diagonal arm sweep and final squat before turning on the AI-generated label.',
     fallbackNote: 'Already uploaded? Tap Add sound and search for “DOD” by JT.',
   },
   description:
-    'Try the JT DOD dance AI trend with one photo. Make a solo or duo dance in a 12-second vertical video with a generated beat and a silent MP4 for TikTok.',
+    'Try the JT DOD dance AI trend with one photo. Make a 10-second solo vertical dance video with an original AI beat and a silent MP4 ready for TikTok.',
   launched: true,
   illustration: {
     src: '/jt-dod-dance.webp',
@@ -253,71 +253,79 @@ export const jtDodEffect = {
     height: 1536,
   },
   format:
-    'Vertical MP4 with a generated beat, plus a silent copy. Our 9:16 requests produced 768 × 1344 samples at 24 fps.',
+    '720 × 1280 vertical MP4 at 24 fps (10s) with an original instrumental beat, plus a silent MP4 copy.',
   facts: [
-    ['Dancers', 'One adult for Solo or two adults in the same photo for Duo.'],
-    ['Moves', 'Finger points, a double arm roll, a side reach and a hands-up finish. Timing varies by take.'],
+    ['Photo', 'One front-facing full-body photo of one adult with space around head and shoes.'],
+    [
+      'Routine',
+      '10-second reference-locked solo JT DOD choreography with hops, diagonal sweeps and squat bounce.',
+    ],
     [
       'Sound',
-      'Keep the generated beat or add your own sound to the silent MP4. The JT recording is not included.',
+      'Both downloads included: keep the original instrumental beat or add your own sound to the silent MP4. The JT recording is not included.',
     ],
   ],
-  tiers: [
-    { ...danceTier, id: 'solo', name: 'Solo dance' },
-    { ...danceTier, id: 'duo', name: 'Duo dance' },
-  ],
+  tiers: [{ ...danceTier, id: 'solo', name: 'Solo dance' }],
+  guide: {
+    slug: 'choose-a-photo-for-jt-dod-dance',
+    title: 'How to take a photo for JT DOD Dance AI',
+    paragraphs: [
+      'Use one sharp, well-lit full-body photo of a single adult facing the camera. Leave headroom above the head and floor space under both shoes so hops, knee lifts and squats stay cleanly inside the vertical frame.',
+      'Simple backgrounds and clear separation between arms and torso give the cleanest motion and clothing physics. Confirm you have permission to animate the person pictured before submitting.',
+    ],
+  },
   samples: [
     danceSample(
       'studio',
       'Solo in the teal studio',
-      'A dancer in an orange jacket points to the camera, rolls her arms and steps to the side. See how a tight crop affects the hands-up finish.',
-    ),
-    danceSample(
-      'duo',
-      'Side-by-side studio duet',
-      'Two friends in yellow and teal roll their arms in sync, lean to the side and lift their hands together. Made from a single photo of the pair.',
+      'A dancer in an orange jacket hits the full 10-second JT DOD routine inside a sunlit teal studio while preserving her outfit and room lighting.',
     ),
     danceSample(
       'court',
       'Solo on the outdoor court',
-      'A dancer in blue moves across a sunny basketball court. Extra space around his shoes and above his head keeps the full finish in view.',
+      'A wider full-body shot on a sunny basketball court keeps real-world scale, sunlit shadows and every jump cleanly in frame.',
+    ),
+    danceSample(
+      'rooftop',
+      'Solo on the sunlit rooftop',
+      'An urban rooftop portrait turns into a crisp 10-second solo bounce with natural daylight, hair motion and full choreography lock.',
     ),
   ],
   steps: [
-    'Choose Solo or Duo. Use one front-facing photo with everyone standing, hands visible and space above their heads.',
+    'Upload one front-facing full-body photo of one adult with space above the head and beneath both shoes.',
     `Preview the photo for free, confirm permission and generate for ${danceTier.credits} credits. Watch the result in your dashboard.`,
-    'Keep the beat or download the silent MP4. In TikTok, tap the sound name on a DOD dance, choose Use this sound and upload the silent file. Label your clip as AI-generated.',
+    'Download the beat MP4 or the silent MP4. In TikTok, tap the sound name on a DOD dance, choose Use this sound and upload jt-dod-silent.mp4. Label your clip as AI-generated.',
   ],
   faq: [
     {
       question: 'What is the JT DOD dance AI trend?',
       answer:
-        'It turns a still photo into a short dance inspired by the routine people perform to “DOD” by JT. Look for finger points, rolling arms, a side reach and a hands-up finish.',
+        'It turns a single full-body photo into a 10-second solo dance matching the viral “DOD” bounce choreography—high knee lifts, parallel diagonal arm sweeps, tight chest bounce and a wide squat finish.',
     },
     {
       question: 'Does it come with the JT DOD song?',
       answer:
-        'Both downloads are included. Keep the generated beat for Reels or Shorts, or add DOD by JT in TikTok if available for your use. Timing varies, so adjust the sound by ear. For promotions, use a commercially cleared track.',
+        'No copyrighted recording is included. Every task delivers two downloads: an original instrumental beat version for Reels or Shorts, and a silent MP4 (jt-dod-silent.mp4) so you can pair “DOD” by JT inside TikTok if available for your use. For promotions, use commercially cleared music.',
     },
     {
       question: 'Where should I start the TikTok sound?',
       answer:
-        'Watch the first finger point. Use the scissors in TikTok to slide the sound until a strong beat lands on that gesture, then check the hands-up finish. Different edits start in different places, so there is no single offset.',
+        'Line up the first strong beat with the opening step and knee lift using TikTok’s scissors tool, then preview the diagonal arm sweep at 7 seconds and the closing squat bounce. Different sound edits start at different offsets.',
     },
     {
-      question: 'Can I use two separate selfies for the duo?',
+      question: 'What kind of photo works best?',
       answer:
-        'Duo needs one photo with both adults standing side by side. Keep a little space between them and avoid overlapping arms. Both dancers appear from the start.',
+        'Use one bright, front-facing full-body photo of a single adult standing with both hands visible and clear space above the head and around the shoes. Avoid group shots, cropped legs or heavy face obstructions.',
     },
     {
-      question: 'How can I keep hands in frame?',
+      question: 'What happens if the face swap does not look right?',
       answer:
-        'Try a wider shot like the outdoor court example. In the tighter studio solo, the fingertips leave the frame at the end. Leave a full head of space above each dancer.',
+        'Each task runs an automated portrait swap check before delivery. If the check detects a missed swap or generation fails, all 15 credits return to your balance automatically.',
     },
     {
-      question: 'Will every move match the trend exactly?',
+      question: 'Can I share the clip publicly?',
       answer:
-        'The AI interprets the routine from your photo. Hand shapes, footwork and timing can vary. Use a clear standing pose with both hands away from your torso for a more readable arm roll.',
+        'Only upload photos of adults who gave permission, follow platform rules and turn on the AI-generated label when posting.',
     },
   ],
 } as const satisfies Effect;

@@ -8,21 +8,23 @@ export function DanceStudio({ effect, test }: { effect: Effect; test: boolean })
   const { tier, setTier, photos, pick, processing, frozen, consent, setConsent, busy, controls, job, reset } =
     useStudio(effect, {});
   const pack = site.products[0]!;
+  const multiTier = effect.tiers.length > 1;
   const duo = tier.id === 'duo';
-  const clip = effect.samples?.find((s) => s.id === (duo ? 'duo' : 'studio'));
+  const clip = effect.samples?.find((s) => s.id === (duo ? 'duo' : 'studio')) ?? effect.samples?.[0];
   return (
     <section className="dance-studio" aria-label="Dance studio">
       <header className="effect-header">
         <p className="kicker">
-          One photo · ~{tier.seconds}s · {tier.credits} credits
+          One photo · {tier.seconds}s · {tier.credits} credits
         </p>
         <h1>{effect.name}</h1>
         <p className="lead">
-          Try the JT DOD dance AI trend solo or with a friend. Keep the generated beat or add your own sound
-          in TikTok with the silent MP4. Both downloads are included.
+          {multiTier
+            ? 'Try the JT DOD dance AI trend solo or with a friend. Keep the generated beat or add your own sound in TikTok with the silent MP4. Both downloads are included.'
+            : 'Turn one full-body photo into a 10-second solo JT DOD dance. Both the original beat MP4 and silent MP4 for TikTok are included.'}
         </p>
         {test && <p className="test-banner">Local test mode · Uses a fixture video</p>}
-        {!job && (
+        {!job && multiTier && (
           <fieldset className="dance-options" disabled={frozen}>
             <legend>Who’s in your photo?</legend>
             {effect.tiers.map((item) => (

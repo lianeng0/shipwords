@@ -145,9 +145,9 @@ export function softwareAppJsonLd(effect: Effect, path: string) {
   const featureList =
     effect.slug === JT_DOD
       ? [
-          'One full-body photo of one or two adults',
-          'Solo or duo dance with an AI beat',
-          '12-second vertical MP4',
+          'One full-body photo of one adult',
+          'Reference-locked solo dance with an original AI beat and silent MP4',
+          '10-second 720 × 1280 vertical 24 fps MP4',
         ]
       : effect.slug === FULL_PRICE
         ? [

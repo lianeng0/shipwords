@@ -7,10 +7,13 @@ import { jtDodEditPrompt } from './site/jt-dod.server';
 const reference = 'assets/aieffectbox/photo-dance/reference.mp4';
 const seconds = effectDraft.tiers[0]!.seconds;
 
-// Staged A1 reference-edit assets for jt-dod-dance-v2 (upload to private R2 + replace 3 samples before switching tiers).
+// A1 reference-edit assets for jt-dod-dance-v2 (upload to private R2 before deploying v2).
 const JT_DOD_SOLO_SOURCE = 'assets/aieffectbox/jt-dod-dance/solo-source-10s-silent.mp4';
 const JT_DOD_SOLO_BEAT = 'assets/aieffectbox/jt-dod-dance/solo-beat-10s.m4a';
-/** Initial front-facing face center at t=1.0s in solo-source-10s-silent.mp4; calibrate maxSimilarity on real swap + missed-swap runs before cutover. */
+/**
+ * Calibrated front-facing face center at t=1.0s in solo-source-10s-silent.mp4 via packages/jobs/compose/faces.py
+ * (YuNet + SFace): untouched source = 0.750 (change 0.0); 3 real Kling 4.0 Flash swaps = 0.119–0.251 (change 69.8–77.2).
+ */
 const JT_DOD_SOLO_FACE = [0.577, 0.217, 1] as const;
 
 const models = serverModels(catalog, {
