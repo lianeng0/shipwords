@@ -136,7 +136,9 @@ function GuidePage() {
             <SampleComparison sample={example} />
             <p>
               Watch the space between the fireplace and the tree. Leaving that patch of floor clear gives
-              Santa room to put down a present.
+              Santa room to put down a present. Want a high-corner indoor view instead? Try our{' '}
+              <Link to="/santa-security-camera">Santa on security camera</Link> preset with one empty room
+              photo.
             </p>
           </section>
         )}
@@ -225,7 +227,7 @@ function GuidePage() {
               <span className="muted"> — Front porch and entryway camera preset.</span>
             </li>
             <li>
-              <Link to="/santa-security-camera">Santa Security Camera Generator</Link>
+              <Link to="/santa-security-camera">Santa on Security Camera Generator</Link>
               <span className="muted"> — High-corner indoor security camera preset.</span>
             </li>
             <li>

@@ -210,7 +210,11 @@ describe('SantaCamGenerator SEO and GEO outputs', () => {
     expect(videoIdeas.house.title.toLowerCase()).toContain('catch santa in my house');
     expect(videoIdeas.house.title.toLowerCase()).toContain('no app');
     expect(videoIdeas.house.title.toLowerCase()).not.toContain('alternative');
-    expect(videoIdeas.house.description.toLowerCase()).toContain('no app');
+    const houseDescLead = videoIdeas.house.description.slice(0, 120).toLowerCase();
+    expect(houseDescLead).toContain('free browser preview');
+    expect(houseDescLead).toContain('no app');
+    expect(houseDescLead).toContain('8s');
+    expect(houseDescLead).toContain('child’s name');
   });
 
   it('builds canonical links, social meta, and structured JSON-LD for santacamgenerator.com', () => {

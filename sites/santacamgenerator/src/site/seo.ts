@@ -209,7 +209,7 @@ export const videoIdeas = {
   house: {
     path: '/catch-santa-in-my-house',
     title: 'Catch Santa in My House — Browser AI Video (No App)',
-    description: `Skip static Santa photo apps. Turn 1 house photo into a realistic ${DEFAULT_TIER.seconds}s AI Santa video that says your child’s name — free browser preview, no app download.`,
+    description: `Free browser preview, no app: turn 1 house photo into an ${DEFAULT_TIER.seconds}s AI Santa video that says your child’s name — not a static photo sticker.`,
   },
 } as const;
 

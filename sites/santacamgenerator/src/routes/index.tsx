@@ -169,6 +169,7 @@ function HomePage() {
       <nav className="studio-actions" aria-label="Santa video ideas">
         <Link to="/personalized-santa-video">Hear Santa say your child’s name</Link>
         <Link to="/catch-santa-in-my-house">Choose where to catch Santa in your house</Link>
+        <Link to="/santa-security-camera">Santa on security camera</Link>
       </nav>
 
       <section className="section" id="camera-views">
@@ -200,7 +201,7 @@ function HomePage() {
               in your house video from one still photo.
             </p>
             <Link to="/santa-security-camera" className="card-link">
-              Open Security Camera Generator →
+              Make a Santa on security camera video →
             </Link>
           </article>
         </div>
