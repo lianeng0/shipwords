@@ -36,8 +36,9 @@ export interface EffectFaqItem {
 
 export interface EffectSoundGuidance {
   soundName: string;
-  searchUrl: string;
-  searchLabel: string;
+  soundUrl: string;
+  soundLabel: string;
+  startAt: string;
   silentFilename: string;
   syncCue: string;
   fallbackNote: string;
@@ -236,12 +237,13 @@ export const jtDodEffect = {
   maxPhotos: 1,
   soundGuidance: {
     soundName: 'DOD',
-    searchUrl: 'https://www.tiktok.com/search?q=JT%20DOD%20dance',
-    searchLabel: 'Find a DOD dance on TikTok',
+    soundUrl: 'https://www.tiktok.com/music/-7669134591134796575',
+    soundLabel: 'Open DOD sound in TikTok',
+    startAt: '0:02',
     silentFilename: 'jt-dod-silent.mp4',
     syncCue:
-      'Preview the opening step and knee lift. Tap the scissors and slide the sound until the strong downbeat lands on it, then check the diagonal arm sweep and final squat before turning on the AI-generated label.',
-    fallbackNote: 'Already uploaded? Tap Add sound and search for “DOD” by JT.',
+      'Tap the scissors tool and start the sound at 0:02 (2 seconds) so the first strong downbeat lands on the opening step and knee lift, then check the diagonal arm sweep at 7 seconds and the closing squat bounce before turning on the AI-generated label.',
+    fallbackNote: 'Already uploaded your clip? Tap Add sound and search for “DOD” by JT.',
   },
   description:
     'Try the JT DOD dance AI trend with one photo. Make a 10-second solo vertical dance video with an original AI beat and a silent MP4 ready for TikTok.',
@@ -294,7 +296,7 @@ export const jtDodEffect = {
   steps: [
     'Upload one front-facing full-body photo of one adult with space above the head and beneath both shoes.',
     `Preview the photo for free, confirm permission and generate for ${danceTier.credits} credits. Watch the result in your dashboard.`,
-    'Download the beat MP4 or the silent MP4. In TikTok, tap the sound name on a DOD dance, choose Use this sound and upload jt-dod-silent.mp4. Label your clip as AI-generated.',
+    'Download the beat MP4 or the silent MP4 (jt-dod-silent.mp4). Open the direct TikTok DOD sound link below (or scan the QR code on desktop), tap Use this sound, upload jt-dod-silent.mp4, start the sound at 0:02 with the scissors tool so the first strong downbeat hits the opening step, and label your clip as AI-generated.',
   ],
   faq: [
     {
@@ -310,12 +312,17 @@ export const jtDodEffect = {
     {
       question: 'Where should I start the TikTok sound?',
       answer:
-        'Line up the first strong beat with the opening step and knee lift using TikTok’s scissors tool, then preview the diagonal arm sweep at 7 seconds and the closing squat bounce. Different sound edits start at different offsets.',
+        'Open our direct TikTok DOD sound link (or scan the QR code on desktop), tap Use this sound, and upload jt-dod-silent.mp4. Use TikTok’s scissors tool to start the sound at 0:02 (2 seconds) so the first strong downbeat aligns with the opening step and knee lift, then preview the diagonal arm sweep at 7 seconds and the closing squat bounce.',
     },
     {
       question: 'What kind of photo works best?',
       answer:
         'Use one bright, front-facing full-body photo of a single adult standing with both hands visible and clear space above the head and around the shoes. Avoid group shots, cropped legs or heavy face obstructions.',
+    },
+    {
+      question: 'Can I upload a celebrity’s photo or someone under 18?',
+      answer:
+        'No. Only upload photos of yourself or adults who gave you permission. Do not upload photos of celebrities, public figures, or anyone under 18.',
     },
     {
       question: 'What happens if the face swap does not look right?',
@@ -325,7 +332,7 @@ export const jtDodEffect = {
     {
       question: 'Can I share the clip publicly?',
       answer:
-        'Only upload photos of adults who gave permission, follow platform rules and turn on the AI-generated label when posting.',
+        'Only upload photos of yourself or adults who gave you permission. Do not upload photos of celebrities, public figures, or anyone under 18. Follow platform rules and turn on the AI-generated label when posting.',
     },
   ],
 } as const satisfies Effect;

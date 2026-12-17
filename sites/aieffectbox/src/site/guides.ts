@@ -305,7 +305,7 @@ export const SITE_GUIDES: readonly SiteGuide[] = [
         heading: 'Adding the sound in TikTok',
         paragraphs: [
           'Because copyrighted recordings are not bundled into the download, AIEffectBox delivers two files per task: a ready-to-share MP4 with an original instrumental beat, plus jt-dod-silent.mp4 with zero audio track.',
-          'To pair the clip with a TikTok sound available for your post, open a DOD dance video on TikTok, tap Use this sound, upload jt-dod-silent.mp4, slide the sound with the scissors tool to match the opening step and knee lift, and enable the AI-generated label before posting.',
+          'To pair the clip with the viral TikTok sound available for your post, open our direct TikTok DOD sound link (or scan the QR code on desktop), tap Use this sound, upload jt-dod-silent.mp4, use TikTok’s scissors tool to start the sound at 0:02 (2 seconds) so the first strong downbeat aligns with the opening step and knee lift, and enable the AI-generated label before posting.',
         ],
       },
     ],
@@ -314,6 +314,11 @@ export const SITE_GUIDES: readonly SiteGuide[] = [
         question: 'Does the photo need to show shoes?',
         answer:
           'Yes. A full-body shot from head to shoes gives the cleanest hops, high knees, and wide squat finish.',
+      },
+      {
+        question: 'Can I upload a celebrity’s photo or someone under 18?',
+        answer:
+          'No. Only upload photos of yourself or adults who gave you permission. Do not upload photos of celebrities, public figures, or anyone under 18.',
       },
       {
         question: 'What if the portrait check rejects my clip?',

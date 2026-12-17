@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { crawlRules, httpsRedirect } from '../src/site/crawl.server';
+import { soundQrDataUrl } from '../src/site/dance-download';
 import { effects, launchEffect, visibleEffectFaq } from '../src/site/effect-draft';
 import { findGuide, SITE_GUIDES } from '../src/site/guides';
 import {
@@ -226,4 +227,16 @@ it('publishes the solo v2 dance page, photo guide and three 10s samples from one
   expect(dance.description).toContain('JT DOD dance AI trend');
   expect(softwareAppJsonLd(dance, path).featureList.join(' ')).toContain('10-second');
   expect(dance.samples?.map((s) => s.id)).toEqual(['studio', 'court', 'rooftop']);
+  expect(dance.soundGuidance?.soundUrl).toBe('https://www.tiktok.com/music/-7669134591134796575');
+  expect(dance.soundGuidance?.startAt).toBe('0:02');
+  expect(soundQrDataUrl(dance.soundGuidance!.soundUrl)).toMatch(/^data:image\/svg\+xml;utf8,%3Csvg/);
+  expect(dance.steps?.[2]).not.toMatch(/tap the sound name/i);
+  expect(dance.steps?.[2]).toContain('0:02');
+  const startFaq = dance.faq?.find((item) => /start the TikTok sound/i.test(item.question));
+  expect(startFaq?.answer).toContain('0:02');
+  expect(startFaq?.answer).toMatch(/scissors/i);
+  expect(startFaq?.answer).not.toMatch(/by ear|different offsets/i);
+  const policyText =
+    'Only upload photos of yourself or adults who gave you permission. Do not upload photos of celebrities, public figures, or anyone under 18.';
+  expect(dance.faq?.some((item) => item.answer.includes(policyText))).toBe(true);
 });

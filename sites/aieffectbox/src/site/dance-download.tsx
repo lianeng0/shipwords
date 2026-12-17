@@ -1,6 +1,51 @@
 import { useState } from 'react';
-import { track } from '~/lib/track';
+import { renderSVG } from 'uqr';
+import { track } from '../lib/track';
 import type { EffectSoundGuidance } from './effect-draft';
+
+export function soundQrDataUrl(url: string) {
+  return `data:image/svg+xml;utf8,${encodeURIComponent(
+    renderSVG(url, { border: 2, whiteColor: '#fcfbf7', blackColor: '#132122' }),
+  )}`;
+}
+
+export function TikTokSoundAction({
+  guidance,
+  compact = false,
+}: {
+  guidance: EffectSoundGuidance;
+  compact?: boolean;
+}) {
+  const qr = soundQrDataUrl(guidance.soundUrl);
+  return (
+    <div className={compact ? 'sound-handoff sound-handoff-compact' : 'sound-handoff'}>
+      <div className="sound-handoff-copy">
+        <a
+          className={compact ? 'button' : 'button button-secondary'}
+          href={guidance.soundUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {guidance.soundLabel} ↗
+        </a>
+        <p className="sound-handoff-note">
+          Opens the TikTok {guidance.soundName} sound directly for <strong>Use this sound</strong>. Start at{' '}
+          <span className="mono">{guidance.startAt}</span> with scissors.
+        </p>
+      </div>
+      <figure className="sound-qr">
+        <img
+          src={qr}
+          alt={`QR code to open the TikTok ${guidance.soundName} sound`}
+          width={96}
+          height={96}
+          decoding="async"
+        />
+        <figcaption>Scan on phone for TikTok “Use this sound”</figcaption>
+      </figure>
+    </div>
+  );
+}
 
 export function SilentDownload({ url, slug, filename }: { url: string; slug: string; filename: string }) {
   const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
@@ -41,26 +86,31 @@ export function SilentDownload({ url, slug, filename }: { url: string; slug: str
 
 export function TikTokSteps({ guidance }: { guidance: EffectSoundGuidance }) {
   return (
-    <details>
-      <summary>How to add {guidance.soundName} in TikTok</summary>
-      <ol>
-        <li>
-          <a href={guidance.searchUrl} target="_blank" rel="noopener noreferrer">
-            {guidance.searchLabel} ↗
-          </a>
-          . Open a video with the version you like, tap the sound name at the bottom and choose{' '}
-          <strong>Use this sound</strong>.
-        </li>
-        <li>
-          Tap <strong>Upload</strong> and choose <strong>{guidance.silentFilename}</strong>. If you picked the
-          beat version instead, set Original sound to 0 under Volume.
-        </li>
-        <li>{guidance.syncCue}</li>
-      </ol>
-      <p>
-        {guidance.fallbackNote} Only use tracks available for your post. For promotions, choose commercially
-        cleared music.
-      </p>
-    </details>
+    <div className="tiktok-sound-box">
+      <TikTokSoundAction guidance={guidance} />
+      <details className="tiktok-steps">
+        <summary>
+          How to sync {guidance.soundName} in TikTok (start at {guidance.startAt})
+        </summary>
+        <ol>
+          <li>
+            Tap{' '}
+            <a href={guidance.soundUrl} target="_blank" rel="noopener noreferrer">
+              {guidance.soundLabel} ↗
+            </a>{' '}
+            (or scan the QR code on desktop) and choose <strong>Use this sound</strong>.
+          </li>
+          <li>
+            Tap <strong>Upload</strong> and choose <strong>{guidance.silentFilename}</strong>. If you picked
+            the beat version instead, set Original sound to 0 under Volume.
+          </li>
+          <li>{guidance.syncCue}</li>
+        </ol>
+        <p>
+          {guidance.fallbackNote} Only use tracks available for your post. For promotions, choose commercially
+          cleared music.
+        </p>
+      </details>
+    </div>
   );
 }

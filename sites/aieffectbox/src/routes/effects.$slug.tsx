@@ -2,6 +2,7 @@ import { absoluteUrl } from '@shipwords/core/seo';
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { getAvailability } from '~/lib/availability';
 import { CelebrationPage } from '~/site/celebration-page';
+import { TikTokSoundAction } from '~/site/dance-download';
 import { DanceStudio } from '~/site/dance-studio';
 import { FULL_PRICE, findEffect, JT_DOD, visibleEffectFaq } from '~/site/effect-draft';
 import { EffectTool } from '~/site/effect-tool';
@@ -157,6 +158,9 @@ function EffectPage() {
             <li key={step}>
               <h3>Step {index + 1}</h3>
               <p>{step}</p>
+              {index === 2 && effect.soundGuidance && (
+                <TikTokSoundAction guidance={effect.soundGuidance} compact />
+              )}
             </li>
           ))}
         </ol>

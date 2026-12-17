@@ -80,6 +80,10 @@ export function DanceStudio({ effect, test }: { effect: Effect; test: boolean })
               onPhoto={(file) => pick(0, file)}
               disabled={frozen}
             />
+            <p className="upload-policy">
+              Only upload photos of yourself or adults who gave you permission. Do not upload photos of
+              celebrities, public figures, or anyone under 18.
+            </p>
             <label className="consent">
               <input
                 type="checkbox"
@@ -89,7 +93,7 @@ export function DanceStudio({ effect, test }: { effect: Effect; test: boolean })
               />
               <span>
                 I have permission from {duo ? 'both adults' : 'the adult'} to animate this photo and send it
-                to the video provider.
+                to the video provider, and it does not show a celebrity, public figure, or anyone under 18.
               </span>
             </label>
             {controls(!!photos[0], {}, 'Choose one photo to continue.')}
