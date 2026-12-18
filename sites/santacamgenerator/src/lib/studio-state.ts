@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 export type PreviewLook = 'color' | 'lowlight' | 'nightvision';
 
 export interface LocalStudioDraft {
+  draftId: string | null;
   sceneId: string;
   nameInputs: string[];
   previewLook: PreviewLook;
@@ -91,6 +92,7 @@ export function loadLocalStudioDraft(): LocalStudioDraft | null {
         ? parsed.previewLook
         : 'color';
     return {
+      draftId: typeof parsed.draftId === 'string' && parsed.draftId ? parsed.draftId : null,
       sceneId: parsed.sceneId,
       nameInputs: parsed.nameInputs.filter((value): value is string => typeof value === 'string'),
       previewLook,
@@ -130,13 +132,13 @@ function openPhotoDb(): Promise<IDBDatabase | null> {
 }
 
 /** Keeps the chosen photo strictly on-device across Stripe checkout redirect; never uploads. */
-export async function saveLocalPendingPhoto(file: File): Promise<void> {
+export async function saveLocalPendingPhoto(draftId: string, file: File): Promise<void> {
   const db = await openPhotoDb();
   if (!db) return;
   await new Promise<void>((resolve) => {
     try {
       const tx = db.transaction(PHOTO_STORE, 'readwrite');
-      tx.objectStore(PHOTO_STORE).put({ file, savedAt: Date.now() }, PHOTO_KEY);
+      tx.objectStore(PHOTO_STORE).put({ draftId, file, savedAt: Date.now() }, PHOTO_KEY);
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();
       tx.onabort = () => resolve();
@@ -147,41 +149,49 @@ export async function saveLocalPendingPhoto(file: File): Promise<void> {
   db.close();
 }
 
-export async function loadLocalPendingPhoto(): Promise<File | null> {
+type PendingPhoto = { draftId?: unknown; file?: unknown; savedAt?: unknown };
+
+export async function loadLocalPendingPhoto(draftId: string): Promise<File | null> {
   const db = await openPhotoDb();
   if (!db) return null;
-  const record = await new Promise<{ file?: unknown; savedAt?: unknown } | null>((resolve) => {
+  const record = await new Promise<PendingPhoto | null>((resolve) => {
     try {
       const tx = db.transaction(PHOTO_STORE, 'readonly');
       const request = tx.objectStore(PHOTO_STORE).get(PHOTO_KEY);
-      request.onsuccess = () =>
-        resolve((request.result as { file?: unknown; savedAt?: unknown } | undefined) ?? null);
+      request.onsuccess = () => resolve((request.result as PendingPhoto | undefined) ?? null);
       request.onerror = () => resolve(null);
     } catch {
       resolve(null);
     }
   });
   db.close();
+  if (record?.draftId !== draftId) return null;
   if (
     !record ||
     !(record.file instanceof Blob) ||
     typeof record.savedAt !== 'number' ||
     Date.now() - record.savedAt > LOCAL_DRAFT_TTL_MS
   ) {
-    if (record) void clearLocalPendingPhoto();
+    void clearLocalPendingPhoto(draftId);
     return null;
   }
   if (record.file instanceof File) return record.file;
   return new File([record.file], 'room-photo.jpg', { type: record.file.type || 'image/jpeg' });
 }
 
-export async function clearLocalPendingPhoto(): Promise<void> {
+export async function clearLocalPendingPhoto(draftId: string): Promise<void> {
   const db = await openPhotoDb();
   if (!db) return;
   await new Promise<void>((resolve) => {
     try {
       const tx = db.transaction(PHOTO_STORE, 'readwrite');
-      tx.objectStore(PHOTO_STORE).delete(PHOTO_KEY);
+      const store = tx.objectStore(PHOTO_STORE);
+      const request = store.get(PHOTO_KEY);
+      request.onsuccess = () => {
+        if ((request.result as PendingPhoto | undefined)?.draftId === draftId) {
+          store.delete(PHOTO_KEY);
+        }
+      };
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();
       tx.onabort = () => resolve();

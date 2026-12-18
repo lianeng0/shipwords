@@ -174,6 +174,7 @@ export function SantaStudio({
   const inputId = useId();
   const [sceneId, setSceneId] = useState<SceneId>(initialScene);
   const [file, setFile] = useState<File | null>(null);
+  const [draftId, setDraftId] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewLook, setPreviewLook] = useState<PreviewLook>('color');
   const [photoError, setPhotoError] = useState('');
@@ -190,8 +191,7 @@ export function SantaStudio({
   const [error, setError] = useState('');
   const [job, setJob] = useState('');
   const inFlight = useRef(false);
-  const localRestored = useRef(false);
-  const pickedLocally = useRef(false);
+  const [localRestored, setLocalRestored] = useState(false);
 
   const scene = findScene(sceneId) ?? DEFAULT_SCENE;
   const activeSample = SANTA_SAMPLES.find((sample) => sample.sceneId === sceneId) ?? SANTA_SAMPLES[0]!;
@@ -244,41 +244,47 @@ export function SantaStudio({
         setNameInputs(nameFields.map((_, index) => saved.nameInputs[index] ?? ''));
       }
       setPreviewLook(saved.previewLook);
-      setConsent(saved.consent);
       const savedScene = findScene(saved.sceneId);
       if (savedScene && (isResume || window.location.pathname === '/')) {
         setSceneId(savedScene.id);
       }
     }
 
-    void loadLocalPendingPhoto().then(async (restoredFile) => {
-      if (!active || !restoredFile || pickedLocally.current) return;
-      const problem = await validatePhoto(restoredFile);
-      if (!active || pickedLocally.current) return;
-      if (problem) {
-        setConsent(false);
-        setPhotoError(problem);
-        void clearLocalPendingPhoto();
-        return;
+    async function restorePhoto() {
+      if (saved?.draftId) {
+        const restoredFile = await loadLocalPendingPhoto(saved.draftId);
+        const problem = restoredFile ? await validatePhoto(restoredFile) : null;
+        if (!active) return;
+        if (restoredFile && !problem) {
+          setDraftId(saved.draftId);
+          setFile(restoredFile);
+          setPreviewUrl(URL.createObjectURL(restoredFile));
+          setConsent(saved.consent);
+        } else {
+          setPhotoError(
+            'Your saved photo could not be restored. Choose your photo again and confirm permission.',
+          );
+          if (problem) void clearLocalPendingPhoto(saved.draftId);
+        }
+      } else if (saved?.consent) {
+        setPhotoError('Choose your photo again and confirm permission.');
       }
-      setFile(restoredFile);
-      setPreviewUrl(URL.createObjectURL(restoredFile));
-    });
-
-    localRestored.current = true;
+      if (active) setLocalRestored(true);
+    }
+    void restorePhoto();
     return () => {
       active = false;
     };
   }, []);
 
   useEffect(() => {
-    if (!localRestored.current) return;
+    if (!localRestored) return;
     if (nameInputs.some((value) => value.trim()) || consent || file) {
-      saveLocalStudioDraft({ sceneId, nameInputs, previewLook, consent });
+      saveLocalStudioDraft({ draftId, sceneId, nameInputs, previewLook, consent });
     } else {
       clearLocalStudioDraft();
     }
-  }, [sceneId, nameInputs, previewLook, consent, file]);
+  }, [localRestored, draftId, sceneId, nameInputs, previewLook, consent, file]);
 
   useEffect(() => {
     if (!viewer?.id) {
@@ -311,7 +317,7 @@ export function SantaStudio({
   }
 
   async function pickPhoto(selection: FileList | null) {
-    if (busy || !selection?.length) return;
+    if (!localRestored || busy || !selection?.length) return;
     // Invalidate earlier async checks, but keep the current photo until its replacement passes.
     const token = ++selectionId.current;
     setCheckingPhoto(false);
@@ -340,12 +346,14 @@ export function SantaStudio({
     const sanitized = await stripImageMetadata(chosen);
     if (selectionId.current !== token) return;
     setCheckingPhoto(false);
-    pickedLocally.current = true;
+    // A new selection must never inherit the identifier (or permission) of an older photo.
+    const nextDraftId = crypto.randomUUID();
+    setDraftId(nextDraftId);
     setConsent(false);
     setPreviewUrl(URL.createObjectURL(sanitized));
     setFile(sanitized);
     setPhotoError('');
-    void saveLocalPendingPhoto(sanitized);
+    void saveLocalPendingPhoto(nextDraftId, sanitized);
     track('preview_photo_selected', { scene: sceneId });
   }
 
@@ -353,22 +361,31 @@ export function SantaStudio({
     selectionId.current++;
     setCheckingPhoto(false);
     setConsent(false);
-    pickedLocally.current = true;
+    setDraftId(null);
     setPreviewUrl(null);
     setFile(null);
     setPhotoError('');
-    void clearLocalPendingPhoto();
+    if (draftId) void clearLocalPendingPhoto(draftId);
   }
 
   async function startCheckout(productId: string) {
-    saveLocalStudioDraft({ sceneId, nameInputs, previewLook, consent });
-    if (file) await saveLocalPendingPhoto(file);
+    if (!localRestored) return;
+    saveLocalStudioDraft({ draftId, sceneId, nameInputs, previewLook, consent });
+    if (draftId && file) await saveLocalPendingPhoto(draftId, file);
     track('checkout_start', { productId, ui_location: 'studio', scene: sceneId });
     await payment.checkout(productId, currentReturnPath);
   }
 
   async function generate() {
-    if (job || checkingPhoto || !viewer || !nameReady || inFlight.current || (!draft && (!file || !consent)))
+    if (
+      !localRestored ||
+      job ||
+      checkingPhoto ||
+      !viewer ||
+      !nameReady ||
+      inFlight.current ||
+      (!draft && (!file || !consent))
+    )
       return;
     track('generate_click', { scene: sceneId, tier: tier.id });
     inFlight.current = true;
@@ -444,7 +461,9 @@ export function SantaStudio({
     nameReady,
     consent,
   });
-  const canGenerate = Boolean(viewer && !busy && !checkingPhoto && missingSteps.length === 0);
+  const canGenerate = Boolean(
+    localRestored && viewer && !busy && !checkingPhoto && missingSteps.length === 0,
+  );
   const clipsReady = hasEnoughCredits ? Math.floor(availableCredits / tier.credits) : 0;
 
   return (
@@ -522,7 +541,7 @@ export function SantaStudio({
                       id={inputId}
                       type="file"
                       accept={PHOTO_FORMATS.join(',')}
-                      disabled={busy}
+                      disabled={busy || !localRestored}
                       aria-describedby={`${inputId}-help`}
                       onChange={(event) => {
                         void pickPhoto(event.currentTarget.files);
@@ -564,7 +583,7 @@ export function SantaStudio({
                           aria-required={index === 0}
                           maxLength={CHILD_NAME_LIMIT}
                           value={value}
-                          disabled={busy || !!draft}
+                          disabled={busy || !!draft || !localRestored}
                           placeholder={index === 0 ? 'Maya' : index === 1 ? 'Liam' : 'Zoë'}
                           aria-describedby={invalid ? `${errId} santa-greeting-line` : 'santa-greeting-line'}
                           aria-invalid={invalid}
@@ -710,7 +729,7 @@ export function SantaStudio({
                             <button
                               type="button"
                               className="button button-lg"
-                              disabled={!!payment.pending || checkingPhoto}
+                              disabled={!!payment.pending || checkingPhoto || !localRestored}
                               onClick={() => void startCheckout(selectedPack.id)}
                             >
                               {payment.pending
@@ -782,6 +801,7 @@ export function SantaStudio({
                           <input
                             type="checkbox"
                             checked={consent}
+                            disabled={!localRestored}
                             onChange={(event) => setConsent(event.target.checked)}
                           />
                           <span>
