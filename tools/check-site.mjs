@@ -4,6 +4,7 @@
 // *.server.ts files and no .dev.vars values, and that the site imports no other site.
 import fs from 'node:fs';
 import path from 'node:path';
+import { isVideoUploadDate } from './check-crawl.mjs';
 
 const REQUIRED_FILES = [
   'README.md',
@@ -202,6 +203,71 @@ function checkLegal(dir, isTemplate) {
   return problems;
 }
 
+function stripComments(source) {
+  let out = '';
+  let i = 0;
+  while (i < source.length) {
+    const c = source[i];
+    if (c === '/' && source[i + 1] === '/') {
+      const end = source.indexOf('\n', i);
+      i = end === -1 ? source.length : end;
+    } else if (c === '/' && source[i + 1] === '*') {
+      const end = source.indexOf('*/', i + 2);
+      i = end === -1 ? source.length : end + 2;
+    } else if (c === "'" || c === '"' || c === '`') {
+      const quote = c;
+      out += c;
+      i++;
+      while (i < source.length) {
+        if (source[i] === '\\') {
+          out += source.slice(i, i + 2);
+          i += 2;
+        } else {
+          out += source[i];
+          if (source[i++] === quote) break;
+        }
+      }
+    } else {
+      out += c;
+      i++;
+    }
+  }
+  return out;
+}
+
+/**
+ * Catch hardcoded VideoObject uploadDate (and video-sample publishedAt) literals missing time or timezone
+ * during `pnpm check` / `pnpm deploy`, before pageHead() silently drops the VideoObject at runtime.
+ */
+function checkVideoDates(dir) {
+  const src = path.join(dir, 'src');
+  if (!fs.existsSync(src)) return [];
+  const problems = [];
+  for (const file of walk(src)) {
+    const raw = fs.readFileSync(file, 'utf8');
+    const code = stripComments(raw);
+    const rel = path.relative(dir, file).replaceAll(path.sep, '/');
+    for (const [, value] of code.matchAll(/\buploadDate\s*:\s*['"`]([^'"`${}]+)['"`]/g)) {
+      if (!isVideoUploadDate(value)) {
+        problems.push(
+          `${rel} has invalid VideoObject uploadDate "${value}" (must be ISO 8601 datetime with seconds and timezone, e.g. 2026-12-06T00:00:00+08:00)`,
+        );
+      }
+    }
+    const hasVideoSample = /\.mp4\b|VideoObject|video:publication_date/.test(code);
+    if (hasVideoSample) {
+      for (const [, value] of code.matchAll(/\bpublishedAt\s*:\s*['"`]([^'"`${}]+)['"`]/g)) {
+        if (!isVideoUploadDate(value)) {
+          problems.push(
+            `${rel} has invalid video publishedAt "${value}" (must be ISO 8601 datetime with seconds and timezone, e.g. 2026-12-06T00:00:00+08:00)`,
+          );
+        }
+      }
+    }
+  }
+  return problems;
+}
+
 export function checkSite(dir) {
   const problems = [];
   const isTemplate = path.resolve(dir).split(path.sep).includes('templates');
@@ -222,7 +288,7 @@ export function checkSite(dir) {
       problems.push('site.config.ts url is still example.com');
     }
   }
-  problems.push(...checkLegal(dir, isTemplate), ...checkBuild(dir));
+  problems.push(...checkLegal(dir, isTemplate), ...checkBuild(dir), ...checkVideoDates(dir));
   for (const file of fs.existsSync(path.join(dir, 'src')) ? walk(path.join(dir, 'src')) : []) {
     const source = fs.readFileSync(file, 'utf8');
     if (/from ['"](\.\.\/)+(sites|templates)\//.test(source) || /@shipwords\/(site|template)-/.test(source)) {

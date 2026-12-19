@@ -7,6 +7,45 @@ export const USER_AGENTS = {
   search: 'OAI-SearchBot/1.0',
 };
 
+/** ISO 8601 publication time with seconds and an explicit timezone offset (rejects calendar overflows like Feb 30). */
+export function isVideoUploadDate(value) {
+  if (typeof value !== 'string') return false;
+  const timestamp =
+    /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
+  const day = value.slice(0, 10);
+  return (
+    timestamp.test(value) && Number.isFinite(Date.parse(value)) && new Date(day).toISOString().startsWith(day)
+  );
+}
+
+/** Validate a Google video sitemap: same-origin <loc> and timezone-aware <video:publication_date>. */
+export function inspectVideoSitemap(xml, origin) {
+  const errors = [];
+  const base = new URL(origin);
+  if (
+    !/<urlset\b[^>]*xmlns:video=["']http:\/\/www\.google\.com\/schemas\/sitemap-video\/1\.1["']/i.test(xml) ||
+    !/<\/urlset>/i.test(xml)
+  ) {
+    return ['Expected video sitemap urlset'];
+  }
+  const urls = [...xml.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/g)].map((m) => m[1].trim());
+  for (const loc of urls) {
+    try {
+      if (new URL(loc).origin !== base.origin) errors.push(`Foreign video sitemap URL: ${loc}`);
+    } catch {
+      errors.push(`Invalid video sitemap URL: ${loc}`);
+    }
+  }
+  const videos = [...xml.matchAll(/<video:video\b[^>]*>([\s\S]*?)<\/video:video>/gi)];
+  for (const [, block] of videos) {
+    const pubDate = block.match(/<video:publication_date>\s*([^<]+?)\s*<\/video:publication_date>/i)?.[1];
+    if (pubDate !== undefined && !isVideoUploadDate(pubDate)) {
+      errors.push(`Video sitemap publication_date needs a valid datetime with timezone: ${pubDate}`);
+    }
+  }
+  return errors;
+}
+
 function attrs(tag) {
   return Object.fromEntries(
     [...tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)].map((m) => [
@@ -52,13 +91,7 @@ export function inspectHtml(html, expectedUrl, headers = new Headers(), required
     try {
       const visit = (value) => {
         if (!value || typeof value !== 'object') return;
-        if (
-          [value['@type']].flat().includes('VideoObject') &&
-          (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(
-            value.uploadDate ?? '',
-          ) ||
-            !Number.isFinite(Date.parse(value.uploadDate)))
-        )
+        if ([value['@type']].flat().includes('VideoObject') && !isVideoUploadDate(value.uploadDate))
           errors.push('Video uploadDate needs a valid datetime with timezone');
         for (const child of Object.values(value)) visit(child);
       };
@@ -70,7 +103,7 @@ export function inspectHtml(html, expectedUrl, headers = new Headers(), required
   return errors;
 }
 
-/** Exactly twelve GETs, no cookies, no mutations, no external redirect following. */
+/** Bounded GET checks (12 core requests, plus video-sitemap check if declared in robots.txt), no cookies or mutations. */
 export async function checkCrawl(origin, requiredText = [], fetcher = fetch) {
   const base = new URL(origin);
   if (
@@ -83,6 +116,7 @@ export async function checkCrawl(origin, requiredText = [], fetcher = fetch) {
   )
     throw new Error('Provide an HTTPS origin, without credentials, path, query or fragment');
   const results = [];
+  const videoSitemaps = new Set();
   for (const [agent, userAgent] of Object.entries(USER_AGENTS)) {
     for (const path of ['/', '/robots.txt', '/sitemap.xml']) {
       const url = new URL(path, base).href;
@@ -102,6 +136,13 @@ export async function checkCrawl(origin, requiredText = [], fetcher = fetch) {
         } else if (path === '/robots.txt') {
           if (!/^user-agent\s*:/im.test(body)) errors.push('Missing robots user-agent groups');
           if (!body.includes(new URL('/sitemap.xml', base).href)) errors.push('Missing sitemap declaration');
+          for (const [, smUrl] of body.matchAll(/^sitemap\s*:\s*(\S+)/gim)) {
+            try {
+              const parsed = new URL(smUrl);
+              if (parsed.origin === base.origin && /video-sitemap/i.test(parsed.pathname))
+                videoSitemaps.add(parsed.href);
+            } catch {}
+          }
         } else {
           if (
             !/<urlset\b[^>]*xmlns=["']http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9["']/i.test(body) ||
@@ -129,6 +170,29 @@ export async function checkCrawl(origin, requiredText = [], fetcher = fetch) {
       } catch (error) {
         results.push({ agent, url, errors: [error.message] });
       }
+    }
+  }
+  for (const url of videoSitemaps) {
+    try {
+      const response = await fetcher(url, {
+        headers: { 'user-agent': USER_AGENTS.googlebot },
+        redirect: 'manual',
+        signal: AbortSignal.timeout(15000),
+      });
+      const body = await response.text();
+      const errors = [];
+      if (response.status !== 200) errors.push(`HTTP ${response.status}`);
+      if (response.headers.get('cf-mitigated') === 'challenge') errors.push('Cloudflare challenge');
+      if (response.status === 200) errors.push(...inspectVideoSitemap(body, base.origin));
+      results.push({
+        agent: 'googlebot',
+        url,
+        status: response.status,
+        location: response.headers.get('location'),
+        errors,
+      });
+    } catch (error) {
+      results.push({ agent: 'googlebot', url, errors: [error.message] });
     }
   }
   return results;

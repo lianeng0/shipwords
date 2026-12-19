@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { checkCrawl, inspectHtml } from './check-crawl.mjs';
+import { checkCrawl, inspectHtml, inspectVideoSitemap, isVideoUploadDate } from './check-crawl.mjs';
 import { checkSite, devVars, stringLiterals } from './check-site.mjs';
 import { isWorktree, portFor, sitePort } from './dev-port.mjs';
 import { readSiteConfig, readStatus, setVar, TOOLS_ROOT } from './lib.mjs';
@@ -19,6 +19,16 @@ test('crawl: checks real HTML text, canonical, robot directives and video dates'
     inspectHtml(crawlHtml.replace('2026-10-27T15:02:46Z', '2026-10-27'), 'https://example.com/').join(),
     /datetime/,
   );
+  assert.match(
+    inspectHtml(
+      crawlHtml.replace('2026-10-27T15:02:46Z', '2026-02-30T00:00:00Z'),
+      'https://example.com/',
+    ).join(),
+    /datetime/,
+  );
+  assert.equal(isVideoUploadDate('2026-12-06T00:00:00+08:00'), true);
+  assert.equal(isVideoUploadDate('2026-12-06'), false);
+  assert.equal(isVideoUploadDate('2026-02-30T00:00:00Z'), false);
   assert.match(
     inspectHtml(
       crawlHtml.replace('https://example.com', 'https://template.example'),
@@ -72,6 +82,44 @@ test('crawl: bounded UA matrix detects challenge, redirect and foreign sitemap',
   assert.ok(results.some((r) => r.errors.includes('HTTP 301')));
   assert.ok(results.some((r) => r.errors.some((e) => e.startsWith('Foreign sitemap'))));
   await assert.rejects(checkCrawl('https://example.com/path', [], fakeFetch), /HTTPS origin/);
+});
+
+test('crawl: validates declared video-sitemap publication dates with timezone', async () => {
+  const validXml =
+    '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"><url><loc>https://example.com/samples/security-camera</loc><video:video><video:publication_date>2026-12-06T00:00:00+08:00</video:publication_date></video:video></url></urlset>';
+  assert.deepEqual(inspectVideoSitemap(validXml, 'https://example.com'), []);
+  assert.match(
+    inspectVideoSitemap(
+      validXml.replace('2026-12-06T00:00:00+08:00', '2026-12-06'),
+      'https://example.com',
+    ).join(),
+    /publication_date/,
+  );
+  assert.match(
+    inspectVideoSitemap(
+      validXml.replace('https://example.com/samples/security-camera', 'https://other.example/x'),
+      'https://example.com',
+    ).join(),
+    /Foreign video sitemap URL/,
+  );
+
+  const fakeFetch = async (url) => {
+    if (url.endsWith('robots.txt'))
+      return new Response(
+        'User-agent: *\nSitemap: https://example.com/sitemap.xml\nSitemap: https://example.com/video-sitemap.xml',
+      );
+    if (url.endsWith('video-sitemap.xml'))
+      return new Response(validXml.replace('2026-12-06T00:00:00+08:00', '2026-12-06'));
+    if (url.endsWith('sitemap.xml'))
+      return new Response(
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://example.com/</loc></url></urlset>',
+      );
+    return new Response(crawlHtml, { headers: { 'content-type': 'text/html' } });
+  };
+  const results = await checkCrawl('https://example.com', [], fakeFetch);
+  const videoResult = results.find((r) => r.url === 'https://example.com/video-sitemap.xml');
+  assert.ok(videoResult);
+  assert.match(videoResult.errors.join(), /publication_date/);
 });
 
 test('dev port: main checkout uses the site devPort, worktrees add 1-9 by path', () => {
@@ -310,6 +358,38 @@ test('new site from a vendored shipwords: site lands in the workspace, scripts p
 
 test('the template itself passes check-site', () => {
   assert.deepEqual(checkSite(path.join(TOOLS_ROOT, 'templates', 'ai-site')), []);
+});
+
+test('check-site: rejects VideoObject uploadDate and video publishedAt literals missing timezone', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shipwords-video-dates-'));
+  fs.mkdirSync(path.join(dir, 'src', 'site'), { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, 'src', 'site', 'good.ts'),
+    [
+      "// Comment example: uploadDate: '2026-12-06'",
+      "export const video = { '@type': 'VideoObject', uploadDate: '2026-12-06T00:00:00+08:00' };",
+      "export const sample = { src: '/samples/a.mp4', publishedAt: '2026-12-06T00:00:00+08:00' };",
+    ].join('\n'),
+  );
+  fs.writeFileSync(
+    path.join(dir, 'src', 'site', 'article.ts'),
+    "export const post = { publishedAt: '2026-12-06' };\n",
+  );
+  const dateProblems = () => checkSite(dir).filter((p) => p.includes('ISO 8601 datetime'));
+  assert.deepEqual(dateProblems(), []);
+
+  fs.writeFileSync(
+    path.join(dir, 'src', 'site', 'bad-video.ts'),
+    [
+      "export const video = { '@type': 'VideoObject', uploadDate: '2026-12-06' };",
+      "export const sample = { src: '/samples/b.mp4', publishedAt: '2026-02-30T00:00:00Z' };",
+    ].join('\n'),
+  );
+  const problems = dateProblems();
+  assert.equal(problems.length, 2);
+  assert.ok(problems[0].includes('invalid VideoObject uploadDate "2026-12-06"'));
+  assert.ok(problems[1].includes('invalid video publishedAt "2026-02-30T00:00:00Z"'));
+  fs.rmSync(dir, { recursive: true, force: true });
 });
 
 test('new site: dev ports are 10 apart from 5110', () => {
