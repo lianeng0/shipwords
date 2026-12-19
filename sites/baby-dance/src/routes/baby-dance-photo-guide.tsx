@@ -1,7 +1,8 @@
 import { pageHead } from '@shipwords/core/seo';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { GuidePage, Table } from '~/site/guide';
-import { organization, updatedDate } from '~/site/product';
+import { pageModified } from '~/site/page-dates';
+import { breadcrumbs, freeConditions, organization, updatedDate } from '~/site/product';
 import { ProductFacts } from '~/site/product-facts';
 import site from '../../site.config';
 
@@ -19,12 +20,13 @@ export const Route = createFileRoute('/baby-dance-photo-guide')({
           '@type': 'Article',
           headline: TITLE,
           datePublished: updatedDate,
-          dateModified: updatedDate,
+          dateModified: pageModified(PATH),
           author: organization,
           publisher: organization,
           mainEntityOfPage: `${site.url}${PATH}`,
           image: `${site.url}/media/og-home.jpg`,
         },
+        breadcrumbs(PATH, TITLE),
       ],
     }),
   component: PhotoGuide,
@@ -51,11 +53,34 @@ function PhotoGuide() {
           ['File', 'JPG, PNG or WebP. Use a sharp original instead of a filtered screenshot.'],
         ]}
       />
+      <h2>What a suitable photo looks like</h2>
+      <ul>
+        <li>
+          Use a close portrait in which both eyes, nose, mouth and the outline of the cheeks are visible.
+        </li>
+        <li>
+          Retake a photo with deep shadows or a hand in front of the mouth. Avoid beauty filters and motion
+          blur.
+        </li>
+        <li>Crop other people out before uploading, and remove personal details from the background.</li>
+      </ul>
       <h2>Try a preview first</h2>
       <p>
-        Use the 5-second preview before choosing a full video. Check the downloaded output and your selected
-        length before starting another render. The page shows the credit cost before submission.
+        {freeConditions()} Compare the face during the hands-on-cheeks movement before choosing the full
+        video. The generator displays the selected length and credits before submission.
       </p>
+      <h2>How to improve an unsatisfactory preview</h2>
+      <Table
+        head={['What you notice', 'What to try on your next photo']}
+        rows={[
+          [
+            'Face changes when hands pass the cheeks',
+            'Choose a front-facing portrait with the cheeks unobstructed.',
+          ],
+          ['Face looks soft or mismatched', 'Try a sharper original taken in natural, even light.'],
+          ['Wrong person appears', 'Use a single-person crop with permission from a parent or guardian.'],
+        ]}
+      />
       <p>
         <Link to="/baby-dance-example">Watch the existing real output and inspect its file details</Link>.
         That example is not a controlled comparison of different input photos; we have not published a

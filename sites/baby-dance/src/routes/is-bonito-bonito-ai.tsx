@@ -99,6 +99,10 @@ function IsAiPage() {
       <h2>{m.isai_video_heading()}</h2>
       <p>{m.isai_video_text()}</p>
       <p>{m.isai_video_text2()}</p>
+      <p>
+        <Link to="/baby-dance-example">Watch an unedited Bonito Bonito AI baby dance example</Link> to see
+        what the face swap and synchronized sound look like in a downloaded MP4.
+      </p>
 
       <Sources />
       <Faq title={m.isai_faq_title()} items={faq()} />

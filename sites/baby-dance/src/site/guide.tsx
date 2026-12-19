@@ -1,16 +1,13 @@
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { m } from '~/paraglide/messages.js';
+import { pageModified } from './page-dates';
 import { freeConditions, priceSummary } from './product';
 
 // Shared by the four guide pages (lyrics, is-it-AI, Thiago Navarro, without CapCut). Each page answers one question
 // people actually search for around the trend, and links to the others: that is the internal-link ring that makes a
 // single-keyword site look like a small topic site instead of one landing page. Register a new guide in GUIDES and
 // sitemap.xml + llms.txt pick it up.
-
-// Claims on these pages are sourced (El Tiempo, La FM, El Comercio, platform labels). When a fact changes, update the
-// date here as well so the pages do not advertise a stale check.
-export const CHECKED = '1 November 2026';
 
 export const GUIDES = [
   {
@@ -118,7 +115,16 @@ export function GuidePage({
     <article className="sheet guide">
       <p className="kicker">{m.guide_kicker()}</p>
       <h1>{title}</h1>
-      <p className="mono">{m.guide_updated({ date: CHECKED })}</p>
+      <p className="mono">
+        {m.guide_updated({
+          date: new Intl.DateTimeFormat('en-GB', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+            timeZone: 'UTC',
+          }).format(new Date(pageModified(path))),
+        })}
+      </p>
       <p>
         By <Link to="/about">Baby Dance AI editorial team</Link>
       </p>

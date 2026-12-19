@@ -234,6 +234,10 @@ function HomePage() {
         <p className="kicker">{m.home_gallery_kicker()}</p>
         <h2>{m.home_gallery_title()}</h2>
         <p className="muted">{m.home_gallery_lead()}</p>
+        <p>
+          <Link to="/baby-dance-example">{m.home_gallery_watch_example()}</Link> ·{' '}
+          <Link to="/baby-dance-photo-guide">{m.home_gallery_photo_guide()}</Link>
+        </p>
         <ul className="gallery">
           {SAMPLES.map((item) => (
             <li key={item.clip}>
