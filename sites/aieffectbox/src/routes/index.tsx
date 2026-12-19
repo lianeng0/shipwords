@@ -112,19 +112,28 @@ function Home() {
         </header>
         {!published.length && <p>Effects are temporarily unavailable. Please check back later.</p>}
         <div className="library-cards">
-          {published.map((effect) => {
+          {published.map((effect, index) => {
             const tier = effect.tiers[0]!;
             const clip = effect.samples?.[0];
+            const artwork = effect.illustration;
+            const card = artwork?.card;
             return (
               <article key={effect.slug} data-effect={effect.slug}>
                 <Link className="library-art" to="/effects/$slug" params={{ slug: effect.slug }}>
-                  {effect.illustration && (
+                  {artwork && (
                     <img
-                      src={effect.illustration.src}
-                      alt={effect.illustration.alt}
-                      width={effect.illustration.width}
-                      height={effect.illustration.height}
-                      fetchPriority="high"
+                      src={card?.large ?? artwork.src}
+                      srcSet={card ? `${card.small} 480w, ${card.large} 800w` : undefined}
+                      sizes={
+                        card
+                          ? `(max-width: 640px) calc(100vw - 24px), (max-width: 760px) calc(100vw - 40px), ${published.length >= 3 ? '(min-width: 1024px) 380px, ' : ''}(max-width: 1192px) calc(50vw - 32px), 560px`
+                          : undefined
+                      }
+                      alt={artwork.alt}
+                      width={card ? 800 : artwork.width}
+                      height={card ? 600 : artwork.height}
+                      fetchPriority={index === 0 ? 'high' : 'auto'}
+                      loading={index === 0 ? 'eager' : 'lazy'}
                     />
                   )}
                   <span>

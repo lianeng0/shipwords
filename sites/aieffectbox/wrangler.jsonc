@@ -6,9 +6,12 @@
     "binding": "ASSETS",
     "run_worker_first": [
       "/samples/*",
+      "/cards/*",
       "/he-wanna-pay-full-price.webp",
       "/santa-camera.webp",
-      "/jt-dod-dance.webp"
+      "/jt-dod-dance.webp",
+      "/stepping-into-2027.webp",
+      "/rainbow-breath-effect.webp"
     ]
   },
   "compatibility_date": "2026-10-26",

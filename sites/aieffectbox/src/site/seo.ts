@@ -1,6 +1,6 @@
 import { absoluteUrl, type LlmsPage, type PageMeta, pageHead } from '@shipwords/core/seo';
 import site from '../../site.config';
-import { type Effect, effects, FULL_PRICE, JT_DOD } from './effect-draft';
+import { type Effect, effects, FULL_PRICE, JT_DOD, RAINBOW_BREATH, STEPPING_2027 } from './effect-draft';
 import { publishedGuides } from './guides';
 import { pageModified } from './page-dates';
 
@@ -149,27 +149,39 @@ export function softwareAppJsonLd(effect: Effect, path: string) {
           'Reference-locked solo dance with an original AI beat and silent MP4',
           '10-second 720 × 1280 vertical 24 fps MP4',
         ]
-      : effect.slug === FULL_PRICE
+      : effect.slug === STEPPING_2027
         ? [
-            'Two salespeople and an optional customer',
-            'Original synthetic voices and celebration chant',
-            'Optional caption, 9:16 or 16:9 MP4',
-            'About 12 seconds with original AI-generated audio',
+            'One portrait or full-body photo of one adult',
+            'Burn 2026 fireball ignition, slow-motion walk, blazing 2027 numerals and fireworks',
+            '8-second 768 × 1344 vertical 24 fps MP4 with original cinematic audio, no watermark',
           ]
-        : effect.namedGreeting
+        : effect.slug === RAINBOW_BREATH
           ? [
-              'Single room photo input (JPG, PNG, or WebP up to 10 MB)',
-              'Spoken English Christmas greeting with 1 to 3 first names',
-              `${tier?.seconds ?? 8}-second security-camera style video with native audio`,
-              'Automatic source photo expiry within 24 hours and instant dashboard deletion',
-              'Automatic credit return on failed generation tasks',
+              'One front-facing close-up or chest-up selfie of one adult',
+              'Glowing neon rainbow mist exhale with prismatic face reflections and original background kept intact',
+              '6.6-second 768 × 1344 vertical 24 fps MP4 with original shimmer audio, no watermark',
             ]
-          : [
-              'Single portrait photo input (JPG, PNG, or WebP up to 10 MB)',
-              '720 × 1280 vertical 30 fps MP4 delivery',
-              'Automatic source photo expiry within 24 hours and instant dashboard deletion',
-              'Automatic credit return on failed generation tasks',
-            ];
+          : effect.slug === FULL_PRICE
+            ? [
+                'Two salespeople and an optional customer',
+                'Original synthetic voices and celebration chant',
+                'Optional caption, 9:16 or 16:9 MP4',
+                'About 12 seconds with original AI-generated audio',
+              ]
+            : effect.namedGreeting
+              ? [
+                  'Single room photo input (JPG, PNG, or WebP up to 10 MB)',
+                  'Spoken English Christmas greeting with 1 to 3 first names',
+                  `${tier?.seconds ?? 8}-second security-camera style video with native audio`,
+                  'Automatic source photo expiry within 24 hours and instant dashboard deletion',
+                  'Automatic credit return on failed generation tasks',
+                ]
+              : [
+                  'Single portrait photo input (JPG, PNG, or WebP up to 10 MB)',
+                  '720 × 1280 vertical 30 fps MP4 delivery',
+                  'Automatic source photo expiry within 24 hours and instant dashboard deletion',
+                  'Automatic credit return on failed generation tasks',
+                ];
 
   return {
     '@type': 'SoftwareApplication',

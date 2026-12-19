@@ -13,6 +13,7 @@ import models from '../models.server';
 import { castKeys, castOptions, paused } from './cast.server';
 import { celebrationPrompt } from './celebration.server';
 import { childFirstNames, effects, FULL_PRICE, findEffect, JT_DOD } from './effect-draft';
+import { photoReferencePrompt } from './effects.server';
 import { dancePrompt, duoPrompt } from './jt-dod.server';
 import { isBlockedSantaName, santaPrompt } from './santa-greeting.server';
 import { photos, submissions } from './schema';
@@ -195,6 +196,8 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
   const keys = castKeys(photo.key);
   if (cast !== Boolean(keys.length))
     return errorResponse(400, 'wrong_photos', 'Select the photos again for this effect.');
+  const soloPhotoPrompt =
+    !model.effect && !options && !dance && !firstNames ? photoReferencePrompt(effect.slug) : null;
   const parts = model.effect
     ? effectParts(
         model,
@@ -239,7 +242,18 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
                 parameters: { duration: tier.seconds, resolution: '768P', ratio: 'adaptive' },
               },
             ]
-          : null;
+          : soloPhotoPrompt
+            ? [
+                {
+                  id: 'main',
+                  upstreamModel: model.upstreamModel,
+                  maxCost: model.maxCost,
+                  prompt: soloPhotoPrompt,
+                  references: [{ url: toVendor(photo.key), role: 'reference_image' }],
+                  parameters: { duration: tier.seconds, resolution: '768P', ratio: '9:16' },
+                },
+              ]
+            : null;
   if (!parts) return errorResponse(400, 'invalid_photo', 'The photo could not be used for this effect.');
 
   try {

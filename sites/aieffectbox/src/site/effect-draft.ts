@@ -61,7 +61,13 @@ export interface Effect {
   facts: readonly (readonly [string, string])[];
   format: string;
   photoInput?: { label: string; previewAlt: string };
-  illustration?: { src: string; alt: string; width: number; height: number };
+  illustration?: {
+    src: string;
+    alt: string;
+    width: number;
+    height: number;
+    card?: { small: string; large: string };
+  };
   steps?: readonly string[];
   samples?: readonly ({
     id: string;
@@ -114,6 +120,10 @@ export const fullPriceEffect = {
     alt: 'Two pet salespeople celebrating behind a phone-store counter in an AI illustration',
     width: 941,
     height: 1672,
+    card: {
+      small: '/cards/he-wanna-pay-full-price-card-480.webp',
+      large: '/cards/he-wanna-pay-full-price-card-800.webp',
+    },
   },
   tiers: [
     {
@@ -253,6 +263,7 @@ export const jtDodEffect = {
     alt: 'A solo dancer in a tangerine jacket in a sunlit teal studio',
     width: 864,
     height: 1536,
+    card: { small: '/cards/jt-dod-dance-card-480.webp', large: '/cards/jt-dod-dance-card-800.webp' },
   },
   format:
     '720 × 1280 vertical MP4 at 24 fps (10s) with an original instrumental beat, plus a silent MP4 copy.',
@@ -337,6 +348,251 @@ export const jtDodEffect = {
   ],
 } as const satisfies Effect;
 
+export const STEPPING_2027 = 'stepping-into-2027';
+const stepping2027Tier = {
+  id: 'solo',
+  name: 'New Year 2027 walk',
+  version: 1,
+  seconds: 8,
+  credits: 15,
+  modelId: 'stepping-2027-v1',
+} as const;
+
+function steppingSample(id: string, file: string, title: string, description: string) {
+  const base = `/samples/stepping-2027-${file}`;
+  return {
+    id,
+    title,
+    description,
+    src: `${base}.mp4`,
+    poster: `${base}.webp`,
+    captions: `${base}.vtt`,
+    seconds: 8,
+    width: 768,
+    height: 1344,
+    fps: 24,
+    publishedAt: '2026-12-19T20:20:00+08:00',
+    audio: true,
+  } as const;
+}
+
+export const stepping2027Effect = {
+  slug: STEPPING_2027,
+  name: 'Stepping Into 2027 AI Video Generator',
+  pipeline: 'photo-reference',
+  requireAdultConsent: true,
+  maxPhotos: 1,
+  description:
+    'Turn one photo into the viral Stepping Into 2027 AI video: light giant 2026 numerals ablaze and walk forward under glowing 2027 fireworks.',
+  launched: true,
+  photoInput: {
+    label: 'Choose your portrait or full-body photo',
+    previewAlt: 'Selected Stepping Into 2027 photo',
+  },
+  illustration: {
+    src: '/stepping-into-2027.webp',
+    alt: 'A confident woman walking down a rain-slicked city avenue in front of glowing golden 2027 numerals and fireworks',
+    width: 864,
+    height: 1536,
+    card: {
+      small: '/cards/stepping-into-2027-card-480.webp',
+      large: '/cards/stepping-into-2027-card-800.webp',
+    },
+  },
+  format: '768 × 1344 vertical 9:16 MP4 at 24 fps (8s) with original cinematic sound, no watermark.',
+  facts: [
+    ['Photo', 'One clear front-facing portrait or full-body photo of one adult.'],
+    ['Scene', '8-second Burn 2026 fireball ignition, slow-motion walk, blazing 2027 numerals and fireworks.'],
+    ['Audio', 'Original native fire burst, firework booms and orchestral-synth swell—no copyrighted song.'],
+  ],
+  tiers: [stepping2027Tier],
+  guide: {
+    slug: 'choose-a-photo-for-stepping-into-2027',
+    title: 'How to choose a photo for Stepping Into 2027 AI',
+    paragraphs: [
+      'Use one sharp, well-lit portrait or three-quarter photo of a single adult facing the camera. Distinct outerwear—such as a leather jacket, wool coat, or evening look—catches the warm golden firelight cleanly as you walk forward.',
+      'Avoid sunglasses, heavy face shadows, or group shots. Confirm you have permission from the adult pictured before generating.',
+    ],
+  },
+  samples: [
+    steppingSample(
+      'avenue-gold',
+      'leather',
+      'Leather jacket on the midnight avenue',
+      'A solo portrait in a black leather jacket and gold knit sweater ignites 2026 and strides calmly forward under blazing 2027 fireworks.',
+    ),
+    steppingSample(
+      'winter-coat',
+      'coat',
+      'Camel overcoat New Year entrance',
+      'A daylight winter full-body photo transforms into a rain-slicked midnight walk from burning 2026 into glowing 2027.',
+    ),
+    steppingSample(
+      'emerald-coat',
+      'emerald',
+      'Emerald coat celebration walk',
+      'An evening terrace portrait steps out of golden sparks and smoke into emerald and gold 2027 fireworks.',
+    ),
+  ],
+  steps: [
+    'Upload one clear, front-facing photo of a single adult. Three-quarter or full-body shots show your outfit best.',
+    `Preview the photo for free, confirm adult-photo permission, and generate your 8-second clip for ${stepping2027Tier.credits} credits.`,
+    'Download the watermark-free 9:16 MP4 with original cinematic audio from your dashboard, review it, and label it as AI-generated when sharing.',
+  ],
+  faq: [
+    {
+      question: 'What is the Stepping Into 2027 AI trend?',
+      answer:
+        'It turns one still photo into an 8-second vertical New Year intro where you ignite giant metallic “2026” numerals, walk calmly out of the flames, and step forward in front of blazing “2027” numerals and fireworks.',
+    },
+    {
+      question: 'What kind of photo works best?',
+      answer:
+        'Use a bright, sharp, front-facing photo of one adult with clear facial features and visible outerwear or shoulders. Avoid group shots, sunglasses, or heavily cropped faces.',
+    },
+    {
+      question: 'Does the video include sound?',
+      answer:
+        'Yes. Every render includes original native audio—lighter ignition, fiery sub-bass drop, firework booms, and a brief orchestral-synth swell—with no copyrighted recordings.',
+    },
+    {
+      question: 'Can I upload a celebrity’s photo or someone under 18?',
+      answer:
+        'No. Only upload photos of yourself or adults who gave you permission. Do not upload photos of celebrities, public figures, or anyone under 18.',
+    },
+    {
+      question: 'What happens to my photo and credits if a task fails?',
+      answer:
+        'Previews stay on your device until you submit. Uploaded photos expire within 24 hours, finished clips stay downloadable for seven days, and failed tasks return all 15 credits automatically.',
+    },
+  ],
+} as const satisfies Effect;
+
+export const RAINBOW_BREATH = 'rainbow-breath-effect';
+const rainbowBreathTier = {
+  id: 'solo',
+  name: 'Rainbow breath clip',
+  version: 1,
+  seconds: 6,
+  credits: 15,
+  modelId: 'rainbow-breath-v1',
+} as const;
+
+function rainbowBreathSample(id: string, file: string, title: string, description: string) {
+  const base = `/samples/rainbow-breath-${file}`;
+  return {
+    id,
+    title,
+    description,
+    src: `${base}.mp4`,
+    poster: `${base}.webp`,
+    captions: `${base}.vtt`,
+    seconds: 6.58,
+    width: 768,
+    height: 1344,
+    fps: 24,
+    publishedAt: '2026-12-19T20:20:00+08:00',
+    audio: true,
+  } as const;
+}
+
+export const rainbowBreathEffect = {
+  slug: RAINBOW_BREATH,
+  name: 'Rainbow Breath AI Video Effect',
+  pipeline: 'photo-reference',
+  requireAdultConsent: true,
+  maxPhotos: 1,
+  description:
+    'Turn one selfie into the viral Rainbow Breath AI video effect. Exhale glowing neon rainbow mist with prismatic face reflections and sound.',
+  launched: true,
+  photoInput: { label: 'Choose your front-facing selfie', previewAlt: 'Selected Rainbow Breath portrait' },
+  illustration: {
+    src: '/rainbow-breath-effect.webp',
+    alt: 'A smiling woman exhaling a glowing iridescent plume of neon rainbow mist in a cozy evening room',
+    width: 864,
+    height: 1536,
+    card: {
+      small: '/cards/rainbow-breath-effect-card-480.webp',
+      large: '/cards/rainbow-breath-effect-card-800.webp',
+    },
+  },
+  format: '768 × 1344 vertical 9:16 MP4 at 24 fps (~6.6s) with original shimmer audio, no watermark.',
+  facts: [
+    ['Photo', 'One clear front-facing close-up or chest-up selfie of one adult.'],
+    [
+      'Effect',
+      'Luminous cyan, magenta, gold and violet mist exhaled while keeping your real room and face intact.',
+    ],
+    ['Audio', 'Original native breath shimmer and dreamy synth chord—ready to post or mute in your editor.'],
+  ],
+  tiers: [rainbowBreathTier],
+  guide: {
+    slug: 'choose-a-photo-for-rainbow-breath-effect',
+    title: 'How to take a selfie for Rainbow Breath AI',
+    paragraphs: [
+      'Start with a clear, front-facing close-up or chest-up portrait of one adult looking straight at the lens. Keeping your lips unobstructed and lighting even across your face lets the glowing rainbow mist illuminate your cheeks and hair naturally.',
+      'Soft indoor lamps, twilight skies, and neutral studio walls all work well because the effect keeps your original background intact while adding luminous prismatic mist.',
+    ],
+  },
+  samples: [
+    rainbowBreathSample(
+      'cozy-bedroom',
+      'bedroom',
+      'Cozy bedroom selfie',
+      'An indoor smartphone selfie exhales vivid neon rainbow vapor that bathes the hoodie and face in prismatic light while keeping the warm room intact.',
+    ),
+    rainbowBreathSample(
+      'twilight-balcony',
+      'balcony',
+      'Twilight city balcony',
+      'A dusk outdoor portrait breathes out swirling cyan, magenta and gold mist against the blue evening skyline before breaking into a natural smile.',
+    ),
+    rainbowBreathSample(
+      'studio-portrait',
+      'studio',
+      'Minimal studio portrait',
+      'A crisp chest-up portrait against a soft slate wall produces clean glowing rainbow ribbons and delicate highlights across face and sweater.',
+    ),
+  ],
+  steps: [
+    'Upload one clear, front-facing close-up or chest-up selfie of one adult with unobstructed lips and even lighting.',
+    `Preview your framing for free, confirm adult-photo permission, and generate for ${rainbowBreathTier.credits} credits.`,
+    'Download the watermark-free 9:16 MP4 from your dashboard. Keep the original dreamy synth shimmer or mute it in TikTok/Reels to pair your own licensed sound, and turn on the AI-generated label.',
+  ],
+  faq: [
+    {
+      question: 'What is the Rainbow Breath AI video effect?',
+      answer:
+        'It animates a single front-facing selfie so you gently inhale and exhale a dense, glowing plume of neon rainbow mist across the frame, complete with prismatic light reflections across your face while keeping your real background intact.',
+    },
+    {
+      question: 'Does it keep my real background and outfit?',
+      answer:
+        'Yes. Unlike full scene-swap templates, Rainbow Breath preserves your original room, outdoor backdrop, lighting, hair, and clothing while animating the expression and glowing colorful mist.',
+    },
+    {
+      question: 'What kind of photo works best?',
+      answer:
+        'Use a sharp, front-facing close-up or chest-up photo of one adult looking toward the camera. Avoid hands covering the mouth, sunglasses, heavy motion blur, or group photos.',
+    },
+    {
+      question: 'Can I pair it with a trending TikTok sound?',
+      answer:
+        'Yes. Each clip includes original breath shimmer and ethereal synth audio with no copyrighted song. If you want to use a TikTok or Reels audio track permitted for your post, mute the original clip audio inside the app editor before posting.',
+    },
+    {
+      question: 'Can I upload a celebrity’s photo or someone under 18?',
+      answer:
+        'No. Only upload photos of yourself or adults who gave you permission. Do not upload photos of celebrities, public figures, or anyone under 18.',
+    },
+    {
+      question: 'What happens to my photo and credits if generation fails?',
+      answer:
+        'Previews stay on your device until you submit. Uploaded photos expire within 24 hours, finished videos stay downloadable for seven days, and failed tasks return all 15 credits automatically.',
+    },
+  ],
+} as const satisfies Effect;
+
 export const effects: readonly Effect[] = [
   {
     slug: 'photo-dance',
@@ -393,6 +649,7 @@ export const effects: readonly Effect[] = [
       alt: 'Illustrated security-camera view of Santa putting a present beneath a lit Christmas tree',
       width: 1200,
       height: 800,
+      card: { small: '/cards/santa-camera-card-480.webp', large: '/cards/santa-camera-card-800.webp' },
     },
     steps: [
       'Take a wide photo of your Christmas tree, fireplace, or doorway. Leave space where Santa can appear.',
@@ -491,6 +748,8 @@ export const effects: readonly Effect[] = [
   },
   fullPriceEffect,
   jtDodEffect,
+  stepping2027Effect,
+  rainbowBreathEffect,
 ];
 
 export const effectDraft = effects[0]!;

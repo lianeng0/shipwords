@@ -538,6 +538,8 @@ it('withdraws media and watch links with a single R2 marker without deleting fil
   const key = 'private/disabled/he-wanna-pay-full-price';
   const paths = [
     '/he-wanna-pay-full-price.webp',
+    '/cards/he-wanna-pay-full-price-card-480.webp',
+    '/cards/he-wanna-pay-full-price-card-800.webp',
     '/samples/full-price-cats-v2.mp4',
     '/samples/full-price-trip.vtt',
     '/samples/full-price-counter-v2.webp',
@@ -547,6 +549,7 @@ it('withdraws media and watch links with a single R2 marker without deleting fil
   try {
     for (const path of paths) expect((await read(path)).status).toBe(404);
     expect((await read('/samples/santa-entryway.mp4')).status).toBe(200);
+    expect((await read('/cards/santa-camera-card-480.webp')).status).toBe(200);
     expect(videoMap(await activeCatalog(api))).not.toContain('full-price');
   } finally {
     await api.OUTPUTS.delete(key);
@@ -621,4 +624,74 @@ it('binds a consented solo dance to one photo, plans Kling 4.0 Flash reference e
   const silentRes = await download(api, userId, new Request(`${origin}/files/${jobId}/1`), jobId, '1');
   expect(silentRes.status).toBe(200);
   expect(silentRes.headers.get('content-disposition')).toBe('attachment; filename="jt-dod-silent.mp4"');
+});
+
+it('plans MiniMax H3 single-photo jobs for Stepping Into 2027 and Rainbow Breath with consent and pause guards', async () => {
+  const cases = [
+    {
+      slug: 'stepping-into-2027',
+      modelId: 'stepping-2027-v1',
+      seconds: 8,
+      promptFragment: '"2027"',
+      mediaPath: '/stepping-into-2027.webp',
+    },
+    {
+      slug: 'rainbow-breath-effect',
+      modelId: 'rainbow-breath-v1',
+      seconds: 6,
+      promptFragment: 'rainbow vapor',
+      mediaPath: '/rainbow-breath-effect.webp',
+    },
+  ] as const;
+
+  for (const item of cases) {
+    const { userId, start, api } = await fixture(30);
+    const intent = { slug: item.slug, tier: 'solo', consent: true };
+    expect((await start({ ...intent, consent: false })).status).toBe(400);
+    const pauseKey = `private/disabled/${item.slug}`;
+    await api.OUTPUTS.put(pauseKey, 'off');
+    try {
+      expect((await start(intent)).status).toBe(404);
+      expect(videoMap(await activeCatalog(api))).not.toContain(item.slug);
+      expect(
+        (
+          await publicMedia(
+            new Request(`https://aieffectbox.com${item.mediaPath}`),
+            api as typeof api & { ASSETS: Fetcher },
+          )
+        ).status,
+      ).toBe(404);
+    } finally {
+      await api.OUTPUTS.delete(pauseKey);
+    }
+    expect((await getBalance(db, userId)).available).toBe(30);
+    const created = await start(intent);
+    expect(created.status).toBe(202);
+    const { jobId } = await created.json<{ jobId: string }>();
+    expect((await getBalance(db, userId)).available).toBe(15);
+    const job = (await loadJob(db, jobId))!;
+    expect(job.modelId).toBe(item.modelId);
+    expect(job.costCredits).toBe(15);
+    const model = models.find((entry) => entry.id === job.modelId)!;
+    const [part] = partsOf(job, model);
+    expect(part?.prompt).toContain(item.promptFragment);
+    const h3 = buildH3Request({
+      ...part!,
+      references: part!.references.map((ref) => ({
+        ...ref,
+        url: ref.url.replace(/^http:\/\/localhost:5110/, 'https://aieffectbox.com'),
+      })),
+      kind: 'video',
+    });
+    expect(h3).toMatchObject({
+      model: 'MiniMax-H3',
+      duration: item.seconds,
+      resolution: '768P',
+      ratio: '9:16',
+    });
+    expect(h3).not.toHaveProperty('aigc_watermark');
+    expect(h3.content).toEqual(
+      expect.arrayContaining([expect.objectContaining({ type: 'image_url', role: 'reference_image' })]),
+    );
+  }
 });

@@ -1,7 +1,34 @@
 import { definePublicModels } from '@shipwords/jobs/models';
-import { effectDraft, fullPriceEffect, jtDodEffect, launchEffect } from './src/site/effect-draft';
+import {
+  effectDraft,
+  fullPriceEffect,
+  jtDodEffect,
+  launchEffect,
+  rainbowBreathEffect,
+  stepping2027Effect,
+} from './src/site/effect-draft';
 
 export default definePublicModels([
+  {
+    id: 'stepping-2027-v1',
+    name: stepping2027Effect.name,
+    kind: 'video',
+    credits: stepping2027Effect.tiers[0].credits,
+    guest: false,
+    allowedParameters: [],
+    defaults: {},
+    maxReferences: 1,
+  },
+  {
+    id: 'rainbow-breath-v1',
+    name: rainbowBreathEffect.name,
+    kind: 'video',
+    credits: rainbowBreathEffect.tiers[0].credits,
+    guest: false,
+    allowedParameters: [],
+    defaults: {},
+    maxReferences: 1,
+  },
   {
     id: 'jt-dod-dance-v1',
     name: jtDodEffect.name,

@@ -1,6 +1,12 @@
 // Record substantive page updates individually so sitemap lastmod and review dates stay accurate.
 const MODIFIED: Record<string, string> = {
-  '/': '2026-12-17',
+  '/': '2026-12-19',
+  '/effects/stepping-into-2027': '2026-12-19',
+  '/effects/stepping-into-2027/sample': '2026-12-19',
+  '/guides/choose-a-photo-for-stepping-into-2027': '2026-12-19',
+  '/effects/rainbow-breath-effect': '2026-12-19',
+  '/effects/rainbow-breath-effect/sample': '2026-12-19',
+  '/guides/choose-a-photo-for-rainbow-breath-effect': '2026-12-19',
   '/effects/jt-dod-dance': '2026-12-17',
   '/effects/jt-dod-dance/sample': '2026-12-17',
   '/guides/choose-a-photo-for-jt-dod-dance': '2026-12-17',
@@ -21,7 +27,7 @@ const MODIFIED: Record<string, string> = {
   '/dmca': '2026-12-03',
 };
 
-export const SITE_UPDATED = '2026-12-17';
+export const SITE_UPDATED = '2026-12-19';
 
 export function pageModified(path: string): string {
   const watch = /^\/watch\/([^/]+)\//.exec(path);

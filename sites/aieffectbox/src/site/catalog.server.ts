@@ -135,11 +135,11 @@ export function validateEffectCatalog(effects: readonly Effect[], models: readon
               sample.height !== DELIVERY_FORMAT.height ||
               !composeFpsSet.has(sample.fps)) ||
           !effect.tiers.some((tier) => {
-            // H3 can append six frames of audio tail to 12-second clips.
+            // H3 can append 6–14 frames of audio/video tail (e.g. 6.58s on 6s clips, 12.25s on 12s clips).
             const delta = sample.seconds - tier.seconds;
             return (
               Math.abs(delta) <= 1 / sample.fps ||
-              (effect.pipeline === 'photo-reference' && delta === 0.25 && sample.fps === 24)
+              (effect.pipeline === 'photo-reference' && delta >= 0 && delta <= 0.6 && sample.fps === 24)
             );
           }) ||
           !sample.src.endsWith('.mp4') ||

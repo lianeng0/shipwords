@@ -327,6 +327,123 @@ export const SITE_GUIDES: readonly SiteGuide[] = [
       },
     ],
   },
+  {
+    slug: 'choose-a-photo-for-stepping-into-2027',
+    kicker: 'Photo guide',
+    title: 'How to choose a photo for Stepping Into 2027 AI',
+    description:
+      'Framing, lighting, and wardrobe tips for turning one adult photo into an 8-second Burn 2026 / Stepping Into 2027 New Year AI video.',
+    directAnswer:
+      'Use one sharp, front-facing portrait or three-quarter JPG, PNG, or WebP photo (up to 10 MB) of a single adult with even lighting on the face and visible shoulders or outerwear. Avoid sunglasses, heavy shadows, and group shots so the walk from burning 2026 into blazing 2027 fireworks keeps your likeness and outfit crisp.',
+    effectSlug: 'stepping-into-2027',
+    publishedOn: '2026-12-19',
+    reviewedOn: pageModified('/guides/choose-a-photo-for-stepping-into-2027'),
+    sections: [
+      {
+        heading: 'Best framing for the Burn 2026 → 2027 walk',
+        paragraphs: [
+          'Stepping Into 2027 starts at a medium-wide angle as you ignite giant metallic “2026” numerals, then tracks smoothly backward as you stride toward the camera in front of glowing “2027” numerals and fireworks.',
+          'Three-quarter and full-body photos give the model clear clues for both your face and your coat or jacket, while crisp head-and-shoulders portraits also transfer cleanly into the midnight avenue walk.',
+        ],
+        table: {
+          head: ['Detail', 'Works best', 'Avoid'],
+          rows: [
+            ['Subjects in frame', 'One centered adult', 'Group photos or pets beside you'],
+            [
+              'Framing',
+              'Chest-up, three-quarter, or full-body',
+              'Extreme close-up crops or tiny distant faces',
+            ],
+            ['Wardrobe', 'Distinct jacket, coat, or evening look', 'Blurry motion shots or heavy glare'],
+            [
+              'Lighting',
+              'Even daylight or warm indoor/street light',
+              'Sunglasses, masks, or pitch-black shadows',
+            ],
+            ['Output format', '8s 768 × 1344 @ 24 fps MP4 with audio', 'Watermarked screenshots'],
+          ],
+        },
+      },
+      {
+        heading: 'Sharing your New Year 2027 clip',
+        paragraphs: [
+          'Every render ships watermark-free with original native audio—lighter ignition, fiery bass drop, firework booms, and a brief orchestral-synth swell—so you can post straight to TikTok, Reels, or Shorts.',
+          'Review your finished clip in the dashboard before posting, confirm you had permission for the photo, and enable the platform’s AI-generated disclosure label.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Does my photo need to be taken at night?',
+        answer:
+          'No. Bright daylight and indoor portraits both work well—the model relights your outfit and face naturally to match the warm 2026 fireball and glowing 2027 fireworks.',
+      },
+      {
+        question: 'Can I upload a celebrity’s photo or someone under 18?',
+        answer:
+          'No. Only upload photos of yourself or adults who gave you permission. Do not upload photos of celebrities, public figures, or anyone under 18.',
+      },
+      {
+        question: 'How long is the clip and how many credits does it cost?',
+        answer:
+          'Each Stepping Into 2027 video is an 8-second 768 × 1344 vertical MP4 with original audio for 15 credits. Failed tasks return all 15 credits automatically.',
+      },
+    ],
+  },
+  {
+    slug: 'choose-a-photo-for-rainbow-breath-effect',
+    kicker: 'Selfie guide',
+    title: 'How to take a selfie for Rainbow Breath AI',
+    description:
+      'Framing, lighting, and background tips for turning one front-facing adult selfie into a glowing neon Rainbow Breath AI video.',
+    directAnswer:
+      'Choose one sharp, front-facing close-up or chest-up JPG, PNG, or WebP selfie (up to 10 MB) of a single adult looking straight into the lens with unobstructed lips and even lighting. Rainbow Breath keeps your real background and outfit intact while animating a glowing neon rainbow mist exhale.',
+    effectSlug: 'rainbow-breath-effect',
+    publishedOn: '2026-12-19',
+    reviewedOn: pageModified('/guides/choose-a-photo-for-rainbow-breath-effect'),
+    sections: [
+      {
+        heading: 'Selfie checklist for clean prismatic mist',
+        paragraphs: [
+          'Because Rainbow Breath preserves your real setting, close-up and chest-up smartphone portraits give the glowing cyan, magenta, gold, and violet vapor plenty of room to curl across the foreground and cast realistic color reflections on your face and shoulders.',
+          'Cozy warm rooms, twilight outdoor balconies, and clean neutral walls all produce vibrant contrast against the luminous mist.',
+        ],
+        table: {
+          head: ['Detail', 'Works best', 'Avoid'],
+          rows: [
+            ['Subjects in frame', 'One front-facing adult', 'Group selfies or overlapping faces'],
+            ['Camera angle', 'Eye-level close-up or chest-up', 'Steep side profile or cropped chin'],
+            ['Mouth & face', 'Clear lips, relaxed expression', 'Hands over mouth, masks, or sunglasses'],
+            ['Lighting', 'Soft bedroom lamps, dusk sky, or even daylight', 'Harsh overexposed flash'],
+            ['Output format', '~6.6s 768 × 1344 @ 24 fps MP4 with audio', 'Low-resolution screenshots'],
+          ],
+        },
+      },
+      {
+        heading: 'Audio options for TikTok and Reels',
+        paragraphs: [
+          'Each finished clip includes original breath shimmer and ethereal synth audio with no copyrighted song. You can post it as-is, or mute the clip audio inside TikTok or Reels if you prefer to pair a licensed platform sound permitted for your post.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Will Rainbow Breath replace my background?',
+        answer:
+          'No. The effect is designed to keep your real room, outdoor scene, outfit, and facial features intact while adding the animated rainbow mist and prismatic face reflections.',
+      },
+      {
+        question: 'Can I upload a celebrity’s photo or someone under 18?',
+        answer:
+          'No. Only upload photos of yourself or adults who gave you permission. Do not upload photos of celebrities, public figures, or anyone under 18.',
+      },
+      {
+        question: 'How many credits does one Rainbow Breath video cost?',
+        answer:
+          'Each Rainbow Breath video costs 15 credits (two clips from the $6.99 starter pack). Failed tasks return all 15 credits automatically.',
+      },
+    ],
+  },
 ];
 
 export function findGuide(slug: string): SiteGuide | undefined {

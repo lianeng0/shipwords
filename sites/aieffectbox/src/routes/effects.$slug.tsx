@@ -4,9 +4,17 @@ import { getAvailability } from '~/lib/availability';
 import { CelebrationPage } from '~/site/celebration-page';
 import { TikTokSoundAction } from '~/site/dance-download';
 import { DanceStudio } from '~/site/dance-studio';
-import { FULL_PRICE, findEffect, JT_DOD, visibleEffectFaq } from '~/site/effect-draft';
+import {
+  FULL_PRICE,
+  findEffect,
+  JT_DOD,
+  RAINBOW_BREATH,
+  STEPPING_2027,
+  visibleEffectFaq,
+} from '~/site/effect-draft';
 import { EffectTool } from '~/site/effect-tool';
 import { SITE_GUIDES } from '~/site/guides';
+import { SinglePhotoStudio } from '~/site/photo-effect-studio';
 import { EffectHeading, FactTable, FaqSection, ProductFacts } from '~/site/product-facts';
 import { EffectSamples } from '~/site/sample-video';
 import { breadcrumbJsonLd, faqJsonLd, howToJsonLd, siteHead, softwareAppJsonLd } from '~/site/seo';
@@ -40,7 +48,12 @@ export const Route = createFileRoute('/effects/$slug')({
     const { test, fullPricePaused, disabled } = await getAvailability();
     if (
       disabled.includes(effect.slug) ||
-      ((effect.slug === FULL_PRICE || effect.slug === JT_DOD) && !test && !effect.launched)
+      ((effect.slug === FULL_PRICE ||
+        effect.slug === JT_DOD ||
+        effect.slug === STEPPING_2027 ||
+        effect.slug === RAINBOW_BREATH) &&
+        !test &&
+        !effect.launched)
     )
       throw notFound();
     const available = effect.tiers.length > 0 && (effect.launched || test);
@@ -99,6 +112,18 @@ function EffectPage() {
       <EffectHeading effect={effect} />
       {effect.slug === JT_DOD ? (
         <DanceStudio effect={effect} test={test} />
+      ) : effect.slug === STEPPING_2027 ? (
+        <SinglePhotoStudio
+          effect={effect}
+          test={test}
+          photoHint="Use one sharp, front-facing portrait or full-body photo of one adult. Distinct jackets or coats catch the 2026 firelight and 2027 glow best."
+        />
+      ) : effect.slug === RAINBOW_BREATH ? (
+        <SinglePhotoStudio
+          effect={effect}
+          test={test}
+          photoHint="Use one clear, front-facing close-up or chest-up selfie of one adult with unobstructed lips. Your real background and outfit stay intact."
+        />
       ) : (
         <>
           <header className="effect-header">

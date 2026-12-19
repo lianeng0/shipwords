@@ -65,3 +65,12 @@ AIEffectBox 使用 `aieffectbox.com`。生产部署使用独立的 `aieffectbox`
 - 2026-12-17 用虚构成年测试照经 `jt-dod-dance-v2` 生产提示词与 `COMPOSE` 合成流程生成并公开舞房（`studio`）、球场（`court`）、屋顶（`rooftop`）3 条真实直出样片（720 × 1280、24 fps、10s、H.264/AAC、WebP 封面与英文 VTT），逐秒同屏对照原片确认动作卡点与四角无水印。
 - 暂停标记为本站 R2 的 `private/disabled/jt-dod-dance`，沿用统一的模板与样片暂停流程。
 - **发布前生产操作（需用户确认）**：① 上传 `solo-source-10s-silent.mp4` 与 `solo-beat-10s.m4a` 至生产 R2 `aieffectbox-outputs` 的 `assets/aieffectbox/jt-dod-dance/`；② 确认生产 Worker 已配置 `YIR_API_KEY`；③ 本机启动 Docker 执行生产 `pnpm run deploy` 应用 `COMPOSE` 首次 DO 迁移并线上实测 1 条真实任务。
+
+## Stepping Into 2027 与 Rainbow Breath（2026-12-19 评估与接入）
+
+- **选品评估结论**：
+  - **Stepping Into 2027（`/effects/stepping-into-2027`，上线）**：GB/欧美高分享率跨年热点（源片 `@kushd80/video/7719325626947095830` 3.6 万播、2,768 次转发），正值圣诞接力跨年（12 月 20 日–1 月 5 日）流量爆发窗口；Burn 2026 点燃火焰步入 2027 烟花属于纯 AI 图生视频刚需，B 类 MiniMax H3 实结约 `$0.81`/条，定价 15 credits（最大折扣包实收 `$2.80`），高毛利且无私有参考母带/原曲版权风险。
+  - **Rainbow Breath Effect（`/effects/rainbow-breath-effect`，上线）**：US 市场起量快（源片 `@elsanna6/video/7718850115489844510` 5 天由 8,234 播涨至 5.1 万播），已有垂直独立站验证付费需求，且无节日截止期可吃长尾；B 类 MiniMax H3 6s（实测成片 6.58s）实结约 `$0.61`/条，定价 15 credits，保留原场景与人脸并呼出霓虹彩虹雾气。
+  - **AI Car Transition（`/effects/ai-car-transition`，暂缓不上）**：源片 `@safa_9587/video/7716109621735345415` 来自 PK 地区、乌尔都语文案与印地语配乐，流量偏南亚免费 CapCut 模板，与 `$6.99+` 美元积分包付费意愿错配，且玩法碎片化、单图手遮镜头+方向盘转场穿帮率高。
+- **Stepping Into 2027 规格**：`/effects/stepping-into-2027`，模型 ID `stepping-2027-v1`，MiniMax H3 `reference_image`（`768P`、`9:16`、8s、`maxCost: 1.10`，15 credits），提交前需确认成人肖像授权。2026-12-19 用 3 张虚构成年测试照直出 `avenue-gold`、`winter-coat`、`emerald-coat` 三条样片（768 × 1344、24 fps、8.00s、H.264/AAC、原生火焰与烟花音效、WebP 封面与英文 VTT），逐帧核验 2026→2027 拼写准确、单人无多余人物/动物、四角无水印。暂停标记 `private/disabled/stepping-into-2027`。
+- **Rainbow Breath 规格**：`/effects/rainbow-breath-effect`，模型 ID `rainbow-breath-v1`，MiniMax H3 `reference_image`（`768P`、`9:16`、6s 请求/实测 6.58s、`maxCost: 0.85`，15 credits），提交前需确认成人肖像授权。2026-12-19 用 3 张虚构成年自拍直出 `cozy-bedroom`、`twilight-balcony`、`studio-portrait` 三条样片（768 × 1344、24 fps、6.58s、H.264/AAC、原生呼气与合成器音效、WebP 封面与英文 VTT），逐帧核验人脸与真实背景保留、彩虹雾气与光影自然、四角无水印。暂停标记 `private/disabled/rainbow-breath-effect`。

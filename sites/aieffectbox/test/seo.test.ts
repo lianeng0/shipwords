@@ -189,7 +189,7 @@ it('links each live video to one stable watch page and escapes XML', () => {
   const xml = videoMap(effects);
   const pages = buildSitemapEntries(effects).map((p) => p.path);
   const urls = live.flatMap((e) => e.samples?.map((s) => watchPath(e, s)) ?? []);
-  expect(new Set(urls).size).toBe(9);
+  expect(new Set(urls).size).toBe(15);
   expect(xml.match(/<video:video>/g)).toHaveLength(urls.length);
   for (const e of live)
     for (const sample of e.samples ?? []) {
@@ -239,4 +239,52 @@ it('publishes the solo v2 dance page, photo guide and three 10s samples from one
   const policyText =
     'Only upload photos of yourself or adults who gave you permission. Do not upload photos of celebrities, public figures, or anyone under 18.';
   expect(dance.faq?.some((item) => item.answer.includes(policyText))).toBe(true);
+});
+
+it('publishes Stepping Into 2027 and Rainbow Breath with guides, samples, and compliant metadata', () => {
+  const cases = [
+    {
+      slug: 'stepping-into-2027',
+      modelId: 'stepping-2027-v1',
+      seconds: 8,
+      guide: '/guides/choose-a-photo-for-stepping-into-2027',
+      samples: ['avenue-gold', 'winter-coat', 'emerald-coat'],
+      featureMatch: '2027',
+    },
+    {
+      slug: 'rainbow-breath-effect',
+      modelId: 'rainbow-breath-v1',
+      seconds: 6,
+      guide: '/guides/choose-a-photo-for-rainbow-breath-effect',
+      samples: ['cozy-bedroom', 'twilight-balcony', 'studio-portrait'],
+      featureMatch: 'rainbow mist',
+    },
+  ] as const;
+  const sitemap = buildSitemapEntries().map((entry) => entry.path);
+  const llms = buildLlmsPayload().pages.map((entry) => entry.path);
+  const policyText =
+    'Only upload photos of yourself or adults who gave you permission. Do not upload photos of celebrities, public figures, or anyone under 18.';
+
+  for (const item of cases) {
+    const effect = effects.find((entry) => entry.slug === item.slug)!;
+    const path = `/effects/${item.slug}`;
+    expect(effect.launched).toBe(true);
+    expect(`${effect.name} | AIEffectBox`.length).toBeLessThanOrEqual(60);
+    expect(effect.description.length).toBeLessThanOrEqual(155);
+    expect(effect.tiers.map((t) => [t.id, t.credits, t.seconds, t.modelId])).toEqual([
+      ['solo', 15, item.seconds, item.modelId],
+    ]);
+    const urls = [
+      path,
+      `${path}/sample`,
+      item.guide,
+      ...item.samples.map((id) => `/watch/${item.slug}/${id}`),
+    ];
+    expect(sitemap).toEqual(expect.arrayContaining(urls));
+    expect(llms).toEqual(expect.arrayContaining(urls));
+    expect(softwareAppJsonLd(effect, path).featureList.join(' ').toLowerCase()).toContain(
+      item.featureMatch.toLowerCase(),
+    );
+    expect(effect.faq?.some((faq) => faq.answer.includes(policyText))).toBe(true);
+  }
 });
