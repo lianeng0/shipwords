@@ -123,9 +123,9 @@ export const SITE_GUIDES: readonly SiteGuide[] = [
     slug: 'santa-caught-on-camera-in-real-life',
     kicker: 'AI sample & honest guide',
     title: 'Santa Caught on Camera in Real Life: Real Footage vs. AI Sample',
-    seoTitle: 'Santa Caught on Camera in Real Life: Watch AI Footage',
+    seoTitle: 'Santa Caught on Camera in Real Life? Real vs. AI Footage',
     description:
-      'Watch an unedited AI sample of Santa caught on camera, see how realistic AI footage is made from 1 room photo, and preview free in your browser — no app.',
+      'Is the Santa footage real? See an unedited AI Santa clip, learn how it was made from 1 room photo, and preview your own Christmas Eve video free — no app.',
     directAnswer:
       'A Santa sighting on a doorbell or security camera is either staged in costume, edited with a 2D overlay, or generated with AI. The unedited AI sample on this page was made from one empty room photo — no app download needed.',
     ctaPath: '/',

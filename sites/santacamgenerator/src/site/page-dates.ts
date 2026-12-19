@@ -13,7 +13,7 @@ const MODIFIED: Record<string, string> = {
   '/pricing': '2026-12-13',
   '/about': '2026-12-08',
   '/guides/how-to-make-santa-caught-on-camera-video': '2026-12-12',
-  '/guides/santa-caught-on-camera-in-real-life': '2026-12-17',
+  '/guides/santa-caught-on-camera-in-real-life': '2026-12-19',
   '/guides/photo-privacy': '2026-12-08',
   '/privacy': '2026-12-13',
   '/terms': '2026-12-08',

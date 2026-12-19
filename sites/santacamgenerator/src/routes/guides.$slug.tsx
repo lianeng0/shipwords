@@ -94,6 +94,11 @@ function GuidePage() {
           </span>
         </div>
 
+        <div className="direct-answer">
+          <strong>Quick answer</strong>
+          <p>{guide.directAnswer}</p>
+        </div>
+
         {example && (
           <section className="guide-hero-demo" aria-labelledby="guide-hero-sample-heading">
             <h2 id="guide-hero-sample-heading" className="guide-hero-heading">
@@ -103,14 +108,13 @@ function GuidePage() {
               Turn sound on to hear Santa say Maya and Liam’s names. Turn 1 empty room photo into your own
               realistic {DEFAULT_TIER.seconds}s AI security-cam clip from your browser, no app download.
             </p>
-            <SampleVideoCard sample={example} />
             <div className="guide-hero-cta">
               <div className="studio-actions">
                 <Link
                   to="/"
                   hash="generator"
                   className="button button-lg"
-                  onClick={() => track('guide_generator_click', { ui_location: 'living_room_example' })}
+                  onClick={() => track('guide_generator_click', { ui_location: 'real_life_above_sample' })}
                 >
                   {ctaLabel}
                 </Link>
@@ -122,13 +126,16 @@ function GuidePage() {
                   : '1 room photo · Free on-device browser preview · No app download'}
               </p>
             </div>
+            <SampleVideoCard sample={example} />
+            <p>
+              Planning a Christmas Eve surprise? Follow the{' '}
+              <Link to="/guides/$slug" params={{ slug: 'christmas-eve-santa-camera' }}>
+                Christmas Eve Santa camera checklist
+              </Link>{' '}
+              to prepare the room photo and save your clip ahead of time.
+            </p>
           </section>
         )}
-
-        <div className="direct-answer">
-          <strong>Quick answer</strong>
-          <p>{guide.directAnswer}</p>
-        </div>
 
         {example && (
           <section>
