@@ -3,7 +3,7 @@ import { useCheckout } from '@shipwords/core/react/account';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { getAvailability } from '~/lib/availability';
 import { track } from '~/lib/track';
-import { launchEffect } from '~/site/effect-draft';
+import { effects, launchEffect } from '~/site/effect-draft';
 import { EmailSignIn } from '~/site/email-sign-in';
 import { PackExamples } from '~/site/pack-examples';
 import { Breadcrumbs, FaqSection } from '~/site/product-facts';
@@ -74,7 +74,8 @@ export const Route = createFileRoute('/pricing')({
 });
 
 function Pricing() {
-  const { commerce, test, checkout } = Route.useLoaderData();
+  const { commerce, test, checkout, disabled } = Route.useLoaderData();
+  const liveEffects = effects.filter((effect) => effect.launched && !disabled.includes(effect.slug));
   const returnTo = safeRelativePath(Route.useSearch().return, '/dashboard');
   const session = useViewer();
   const { balance } = useBalance(session.data?.user.id);
@@ -125,7 +126,7 @@ function Pricing() {
                   {isPopular && <span className="plan-badge">Most popular</span>}
                   <div className="plan-name">{product.name}</div>
                   <p className="plan-price">{formatMoney(product.price.amount, product.price.currency)}</p>
-                  <PackExamples product={product} />
+                  <PackExamples product={product} catalog={liveEffects} />
                   <p className="plan-meta">One-time purchase · Never expires</p>
                   <div className="plan-actions">
                     {checkout && (

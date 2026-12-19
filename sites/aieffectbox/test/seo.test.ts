@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { crawlRules, httpsRedirect } from '../src/site/crawl.server';
 import { soundQrDataUrl } from '../src/site/dance-download';
-import { effects, launchEffect, visibleEffectFaq } from '../src/site/effect-draft';
+import { effectCardTitle, effects, launchEffect, visibleEffectFaq } from '../src/site/effect-draft';
 import { findGuide, SITE_GUIDES } from '../src/site/guides';
 import {
   articleJsonLd,
@@ -9,13 +9,17 @@ import {
   buildLlmsPayload,
   buildSitemapEntries,
   faqJsonLd,
+  homeDescription,
+  homeFaq,
   organizationJsonLd,
+  perClipRange,
   siteHead,
   softwareAppJsonLd,
   videoJsonLd,
   watchPath,
 } from '../src/site/seo';
 import { videoMap } from '../src/site/video-map.server';
+import wranglerRaw from '../wrangler.jsonc?raw';
 
 describe('aieffectbox SEO and GEO outputs', () => {
   it('upgrades production reads without changing paths, queries or local requests', () => {
@@ -294,8 +298,25 @@ it('publishes Stepping Into 2027 and Rainbow Breath with guides, samples, and co
     'rainbow-breath-effect',
     'jt-dod-dance',
   ]);
+  const desc = homeDescription(published);
+  expect(desc.length).toBeLessThanOrEqual(155);
+  expect(desc).toContain(effectCardTitle(published[0]!));
+
+  const faqAll = homeFaq(published);
+  expect(faqAll.some((item) => item.answer.includes('$2.80'))).toBe(true);
+  expect(faqAll.some((item) => item.answer.includes('Stepping Into 2027'))).toBe(true);
+  const faqPaused = homeFaq(published.filter((entry) => entry.slug !== 'stepping-into-2027'));
+  expect(faqPaused.some((item) => item.answer.includes('Stepping Into 2027'))).toBe(false);
+
+  expect(perClipRange(15)).toBe('$2.80–$3.50 / clip');
+  expect(perClipRange(30)).toBe('$5.60–$6.99 / clip');
+
   for (const effect of published) {
     expect(effect.cardTitle).toBeTruthy();
     expect(effect.shortInput).toBeTruthy();
+    expect(effect.featureList?.length).toBeGreaterThan(0);
+    if (effect.illustration?.src && !effect.illustration.src.startsWith('/samples/')) {
+      expect(wranglerRaw).toContain(`"${effect.illustration.src}"`);
+    }
   }
 });

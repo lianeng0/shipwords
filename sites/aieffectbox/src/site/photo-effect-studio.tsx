@@ -1,5 +1,5 @@
 import site from '../../site.config';
-import type { Effect } from './effect-draft';
+import { type Effect, effectDurationLabel } from './effect-draft';
 import { PhotoPreview } from './photo-preview';
 import { formatMoney, perClipEstimate } from './seo';
 import { JobStarted, useStudio } from './studio';
@@ -22,7 +22,7 @@ export function SinglePhotoStudio({
     <section className="dance-studio" aria-label={`${effect.name} studio`}>
       <header className="effect-header">
         <p className="kicker">
-          One photo · {tier.seconds}s · {tier.credits} credits
+          One photo · {effectDurationLabel(effect)} · {tier.credits} credits
         </p>
         <h1>{effect.name}</h1>
         <p className="lead">{effect.description}</p>

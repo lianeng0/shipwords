@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
-import { type Effect, effectCardTitle, effects, validCaption } from './effect-draft';
+import { type Effect, validCaption } from './effect-draft';
 import { PhotoPreview } from './photo-preview';
-import { EffectHeading, FaqSection, ProductFacts } from './product-facts';
+import { EffectHeading, FaqSection, MoreEffects, ProductFacts } from './product-facts';
 import { EffectSamples } from './sample-video';
 import { CONTACT_EMAIL } from './seo';
 import { JobStarted, useStudio } from './studio';
@@ -228,34 +228,7 @@ export function CelebrationPage({
         </p>
       </section>
       <FaqSection items={effect.faq ?? []} />
-      {effects.some((c) => c.slug !== effect.slug && c.launched && !disabled.includes(c.slug)) && (
-        <section className="band">
-          <div className="band-head">
-            <p className="kicker">Use your credits across templates</p>
-            <h2>More AI video effects</h2>
-          </div>
-          <ul className="card-grid">
-            {effects
-              .filter((c) => c.slug !== effect.slug && c.launched && !disabled.includes(c.slug))
-              .map((item) => {
-                const tier = item.tiers[0]!;
-                return (
-                  <li key={item.slug} className="effect-card">
-                    <span className="card-tag">
-                      {item.badge ? `${item.badge} · ` : ''}
-                      {tier.seconds}s · {tier.credits} credits
-                    </span>
-                    <h3>{effectCardTitle(item)}</h3>
-                    <p>{item.description}</p>
-                    <Link to="/effects/$slug" params={{ slug: item.slug }} className="card-link">
-                      Try {effectCardTitle(item)} →
-                    </Link>
-                  </li>
-                );
-              })}
-          </ul>
-        </section>
-      )}
+      <MoreEffects currentSlug={effect.slug} disabled={disabled} />
       <footer className="band">
         <p>
           This independent AI-generated parody is not affiliated with, sponsored by or endorsed by any

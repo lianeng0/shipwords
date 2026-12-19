@@ -53,6 +53,10 @@ export interface Effect {
   badge?: string;
   /** Concise photo requirement shown in catalog cards and comparison tables. */
   shortInput?: string;
+  /** Measured display duration label when H3 appends tail frames (e.g. "~6.6s"); defaults to `${tier.seconds}s`. */
+  displaySeconds?: string;
+  /** Structured feature list for SoftwareApplication JSON-LD. */
+  featureList?: readonly string[];
   description: string;
   launched: boolean;
   /** Generation pipeline class: A-class 'reference-edit' (Yir Kling + COMPOSE + check), B-class 'photo-reference' or 'first-frame-greeting' (MiniMax H3). */
@@ -111,7 +115,13 @@ export const fullPriceEffect = {
   slug: FULL_PRICE,
   name: 'He Wanna Pay Full Price AI Video Generator',
   cardTitle: 'He Wanna Pay Full Price',
-  shortInput: '2–3 photos (people or pets)',
+  shortInput: '2–3 photos',
+  featureList: [
+    'Two salespeople and an optional customer',
+    'Original synthetic voices and celebration chant',
+    'Optional caption, 9:16 or 16:9 MP4',
+    'About 12 seconds with original AI-generated audio',
+  ],
   pipeline: 'photo-reference',
   maxPhotos: 3,
   format: 'MP4 with AI voices and music · 9:16 portrait or 16:9 landscape',
@@ -252,7 +262,12 @@ export const jtDodEffect = {
   name: 'JT DOD Dance AI Generator',
   cardTitle: 'JT DOD Dance AI',
   badge: 'Trending',
-  shortInput: '1 full-body adult photo',
+  shortInput: '1 full-body photo',
+  featureList: [
+    'One full-body photo of one adult',
+    'Reference-locked solo dance with an original AI beat and silent MP4',
+    '10-second 720 × 1280 vertical 24 fps MP4',
+  ],
   pipeline: 'reference-edit',
   requireAdultConsent: true,
   maxPhotos: 1,
@@ -393,6 +408,11 @@ export const stepping2027Effect = {
   cardTitle: 'Stepping Into 2027',
   badge: 'New · 2027',
   shortInput: '1 adult photo',
+  featureList: [
+    'One portrait or full-body photo of one adult',
+    'Burn 2026 fireball ignition, slow-motion walk, blazing 2027 numerals and fireworks',
+    '8-second 768 × 1344 vertical 24 fps MP4 with original cinematic audio, no watermark',
+  ],
   pipeline: 'photo-reference',
   requireAdultConsent: true,
   maxPhotos: 1,
@@ -516,6 +536,12 @@ export const rainbowBreathEffect = {
   cardTitle: 'Rainbow Breath Effect',
   badge: 'New',
   shortInput: '1 adult selfie',
+  displaySeconds: '~6.6s',
+  featureList: [
+    'One front-facing close-up or chest-up selfie of one adult',
+    'Glowing neon rainbow mist exhale with prismatic face reflections and original background kept intact',
+    '~6.6s 768 × 1344 vertical 24 fps MP4 with original shimmer audio, no watermark',
+  ],
   pipeline: 'photo-reference',
   requireAdultConsent: true,
   maxPhotos: 1,
@@ -614,7 +640,14 @@ export const santaEffect = {
   slug: 'santa-caught-on-camera-generator',
   name: 'Santa Caught on Camera Generator',
   cardTitle: 'Santa Caught on Camera',
-  shortInput: '1 empty room photo',
+  shortInput: '1 room photo',
+  featureList: [
+    'Single room photo input (JPG, PNG, or WebP up to 10 MB)',
+    'Spoken English Christmas greeting with 1 to 3 first names',
+    '8-second security-camera style video with native audio',
+    'Automatic source photo expiry within 24 hours and instant dashboard deletion',
+    'Automatic credit return on failed generation tasks',
+  ],
   pipeline: 'first-frame-greeting',
   description:
     'Use one photo of your room to create a Christmas Eve security-camera clip where Santa leaves a gift and says up to three children’s first names.',
@@ -729,56 +762,60 @@ export const santaEffect = {
   ],
 } as const satisfies Effect;
 
-// Order launched effects by current demand/freshness so homepage, LCP preload, ItemList and comparison table stay aligned.
-// Keep photo-dance (unpublished draft) at index 0 for effectDraft compatibility.
-export const effects: readonly Effect[] = [
-  {
-    slug: 'photo-dance',
-    name: 'Photo Dance',
-    pipeline: 'reference-edit',
-    format: '720 × 1280 vertical MP4 at 30 fps',
-    facts: [['Input photo', 'One clear portrait with one visible face.']],
-    description: 'Make a vertical dance video from a single portrait.',
-    launched: false,
-    guide: {
-      slug: 'choose-a-photo-for-photo-dance',
-      title: 'How to choose a photo for Photo Dance',
-      paragraphs: [
-        'Start with a sharp portrait of one person. Make sure the face is visible and there is light on both sides.',
-        'Choose a JPG, PNG or WebP up to 10 MB. Use the on-device preview to check the framing before starting a video.',
-      ],
-    },
-    faq: [
-      {
-        question: 'What kind of photo should I use?',
-        answer: 'Use a clear JPG, PNG or WebP portrait with one visible face, up to 10 MB.',
-      },
-      {
-        question: 'How long can I download my video?',
-        answer:
-          'Finished videos are available for seven days. You can remove task media earlier from your dashboard.',
-      },
-      {
-        question: 'What happens if my task fails?',
-        answer: 'Credits used for a failed task are returned. Payment refunds are handled separately.',
-      },
-    ],
-    tiers: [
-      { id: 'standard', name: 'Full video', version: 1, seconds: 12, credits: 30, modelId: 'photo-dance-v1' },
+export const photoDanceEffect = {
+  slug: 'photo-dance',
+  name: 'Photo Dance',
+  pipeline: 'reference-edit',
+  format: '720 × 1280 vertical MP4 at 30 fps',
+  facts: [['Input photo', 'One clear portrait with one visible face.']],
+  description: 'Make a vertical dance video from a single portrait.',
+  launched: false,
+  guide: {
+    slug: 'choose-a-photo-for-photo-dance',
+    title: 'How to choose a photo for Photo Dance',
+    paragraphs: [
+      'Start with a sharp portrait of one person. Make sure the face is visible and there is light on both sides.',
+      'Choose a JPG, PNG or WebP up to 10 MB. Use the on-device preview to check the framing before starting a video.',
     ],
   },
+  faq: [
+    {
+      question: 'What kind of photo should I use?',
+      answer: 'Use a clear JPG, PNG or WebP portrait with one visible face, up to 10 MB.',
+    },
+    {
+      question: 'How long can I download my video?',
+      answer:
+        'Finished videos are available for seven days. You can remove task media earlier from your dashboard.',
+    },
+    {
+      question: 'What happens if my task fails?',
+      answer: 'Credits used for a failed task are returned. Payment refunds are handled separately.',
+    },
+  ],
+  tiers: [
+    { id: 'standard', name: 'Full video', version: 1, seconds: 12, credits: 30, modelId: 'photo-dance-v1' },
+  ],
+} as const satisfies Effect;
+
+// Order launched effects by current demand/freshness so homepage cards, ItemList and comparison table stay aligned.
+export const effects: readonly Effect[] = [
   stepping2027Effect,
   rainbowBreathEffect,
   jtDodEffect,
   santaEffect,
   fullPriceEffect,
+  photoDanceEffect,
 ];
 
-export const effectDraft = effects[0]!;
+export const effectDraft = photoDanceEffect;
 export const findEffect = (slug: string) => effects.find((effect) => effect.slug === slug);
 export const launchEffect = santaEffect;
 export function effectCardTitle(effect: Pick<Effect, 'name' | 'cardTitle'>) {
   return effect.cardTitle ?? effect.name.replace(' AI Video Generator', '').replace(' Generator', '');
+}
+export function effectDurationLabel(effect: Pick<Effect, 'displaySeconds' | 'tiers'>) {
+  return effect.displaySeconds ?? `${effect.tiers[0]?.seconds ?? 0}s`;
 }
 
 export const PHOTO_FORMATS = ['image/jpeg', 'image/png', 'image/webp'];

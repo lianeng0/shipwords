@@ -77,10 +77,12 @@ function AboutPage() {
 
         <h2>AI disclosure and family safety</h2>
         <p>
-          Every clip created on AIEffectBox is fictional AI-generated video. For the Santa Caught on Camera
-          Generator, we instruct users to upload an empty room photo without people and to provide only first
-          names with parent or guardian permission. When sharing finished clips where viewers could mistake
-          them for real home-camera footage, label them clearly as AI-generated.
+          Every clip created on AIEffectBox is fictional AI-generated video. For single-photo adult portrait
+          effects (such as Stepping Into 2027, Rainbow Breath, and JT DOD Dance), only upload photos of
+          yourself or adults who gave permission—never celebrities, public figures, or anyone under 18. For
+          the Santa Caught on Camera Generator, upload an empty room photo without people and provide only
+          first names with parent or guardian permission. When sharing finished clips where viewers could
+          mistake them for real footage, label them clearly as AI-generated.
         </p>
 
         <h2>Privacy and automatic cleanup</h2>

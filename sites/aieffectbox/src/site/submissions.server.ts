@@ -293,10 +293,10 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
       return errorResponse(402, 'insufficient_credits', 'You need more credits to start this task.');
     throw error;
   }
-  if (options)
+  if (options || effect.requireAdultConsent)
     console.info(
       JSON.stringify({
-        event: 'cast_consent',
+        event: options ? 'cast_consent' : 'adult_consent',
         at: now,
         userId,
         slug: effect.slug,

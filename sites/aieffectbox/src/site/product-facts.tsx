@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import site from '../../site.config';
-import { type Effect, launchEffect } from './effect-draft';
+import { type Effect, effectCardTitle, effectDurationLabel, effects, launchEffect } from './effect-draft';
 import { formatReviewDate, pageModified } from './page-dates';
 import { formatPackSummary } from './seo';
 
@@ -104,8 +104,11 @@ export function ProductFacts({ effect = launchEffect }: { effect?: Effect }) {
     ...effect.tiers.map((tier) => [
       tier.name,
       <>
-        {tier.seconds} seconds · {tier.credits} credits per video.{' '}
-        <Link to="/pricing" search={{ return: '/effects/' + effect.slug }}>
+        {effect.tiers.length === 1 && effect.displaySeconds
+          ? `${effect.displaySeconds} clip`
+          : `${tier.seconds} seconds`}{' '}
+        · {tier.credits} credits per video.{' '}
+        <Link to="/pricing" search={{ return: `/effects/${effect.slug}` }}>
           Credit packs
         </Link>{' '}
         · {formatPackSummary()}
@@ -126,5 +129,45 @@ export function ProductFacts({ effect = launchEffect }: { effect?: Effect }) {
     <div className="facts-block">
       <FactTable head={['Detail', 'Specification']} rows={rows} />
     </div>
+  );
+}
+
+export function MoreEffects({
+  currentSlug,
+  disabled = [],
+}: {
+  currentSlug: string;
+  disabled?: readonly string[];
+}) {
+  const more = effects.filter(
+    (candidate) => candidate.slug !== currentSlug && candidate.launched && !disabled.includes(candidate.slug),
+  );
+  if (!more.length) return null;
+  return (
+    <section className="band">
+      <div className="band-head">
+        <p className="kicker">Use your credits across templates</p>
+        <h2>More AI video effects</h2>
+      </div>
+      <ul className="card-grid">
+        {more.map((item) => {
+          const tier = item.tiers[0]!;
+          const title = effectCardTitle(item);
+          return (
+            <li key={item.slug} className="effect-card">
+              <span className="card-tag">
+                {item.badge ? `${item.badge} · ` : ''}
+                {effectDurationLabel(item)} · {tier.credits} credits
+              </span>
+              <h3>{title}</h3>
+              <p>{item.description}</p>
+              <Link to="/effects/$slug" params={{ slug: item.slug }} className="card-link">
+                Try {title} →
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

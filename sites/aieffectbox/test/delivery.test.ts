@@ -665,9 +665,20 @@ it('plans MiniMax H3 single-photo jobs for Stepping Into 2027 and Rainbow Breath
       await api.OUTPUTS.delete(pauseKey);
     }
     expect((await getBalance(db, userId)).available).toBe(30);
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
     const created = await start(intent);
     expect(created.status).toBe(202);
     const { jobId } = await created.json<{ jobId: string }>();
+    const logged = info.mock.calls.map(([line]) => String(line));
+    info.mockRestore();
+    expect(
+      logged.some(
+        (line) =>
+          line.includes('"event":"adult_consent"') &&
+          line.includes(`"slug":"${item.slug}"`) &&
+          line.includes(`"jobId":"${jobId}"`),
+      ),
+    ).toBe(true);
     expect((await getBalance(db, userId)).available).toBe(15);
     const job = (await loadJob(db, jobId))!;
     expect(job.modelId).toBe(item.modelId);

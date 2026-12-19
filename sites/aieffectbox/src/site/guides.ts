@@ -207,7 +207,7 @@ export const SITE_GUIDES: readonly SiteGuide[] = [
         heading: 'Permissions and family safety rules',
         paragraphs: [
           'Only upload photos you have permission to use. For the Santa Caught on Camera Generator, upload a photo of the room by itself—never a child’s photo—and enter only first names with parent or guardian permission.',
-          'For a phone-store celebration, use two or three photos with permission from everyone pictured. Do not upload public figures. We record consent with the account, time and template. The generation provider receives the photos and optional caption.',
+          'For single-photo adult portrait effects (Stepping Into 2027, Rainbow Breath, JT DOD Dance), upload one photo of yourself or an adult who gave permission—never celebrities, public figures, or anyone under 18. For phone-store celebrations, use two or three photos with permission from everyone pictured. We record consent with the account, time, and template. Single-photo portrait effects and phone-store celebrations send your photos to MiniMax H3; JT DOD Dance sends your photo through Yir to Kling 4.0 Flash.',
           'Captions and names are cleared when task media is purged. See our privacy policy for the timing. Clear a restored draft or sign out to remove saved checkout data.',
         ],
       },
@@ -440,7 +440,7 @@ export const SITE_GUIDES: readonly SiteGuide[] = [
       {
         question: 'How many credits does one Rainbow Breath video cost?',
         answer:
-          'Each Rainbow Breath video costs 15 credits (two clips from the $6.99 starter pack). Failed tasks return all 15 credits automatically.',
+          'Each Rainbow Breath video costs 15 credits from any one-time credit pack. Failed tasks return all 15 credits automatically.',
       },
     ],
   },

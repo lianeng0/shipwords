@@ -1,6 +1,6 @@
 import { absoluteUrl, type LlmsPage, type PageMeta, pageHead } from '@shipwords/core/seo';
 import site from '../../site.config';
-import { type Effect, effects, FULL_PRICE, JT_DOD, RAINBOW_BREATH, STEPPING_2027 } from './effect-draft';
+import { type Effect, effectCardTitle, effects } from './effect-draft';
 import { publishedGuides } from './guides';
 import { pageModified } from './page-dates';
 
@@ -27,6 +27,98 @@ export function perClipEstimate(creditsPerClip: number, pack: (typeof site.produ
   const clips = pack.credits / creditsPerClip;
   if (!Number.isFinite(clips) || clips <= 0) return '';
   return `${formatMoney(Math.round(pack.price.amount / clips), pack.price.currency)} / clip`;
+}
+
+export function perClipRange(creditsPerClip: number): string {
+  const values = site.products
+    .map((pack) => {
+      const clips = pack.credits / creditsPerClip;
+      return Number.isFinite(clips) && clips > 0 ? Math.round(pack.price.amount / clips) : null;
+    })
+    .filter((value): value is number => value !== null);
+  if (values.length === 0) return '';
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const currency = site.products[0]?.price.currency ?? 'usd';
+  return min === max
+    ? `${formatMoney(min, currency)} / clip`
+    : `${formatMoney(min, currency)}–${formatMoney(max, currency)} / clip`;
+}
+
+export function homeDescription(list: readonly Effect[]): string {
+  const fallback =
+    'Turn your photos into viral AI videos with sound. Watch real samples, pick a template, and download a watermark-free MP4.';
+  if (!list.length) return fallback;
+  const prefix = 'AI video effects from photos: ';
+  const suffix = ' & more. Real samples, no watermark, one-time credits.';
+  for (const count of [3, 2, 1]) {
+    const names = list.slice(0, count).map(effectCardTitle).join(', ');
+    const candidate = `${prefix}${names}${suffix}`;
+    if (candidate.length <= 155) return candidate;
+  }
+  return fallback;
+}
+
+export function homeFaq(list: readonly Effect[]) {
+  const creditTiers = [
+    ...new Set(
+      list
+        .map((e) => e.tiers[0]?.credits)
+        .filter((credits): credits is number => typeof credits === 'number' && credits > 0),
+    ),
+  ].sort((a, b) => a - b);
+  const lowestCredits = creditTiers[0];
+  const minCents =
+    lowestCredits === undefined
+      ? null
+      : Math.min(
+          ...site.products.map((pack) => Math.round(pack.price.amount / (pack.credits / lowestCredits))),
+        );
+  const tierSummary =
+    creditTiers.length > 1
+      ? `Effects cost ${creditTiers.slice(0, -1).join(', ')} or ${creditTiers.at(-1)} credits each.`
+      : creditTiers.length === 1
+        ? `Effects cost ${creditTiers[0]} credits each.`
+        : 'Each effect shows its exact credit cost before you generate.';
+  const fromPrice =
+    minCents !== null && lowestCredits !== undefined
+      ? ` (from ${formatMoney(minCents, site.products[0]?.price.currency ?? 'usd')} per ${lowestCredits}-credit clip)`
+      : '';
+  const names = list.map(effectCardTitle);
+  const liveListText =
+    names.length > 1
+      ? `${names.slice(0, -1).join(', ')}, and ${names.at(-1)}`
+      : (names[0] ?? 'every live effect on AIEffectBox');
+
+  return [
+    {
+      question: 'Do I need to record a video or write prompts?',
+      answer:
+        'No. Choose an effect and upload the photo it asks for (JPG, PNG, or WebP up to 10 MB). Each template handles lighting, motion, and sound automatically.',
+    },
+    {
+      question: 'What does an AI video cost?',
+      answer: `${tierSummary} One-time packs are ${formatPackSummary()}${fromPrice}. Purchased credits never expire, and failed tasks return credits automatically.`,
+    },
+    ...(names.length
+      ? [
+          {
+            question: 'Which effects are included?',
+            answer: `Your credits work across every live effect on AIEffectBox—currently ${liveListText}.`,
+          },
+        ]
+      : []),
+    {
+      question: 'Where do my photos go?',
+      answer:
+        'Previews stay on your device until you submit. Uploaded photos expire within 24 hours. Finished videos stay private to your account for seven days and can be deleted immediately.',
+    },
+    {
+      question: 'Are there watermarks on finished videos?',
+      answer:
+        'No. Finished clips download without visible watermarks. Only upload photos you have permission to use and disclose that your clip is AI-generated when sharing.',
+    },
+  ];
 }
 
 export interface SitePageMeta extends PageMeta {
@@ -141,47 +233,12 @@ export function howToJsonLd(name: string, steps: readonly string[], image?: stri
 }
 
 export function softwareAppJsonLd(effect: Effect, path: string) {
-  const tier = effect.tiers[0];
-  const featureList =
-    effect.slug === JT_DOD
-      ? [
-          'One full-body photo of one adult',
-          'Reference-locked solo dance with an original AI beat and silent MP4',
-          '10-second 720 × 1280 vertical 24 fps MP4',
-        ]
-      : effect.slug === STEPPING_2027
-        ? [
-            'One portrait or full-body photo of one adult',
-            'Burn 2026 fireball ignition, slow-motion walk, blazing 2027 numerals and fireworks',
-            '8-second 768 × 1344 vertical 24 fps MP4 with original cinematic audio, no watermark',
-          ]
-        : effect.slug === RAINBOW_BREATH
-          ? [
-              'One front-facing close-up or chest-up selfie of one adult',
-              'Glowing neon rainbow mist exhale with prismatic face reflections and original background kept intact',
-              '6.6-second 768 × 1344 vertical 24 fps MP4 with original shimmer audio, no watermark',
-            ]
-          : effect.slug === FULL_PRICE
-            ? [
-                'Two salespeople and an optional customer',
-                'Original synthetic voices and celebration chant',
-                'Optional caption, 9:16 or 16:9 MP4',
-                'About 12 seconds with original AI-generated audio',
-              ]
-            : effect.namedGreeting
-              ? [
-                  'Single room photo input (JPG, PNG, or WebP up to 10 MB)',
-                  'Spoken English Christmas greeting with 1 to 3 first names',
-                  `${tier?.seconds ?? 8}-second security-camera style video with native audio`,
-                  'Automatic source photo expiry within 24 hours and instant dashboard deletion',
-                  'Automatic credit return on failed generation tasks',
-                ]
-              : [
-                  'Single portrait photo input (JPG, PNG, or WebP up to 10 MB)',
-                  '720 × 1280 vertical 30 fps MP4 delivery',
-                  'Automatic source photo expiry within 24 hours and instant dashboard deletion',
-                  'Automatic credit return on failed generation tasks',
-                ];
+  const featureList = effect.featureList ?? [
+    'Single portrait photo input (JPG, PNG, or WebP up to 10 MB)',
+    '720 × 1280 vertical 30 fps MP4 delivery',
+    'Automatic source photo expiry within 24 hours and instant dashboard deletion',
+    'Automatic credit return on failed generation tasks',
+  ];
 
   return {
     '@type': 'SoftwareApplication',
@@ -331,7 +388,7 @@ export function buildLlmsPayload(catalog = effects): { summary: string; pages: L
       title: 'Privacy policy',
       path: '/privacy',
       description:
-        'How accounts, room, dance and cast photos, captions, first names, 24-hour source expiry, and 7-day video retention are handled.',
+        'How accounts, adult portraits/selfies, room, dance and cast photos, captions, first names, 24-hour source expiry, and 7-day video retention are handled.',
     },
     {
       title: 'Refund policy',

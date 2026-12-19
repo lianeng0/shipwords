@@ -2,7 +2,7 @@ import { absoluteUrl } from '@shipwords/core/seo';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { getAvailability } from '~/lib/availability';
 import { track } from '~/lib/track';
-import { type Effect, effectCardTitle, effects } from '~/site/effect-draft';
+import { effectCardTitle, effectDurationLabel, effects } from '~/site/effect-draft';
 import { publishedGuides } from '~/site/guides';
 import { PackExamples } from '~/site/pack-examples';
 import { FaqSection } from '~/site/product-facts';
@@ -11,10 +11,11 @@ import {
   DEFAULT_OG_IMAGE,
   faqJsonLd,
   formatMoney,
-  formatPackSummary,
+  homeDescription,
+  homeFaq,
   howToJsonLd,
   organizationJsonLd,
-  perClipEstimate,
+  perClipRange,
   siteHead,
   websiteJsonLd,
 } from '~/site/seo';
@@ -35,52 +36,15 @@ const HOME_STEPS = [
   },
 ];
 
-const HOME_FAQ = [
-  {
-    question: 'Do I need to record a video or write prompts?',
-    answer:
-      'No. Choose an effect and upload the photo it asks for (JPG, PNG, or WebP up to 10 MB). Each template handles lighting, motion, and sound automatically.',
-  },
-  {
-    question: 'What does an AI video cost?',
-    answer: `Effects cost 15 or 30 credits each. One-time packs are ${formatPackSummary()} (from $2.80 per 15-credit clip). Purchased credits never expire, and failed tasks return credits automatically.`,
-  },
-  {
-    question: 'Which effects are included?',
-    answer:
-      'Your credits work across every live effect on AIEffectBox—including Stepping Into 2027, Rainbow Breath, JT DOD Dance, Santa Caught on Camera, and He Wanna Pay Full Price.',
-  },
-  {
-    question: 'Where do my photos go?',
-    answer:
-      'Previews stay on your device until you submit. Uploaded photos expire within 24 hours. Finished videos stay private to your account for seven days and can be deleted immediately.',
-  },
-  {
-    question: 'Are there watermarks on finished videos?',
-    answer:
-      'No. Finished clips download without visible watermarks. Only upload photos you have permission to use and disclose that your clip is AI-generated when sharing.',
-  },
-];
-
 function catalog(disabled: string[]) {
   return effects.filter((e) => e.launched && !disabled.includes(e.slug));
-}
-
-function homeDescription(list: readonly Effect[]) {
-  if (!list.length) {
-    return 'Choose an AI video effect, watch real samples and turn your photos into short videos with sound. One-time credit packs, no subscription.';
-  }
-  const names = list.slice(0, 3).map(effectCardTitle).join(', ');
-  const candidate = `Turn photos into viral AI videos with sound: ${names} & more. Verified samples, no watermark, one-time credits.`;
-  return candidate.length <= 155
-    ? candidate
-    : 'Turn one photo into viral AI videos with sound. Watch verified samples, pick a template, and download a watermark-free MP4.';
 }
 
 export const Route = createFileRoute('/')({
   loader: () => getAvailability(),
   head: ({ loaderData }) => {
     const list = catalog(loaderData?.disabled ?? []);
+    const faq = homeFaq(list);
     return siteHead({
       title: 'AI Video Effects from Photos | AIEffectBox',
       description: homeDescription(list),
@@ -104,22 +68,13 @@ export const Route = createFileRoute('/')({
                   position: i + 1,
                   name: e.name,
                   url: absoluteUrl(site, `/effects/${e.slug}`),
-                  item: {
-                    '@type': 'SoftwareApplication',
-                    name: e.name,
-                    url: absoluteUrl(site, `/effects/${e.slug}`),
-                    description: e.description,
-                    applicationCategory: 'MultimediaApplication',
-                    operatingSystem: 'Web',
-                    ...(e.illustration ? { image: absoluteUrl(site, e.illustration.src) } : {}),
-                  },
                 })),
               },
               howToJsonLd(
                 'How to make an AI video from a photo',
                 HOME_STEPS.map((s) => `${s.title} — ${s.text}`),
               ),
-              faqJsonLd(HOME_FAQ),
+              faqJsonLd(faq),
             ]
           : []),
       ],
@@ -131,7 +86,7 @@ export const Route = createFileRoute('/')({
 function Home() {
   const published = catalog(Route.useLoaderData().disabled);
   const guides = publishedGuides(published);
-  const starterPack = site.products[0]!;
+  const faq = homeFaq(published);
   const featuredNames = published.slice(0, 3).map(effectCardTitle);
 
   return (
@@ -140,7 +95,7 @@ function Home() {
         <header>
           <p className="kicker">AIEffectBox · {published.length} live photo-to-video AI effects</p>
           <h1>
-            Turn one photo into a <em>viral AI video.</em>
+            Turn your photos into <em>viral AI videos.</em>
           </h1>
           <p className="lead">
             {featuredNames.length >= 2
@@ -176,11 +131,11 @@ function Home() {
                   )}
                   {effect.badge && <span className="library-badge">{effect.badge}</span>}
                   <span className="library-spec">
-                    {effect.shortInput ? `${effect.shortInput} · ` : ''}
-                    {tier.seconds}s · {tier.credits} credits
+                    {effectDurationLabel(effect)} · {tier.credits} credits
                   </span>
                 </Link>
                 <div>
+                  {effect.shortInput && <p className="library-meta mono">{effect.shortInput}</p>}
                   <h2>{effectCardTitle(effect)}</h2>
                   <p>{effect.description}</p>
                   <div className="hero-actions">
@@ -221,7 +176,7 @@ function Home() {
             </p>
           </div>
           <div className="table-wrap">
-            <table className="fact-table">
+            <table className="fact-table compare-table">
               <thead>
                 <tr>
                   <th scope="col">Effect</th>
@@ -243,9 +198,9 @@ function Home() {
                         </Link>
                       </th>
                       <td>{effect.shortInput ?? effect.facts[0]?.[1] ?? '1 photo'}</td>
-                      <td className="mono">{tier.seconds}s · MP4</td>
+                      <td className="mono">{effectDurationLabel(effect)} · MP4</td>
                       <td className="mono">
-                        {tier.credits} credits ({perClipEstimate(tier.credits, starterPack)})
+                        {tier.credits} credits ({perClipRange(tier.credits)})
                       </td>
                       <td>
                         {clip ? (
@@ -298,7 +253,7 @@ function Home() {
                 {isPopular && <span className="plan-badge">Most popular</span>}
                 <div className="plan-name">{product.name}</div>
                 <p className="plan-price">{formatMoney(product.price.amount, product.price.currency)}</p>
-                <PackExamples product={product} />
+                <PackExamples product={product} catalog={published} />
                 <p className="plan-meta">One-time purchase · Credits never expire</p>
                 <div className="plan-actions">
                   <Link
@@ -332,10 +287,7 @@ function Home() {
         <div className="band-head">
           <p className="kicker">Guides & privacy</p>
           <h2>Get the best result on your first try</h2>
-          <p>
-            Photo framing tips for every live template, audio sync steps, and how AIEffectBox protects your
-            uploads.
-          </p>
+          <p>Photo framing tips, audio sync steps, and how AIEffectBox protects your uploads.</p>
         </div>
         <ul className="card-grid">
           {guides.map((guide) => (
@@ -351,7 +303,7 @@ function Home() {
         </ul>
       </section>
 
-      <FaqSection id="faq" title="Frequently asked questions" items={HOME_FAQ} />
+      <FaqSection id="faq" title="Frequently asked questions" items={faq} />
 
       <section className="closer">
         <h2>Which effect fits your photo?</h2>

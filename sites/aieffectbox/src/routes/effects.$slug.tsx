@@ -5,8 +5,6 @@ import { CelebrationPage } from '~/site/celebration-page';
 import { TikTokSoundAction } from '~/site/dance-download';
 import { DanceStudio } from '~/site/dance-studio';
 import {
-  effectCardTitle,
-  effects,
   FULL_PRICE,
   findEffect,
   JT_DOD,
@@ -17,7 +15,7 @@ import {
 import { EffectTool } from '~/site/effect-tool';
 import { SITE_GUIDES } from '~/site/guides';
 import { SinglePhotoStudio } from '~/site/photo-effect-studio';
-import { EffectHeading, FactTable, FaqSection, ProductFacts } from '~/site/product-facts';
+import { EffectHeading, FactTable, FaqSection, MoreEffects, ProductFacts } from '~/site/product-facts';
 import { EffectSamples } from '~/site/sample-video';
 import { breadcrumbJsonLd, faqJsonLd, howToJsonLd, siteHead, softwareAppJsonLd } from '~/site/seo';
 import site from '../../site.config';
@@ -107,9 +105,6 @@ function EffectPage() {
   const illustration = effect.illustration;
   const relatedGuides = SITE_GUIDES.filter(
     (guide) => guide.effectSlug === effect.slug || guide.slug === 'photo-privacy',
-  );
-  const moreEffects = effects.filter(
-    (candidate) => candidate.slug !== effect.slug && candidate.launched && !disabled.includes(candidate.slug),
   );
 
   return (
@@ -240,32 +235,7 @@ function EffectPage() {
         </ul>
       </section>
 
-      {moreEffects.length > 0 && (
-        <section className="band">
-          <div className="band-head">
-            <p className="kicker">Use your credits across templates</p>
-            <h2>More AI video effects</h2>
-          </div>
-          <ul className="card-grid">
-            {moreEffects.map((item) => {
-              const tier = item.tiers[0]!;
-              return (
-                <li key={item.slug} className="effect-card">
-                  <span className="card-tag">
-                    {item.badge ? `${item.badge} · ` : ''}
-                    {tier.seconds}s · {tier.credits} credits
-                  </span>
-                  <h3>{effectCardTitle(item)}</h3>
-                  <p>{item.description}</p>
-                  <Link to="/effects/$slug" params={{ slug: item.slug }} className="card-link">
-                    Try {effectCardTitle(item)} →
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
+      <MoreEffects currentSlug={effect.slug} disabled={disabled} />
       {!!faq.length && <FaqSection title={`Questions about ${effect.name}`} items={faq} />}
     </div>
   );
