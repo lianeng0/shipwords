@@ -5,6 +5,8 @@ import { CelebrationPage } from '~/site/celebration-page';
 import { TikTokSoundAction } from '~/site/dance-download';
 import { DanceStudio } from '~/site/dance-studio';
 import {
+  effectCardTitle,
+  effects,
   FULL_PRICE,
   findEffect,
   JT_DOD,
@@ -45,7 +47,7 @@ export const Route = createFileRoute('/effects/$slug')({
   loader: async ({ params }) => {
     const effect = findEffect(params.slug);
     if (!effect) throw notFound();
-    const { test, fullPricePaused, disabled } = await getAvailability();
+    const { test, disabled } = await getAvailability();
     if (
       disabled.includes(effect.slug) ||
       ((effect.slug === FULL_PRICE ||
@@ -57,7 +59,7 @@ export const Route = createFileRoute('/effects/$slug')({
     )
       throw notFound();
     const available = effect.tiers.length > 0 && (effect.launched || test);
-    return { effect, fullPricePaused, available, test: test && available };
+    return { effect, disabled, available, test: test && available };
   },
   head: ({ loaderData }) => {
     if (!loaderData) return {};
@@ -98,13 +100,16 @@ export const Route = createFileRoute('/effects/$slug')({
 });
 
 function EffectPage() {
-  const { effect, available, test, fullPricePaused } = Route.useLoaderData();
-  if (effect.slug === FULL_PRICE) return <CelebrationPage effect={effect} test={test} />;
+  const { effect, available, test, disabled } = Route.useLoaderData();
+  if (effect.slug === FULL_PRICE) return <CelebrationPage effect={effect} test={test} disabled={disabled} />;
   const steps = effect.steps ?? portraitSteps;
   const faq = visibleEffectFaq(effect);
   const illustration = effect.illustration;
   const relatedGuides = SITE_GUIDES.filter(
     (guide) => guide.effectSlug === effect.slug || guide.slug === 'photo-privacy',
+  );
+  const moreEffects = effects.filter(
+    (candidate) => candidate.slug !== effect.slug && candidate.launched && !disabled.includes(candidate.slug),
   );
 
   return (
@@ -235,14 +240,31 @@ function EffectPage() {
         </ul>
       </section>
 
-      {!fullPricePaused && (test || findEffect(FULL_PRICE)?.launched) && (
-        <p>
-          Looking for a group joke? Try the{' '}
-          <Link to="/effects/$slug" params={{ slug: FULL_PRICE }}>
-            phone store meme generator
-          </Link>
-          .
-        </p>
+      {moreEffects.length > 0 && (
+        <section className="band">
+          <div className="band-head">
+            <p className="kicker">Use your credits across templates</p>
+            <h2>More AI video effects</h2>
+          </div>
+          <ul className="card-grid">
+            {moreEffects.map((item) => {
+              const tier = item.tiers[0]!;
+              return (
+                <li key={item.slug} className="effect-card">
+                  <span className="card-tag">
+                    {item.badge ? `${item.badge} · ` : ''}
+                    {tier.seconds}s · {tier.credits} credits
+                  </span>
+                  <h3>{effectCardTitle(item)}</h3>
+                  <p>{item.description}</p>
+                  <Link to="/effects/$slug" params={{ slug: item.slug }} className="card-link">
+                    Try {effectCardTitle(item)} →
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
       {!!faq.length && <FaqSection title={`Questions about ${effect.name}`} items={faq} />}
     </div>

@@ -47,6 +47,12 @@ export interface EffectSoundGuidance {
 export interface Effect {
   slug: string;
   name: string;
+  /** Concise card/table title; defaults to `name` when omitted. */
+  cardTitle?: string;
+  /** Optional short badge shown on catalog cards (e.g. "New · 2027", "New", "Trending"). */
+  badge?: string;
+  /** Concise photo requirement shown in catalog cards and comparison tables. */
+  shortInput?: string;
   description: string;
   launched: boolean;
   /** Generation pipeline class: A-class 'reference-edit' (Yir Kling + COMPOSE + check), B-class 'photo-reference' or 'first-frame-greeting' (MiniMax H3). */
@@ -104,6 +110,8 @@ export const FULL_PRICE = 'he-wanna-pay-full-price';
 export const fullPriceEffect = {
   slug: FULL_PRICE,
   name: 'He Wanna Pay Full Price AI Video Generator',
+  cardTitle: 'He Wanna Pay Full Price',
+  shortInput: '2–3 photos (people or pets)',
   pipeline: 'photo-reference',
   maxPhotos: 3,
   format: 'MP4 with AI voices and music · 9:16 portrait or 16:9 landscape',
@@ -242,6 +250,9 @@ function danceSample(id: string, title: string, description: string) {
 export const jtDodEffect = {
   slug: JT_DOD,
   name: 'JT DOD Dance AI Generator',
+  cardTitle: 'JT DOD Dance AI',
+  badge: 'Trending',
+  shortInput: '1 full-body adult photo',
   pipeline: 'reference-edit',
   requireAdultConsent: true,
   maxPhotos: 1,
@@ -379,6 +390,9 @@ function steppingSample(id: string, file: string, title: string, description: st
 export const stepping2027Effect = {
   slug: STEPPING_2027,
   name: 'Stepping Into 2027 AI Video Generator',
+  cardTitle: 'Stepping Into 2027',
+  badge: 'New · 2027',
+  shortInput: '1 adult photo',
   pipeline: 'photo-reference',
   requireAdultConsent: true,
   maxPhotos: 1,
@@ -499,6 +513,9 @@ function rainbowBreathSample(id: string, file: string, title: string, descriptio
 export const rainbowBreathEffect = {
   slug: RAINBOW_BREATH,
   name: 'Rainbow Breath AI Video Effect',
+  cardTitle: 'Rainbow Breath Effect',
+  badge: 'New',
+  shortInput: '1 adult selfie',
   pipeline: 'photo-reference',
   requireAdultConsent: true,
   maxPhotos: 1,
@@ -593,6 +610,127 @@ export const rainbowBreathEffect = {
   ],
 } as const satisfies Effect;
 
+export const santaEffect = {
+  slug: 'santa-caught-on-camera-generator',
+  name: 'Santa Caught on Camera Generator',
+  cardTitle: 'Santa Caught on Camera',
+  shortInput: '1 empty room photo',
+  pipeline: 'first-frame-greeting',
+  description:
+    'Use one photo of your room to create a Christmas Eve security-camera clip where Santa leaves a gift and says up to three children’s first names.',
+  launched: true,
+  namedGreeting: true,
+  format: 'security-camera style MP4 with spoken English audio, no watermark',
+  facts: [
+    ['Input photo', 'One empty room photo. No real camera or video needed.'],
+    ['Spoken greeting', 'One to three children’s first names in order, spoken in English.'],
+    ['AI disclosure', 'Fictional holiday scene. Label the video as AI-generated when sharing.'],
+  ],
+  photoInput: { label: 'Choose a room photo', previewAlt: 'Selected room photo' },
+  illustration: {
+    src: '/santa-camera.webp',
+    alt: 'Illustrated security-camera view of Santa putting a present beneath a lit Christmas tree',
+    width: 1200,
+    height: 800,
+    card: { small: '/cards/santa-camera-card-480.webp', large: '/cards/santa-camera-card-800.webp' },
+  },
+  steps: [
+    'Take a wide photo of your Christmas tree, fireplace, or doorway. Leave space where Santa can appear.',
+    'Add one to three first names for a short spoken Christmas greeting. Use a photo of the room on its own.',
+    'Generate your clip and open the dashboard to download it and watch with sound.',
+  ],
+  samples: [
+    {
+      title: 'Living room greeting',
+      description: 'Santa visits the living room and greets Maya and Liam.',
+      id: 'living-room',
+      src: '/samples/santa-living-room.mp4',
+      poster: '/samples/santa-living-room.webp',
+      seconds: 8,
+      width: 1344,
+      height: 768,
+      fps: 24,
+      publishedAt: '2026-12-06T00:00:00+08:00',
+      audio: true,
+      captions: '/samples/santa-living-room.vtt',
+    },
+    {
+      title: 'Three names at the door',
+      description: 'Santa says Clay, Noah and Leo in a single greeting by the entryway.',
+      id: 'entryway',
+      src: '/samples/santa-entryway.mp4',
+      poster: '/samples/santa-entryway.webp',
+      seconds: 8,
+      width: 1344,
+      height: 768,
+      fps: 24,
+      publishedAt: '2026-12-06T00:00:00+08:00',
+      audio: true,
+      captions: '/samples/santa-entryway.vtt',
+    },
+    {
+      title: 'A quiet Christmas visit',
+      description: 'A cozy room frames a personal Christmas greeting for Emma.',
+      id: 'cozy-room',
+      src: '/samples/santa-cozy-room.mp4',
+      poster: '/samples/santa-cozy-room.webp',
+      seconds: 8,
+      width: 768,
+      height: 1344,
+      fps: 24,
+      publishedAt: '2026-12-06T00:00:00+08:00',
+      audio: true,
+      captions: '/samples/santa-cozy-room.vtt',
+    },
+  ],
+  guide: {
+    slug: 'santa-camera-room-photo',
+    title: 'How to take a photo for a Santa camera clip',
+    paragraphs: [
+      'Stand near a corner or doorway and take a wide photo from around eye level or higher. Include the floor and leave a clear path between the doorway and the tree.',
+      'Leave a nearby lamp or the Christmas lights on so the camera can see the room. Use a still photo of the room without people, and move identifying details out of the frame.',
+    ],
+  },
+  faq: [
+    {
+      question: 'Do I need a security camera or a video?',
+      answer:
+        'Use a single JPG, PNG, or WebP room photo up to 10 MB. A wide view with some light works best.',
+    },
+    {
+      question: 'How many names can Santa say out loud?',
+      answer:
+        'Santa can say up to three first names, in the order you enter them. The greeting is spoken in English.',
+    },
+    {
+      question: 'Do I need a photo of my child?',
+      answer:
+        'Use a photo of the room on its own. Keep people, reflections, and identifying details out of frame.',
+    },
+    {
+      question: 'Can I generate a Santa clip now?',
+      answer: 'While the effect is in preview, you can check your photo and see the greeting on this device.',
+      previewOnly: true,
+    },
+    {
+      question: 'Is this real security-camera footage?',
+      answer: 'The effect is designed to create a fictional holiday clip in a security-camera style.',
+    },
+  ],
+  tiers: [
+    {
+      id: 'named-greeting',
+      name: 'Santa name greeting',
+      version: 1,
+      seconds: 8,
+      credits: 30,
+      modelId: 'santa-greeting-v1',
+    },
+  ],
+} as const satisfies Effect;
+
+// Order launched effects by current demand/freshness so homepage, LCP preload, ItemList and comparison table stay aligned.
+// Keep photo-dance (unpublished draft) at index 0 for effectDraft compatibility.
 export const effects: readonly Effect[] = [
   {
     slug: 'photo-dance',
@@ -629,132 +767,19 @@ export const effects: readonly Effect[] = [
       { id: 'standard', name: 'Full video', version: 1, seconds: 12, credits: 30, modelId: 'photo-dance-v1' },
     ],
   },
-  {
-    slug: 'santa-caught-on-camera-generator',
-    name: 'Santa Caught on Camera Generator',
-    pipeline: 'first-frame-greeting',
-    description:
-      'Use one photo of your room to create a Christmas Eve security-camera clip where Santa leaves a gift and says up to three children’s first names.',
-    launched: true,
-    namedGreeting: true,
-    format: 'security-camera style MP4 with spoken English audio, no watermark',
-    facts: [
-      ['Input photo', 'One empty room photo. No real camera or video needed.'],
-      ['Spoken greeting', 'One to three children’s first names in order, spoken in English.'],
-      ['AI disclosure', 'Fictional holiday scene. Label the video as AI-generated when sharing.'],
-    ],
-    photoInput: { label: 'Choose a room photo', previewAlt: 'Selected room photo' },
-    illustration: {
-      src: '/santa-camera.webp',
-      alt: 'Illustrated security-camera view of Santa putting a present beneath a lit Christmas tree',
-      width: 1200,
-      height: 800,
-      card: { small: '/cards/santa-camera-card-480.webp', large: '/cards/santa-camera-card-800.webp' },
-    },
-    steps: [
-      'Take a wide photo of your Christmas tree, fireplace, or doorway. Leave space where Santa can appear.',
-      'Add one to three first names for a short spoken Christmas greeting. Use a photo of the room on its own.',
-      'Generate your clip and open the dashboard to download it and watch with sound.',
-    ],
-    samples: [
-      {
-        title: 'Living room greeting',
-        description: 'Santa visits the living room and greets Maya and Liam.',
-        id: 'living-room',
-        src: '/samples/santa-living-room.mp4',
-        poster: '/samples/santa-living-room.webp',
-        seconds: 8,
-        width: 1344,
-        height: 768,
-        fps: 24,
-        publishedAt: '2026-12-06T00:00:00+08:00',
-        audio: true,
-        captions: '/samples/santa-living-room.vtt',
-      },
-      {
-        title: 'Three names at the door',
-        description: 'Santa says Clay, Noah and Leo in a single greeting by the entryway.',
-        id: 'entryway',
-        src: '/samples/santa-entryway.mp4',
-        poster: '/samples/santa-entryway.webp',
-        seconds: 8,
-        width: 1344,
-        height: 768,
-        fps: 24,
-        publishedAt: '2026-12-06T00:00:00+08:00',
-        audio: true,
-        captions: '/samples/santa-entryway.vtt',
-      },
-      {
-        title: 'A quiet Christmas visit',
-        description: 'A cozy room frames a personal Christmas greeting for Emma.',
-        id: 'cozy-room',
-        src: '/samples/santa-cozy-room.mp4',
-        poster: '/samples/santa-cozy-room.webp',
-        seconds: 8,
-        width: 768,
-        height: 1344,
-        fps: 24,
-        publishedAt: '2026-12-06T00:00:00+08:00',
-        audio: true,
-        captions: '/samples/santa-cozy-room.vtt',
-      },
-    ],
-    guide: {
-      slug: 'santa-camera-room-photo',
-      title: 'How to take a photo for a Santa camera clip',
-      paragraphs: [
-        'Stand near a corner or doorway and take a wide photo from around eye level or higher. Include the floor and leave a clear path between the doorway and the tree.',
-        'Leave a nearby lamp or the Christmas lights on so the camera can see the room. Use a still photo of the room without people, and move identifying details out of the frame.',
-      ],
-    },
-    faq: [
-      {
-        question: 'Do I need a security camera or a video?',
-        answer:
-          'Use a single JPG, PNG, or WebP room photo up to 10 MB. A wide view with some light works best.',
-      },
-      {
-        question: 'How many names can Santa say out loud?',
-        answer:
-          'Santa can say up to three first names, in the order you enter them. The greeting is spoken in English.',
-      },
-      {
-        question: 'Do I need a photo of my child?',
-        answer:
-          'Use a photo of the room on its own. Keep people, reflections, and identifying details out of frame.',
-      },
-      {
-        question: 'Can I generate a Santa clip now?',
-        answer:
-          'While the effect is in preview, you can check your photo and see the greeting on this device.',
-        previewOnly: true,
-      },
-      {
-        question: 'Is this real security-camera footage?',
-        answer: 'The effect is designed to create a fictional holiday clip in a security-camera style.',
-      },
-    ],
-    tiers: [
-      {
-        id: 'named-greeting',
-        name: 'Santa name greeting',
-        version: 1,
-        seconds: 8,
-        credits: 30,
-        modelId: 'santa-greeting-v1',
-      },
-    ],
-  },
-  fullPriceEffect,
-  jtDodEffect,
   stepping2027Effect,
   rainbowBreathEffect,
+  jtDodEffect,
+  santaEffect,
+  fullPriceEffect,
 ];
 
 export const effectDraft = effects[0]!;
 export const findEffect = (slug: string) => effects.find((effect) => effect.slug === slug);
-export const launchEffect = findEffect('santa-caught-on-camera-generator')!;
+export const launchEffect = santaEffect;
+export function effectCardTitle(effect: Pick<Effect, 'name' | 'cardTitle'>) {
+  return effect.cardTitle ?? effect.name.replace(' AI Video Generator', '').replace(' Generator', '');
+}
 
 export const PHOTO_FORMATS = ['image/jpeg', 'image/png', 'image/webp'];
 export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;

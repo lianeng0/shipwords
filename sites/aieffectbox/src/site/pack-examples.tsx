@@ -1,16 +1,33 @@
+import { Fragment } from 'react';
 import type site from '../../site.config';
-import { jtDodEffect, launchEffect } from './effect-draft';
+import { effects } from './effect-draft';
 import { perClipEstimate } from './seo';
 
 export function PackExamples({ product }: { product: (typeof site.products)[number] }) {
-  const dance = jtDodEffect.tiers[0].credits;
-  const standard = launchEffect.tiers[0]!.credits;
-  const count = Math.floor(product.credits / standard);
+  const tiers = [
+    ...new Set(
+      effects
+        .filter((effect) => effect.launched)
+        .map((effect) => effect.tiers[0]?.credits)
+        .filter((credits): credits is number => typeof credits === 'number' && credits > 0),
+    ),
+  ].sort((a, b) => a - b);
+
+  if (tiers.length === 0) return null;
+
   return (
     <p className="plan-meta">
-      {Math.floor(product.credits / dance)} JT DOD dances · {perClipEstimate(dance, product)}
-      <br />
-      or {count} {count === 1 ? 'clip' : 'clips'} at {standard} credits each
+      {tiers.map((credits, index) => {
+        const count = Math.floor(product.credits / credits);
+        const label = count === 1 ? 'video' : 'videos';
+        return (
+          <Fragment key={credits}>
+            {index > 0 && <br />}
+            {index > 0 ? 'or ' : ''}
+            {count} {label} at {credits} credits ({perClipEstimate(credits, product)})
+          </Fragment>
+        );
+      })}
     </p>
   );
 }

@@ -113,3 +113,46 @@ ffmpeg -y -i compare.mp4 -frames:v 1 \
 - [ ] 近景室内与远景室外测试图均 100% 保留用户人脸/发型/服装/真实场景，无原视频背景或原人物残留；
 - [ ] 四角无水印、无多手多脚或第二人闯入；
 - [ ] 带配乐版无原曲版权风险，静音版经 `ffprobe` 确认 0 音轨，平台加歌指引已上线。
+
+---
+
+## 7. AIEffectBox 新特效上线与部署标准流程（SEO/GEO + 首页同步）
+
+为避免新特效“页面上了但首页曝光不足、定价折算或内链未同步、或部署卡在 Docker”，后续每次在 `sites/aieffectbox/` 新增特效统一按下面 4 步执行：
+
+### 7.1 目录驱动自动同步 vs 必须手动核对项
+
+| 类型 | 清单 | 说明 |
+| --- | --- | --- |
+| **自动同步（无需逐页手改）** | 首页卡片列表与 LCP 预加载、首页 `#compare` GEO 对比表、首页 `ItemList` JSON-LD、`PackExamples` 积分折算（首页 + 定价页）、所有特效页底部的 `More AI video effects` 交叉内链、`/sitemap.xml`、`/video-sitemap.xml`、`/llms.txt`、页脚/指南区 | 全部由 `src/site/effect-draft.ts` 的 `effects` 数组自动生成，前提是 `launched: true` 且补齐字段 |
+| **必须手动核对（6 项）** | 1. **`effects` 数组顺序与徽章**：将当季/最热新特效排到已上线条目最前（保持未上线草稿 `photo-dance` 在 index 0 不动），设置 `cardTitle`、`badge`（如 `New` / `Trending`）与 `shortInput`（如 `1 adult photo`），同时撤下过季旧条目的 `New` 徽章<br>2. **首页 4:3 卡片与根目录插画**：提供 `/public/<slug>.webp`（864×1536）和 `/public/cards/<slug>-card-{480,800}.webp`（480×360 / 800×600），并把 `/<slug>.webp` 写入 `wrangler.jsonc` 的 `assets.run_worker_first` 以便 `private/disabled/<slug>` 秒停<br>3. **服务端隔离**：Prompt 与上游配置仅放在 `src/site/*.server.ts`、`site.models.ts`、`src/models.server.ts`、`src/site/submissions.server.ts`<br>4. **指南与 SEO**：在 `src/site/guides.ts` 注册配套指南、在 `src/site/seo.ts` 补齐 `softwareAppJsonLd` 的 `featureList`<br>5. **修改日期**：更新 `src/site/page-dates.ts` 中 `/`、`/effects/<slug>`、`/effects/<slug>/sample`、`/guides/<guideSlug>` 与 `SITE_UPDATED`（触发 IndexNow 精准增量提交）<br>6. **文档与单测**：更新 `sites/aieffectbox/README.md`、`test/seo.test.ts`（含 `videoMap` 总条数）与 `test/delivery.test.ts`（成人授权、积分扣费、上游请求与秒停开关） | 漏任一项均会被 `catalog.server.ts`、单测或 `check-site.mjs` 拦下 |
+
+### 7.2 本地 Gate 3 校验（提交前必跑）
+
+```bash
+pnpm --filter "./sites/aieffectbox" check
+pnpm --filter "./sites/aieffectbox" test:media
+pnpm exec biome check sites/aieffectbox
+```
+
+确认通过后再仅暂存并提交本站点变更，推送到 `origin/main`（遵循仓库规则：生产部署只从 `main` 发起）。
+
+### 7.3 生产部署分流（需用户明确确认）
+
+按是否改动容器代码选择对应命令（均位于 `sites/aieffectbox/`）：
+
+| 场景 | 命令 | 是否需要 Docker Desktop |
+| --- | --- | --- |
+| **常规新增 B 类特效 / 仅更新 Worker、页面、样片或 R2 私有素材**（未改 `packages/jobs/compose/`，且生产 `aieffectbox-composecontainer` 已就绪） | `pnpm run deploy:worker`<br>（等价于校验 + 构建 + `wrangler deploy --keep-vars --strict --containers-rollout=none` + `node indexnow.mjs --submit`） | **否**（直接复用线上容器，~40s 完成） |
+| **首次引入 `COMPOSE` 或修改了 `packages/jobs/compose/`** | 启动 Docker Desktop → `pnpm run deploy`<br>（完整重建并推送容器镜像 + Worker + IndexNow） | **是** |
+
+> 若为 **A 类新特效**，部署前需先将私有静音参考视频与原创节拍 `.m4a` 上传至生产 R2 `aieffectbox-outputs` 的 `assets/aieffectbox/<slug>/` 前缀，并确认生产 `YIR_API_KEY` 已配置。
+
+### 7.4 发布后 5 分钟线上闭环验收
+
+部署完成后立刻检查以下 5 项，全部通过才算上线闭环：
+1. **首页与首屏**：访问 `https://aieffectbox.com/`，确认新特效排在首屏前排、4:3 卡片无裁切异常、`#compare` 对比表与积分折算已同步更新；
+2. **页面与媒体 HTTP 200**：抽检 `/effects/<slug>`、`/effects/<slug>/sample`、`/guides/<guideSlug>`、首条 `/watch/<slug>/<clip>`、根目录 `.webp`、`/cards/...-800.webp` 与首条样片 `.mp4` 均返回 `200`；
+3. **搜索与 AI 抓取文件**：核对 `/sitemap.xml`（含新页面且 `lastmod` 为当日）、`/video-sitemap.xml`（`<video:video>` 条目数 = 全站已上线样片总数）、`/llms.txt`（已收录新特效名称、价格、样片与指南）；
+4. **IndexNow 回执**：确认 `indexnow.mjs --submit` 返回 `HTTP 200` 或 `202` 且列出所有新页面；
+5. **生产凭据与秒停演练认知**：确认 `wrangler secret list` 包含对应上游密钥（B 类为 `MINIMAX_API_KEY` / `MINIMAX_H3_RATES`，A 类为 `YIR_API_KEY`）；紧急下架只需在 R2 `aieffectbox-outputs` 写入 `private/disabled/<slug>` 无需重新部署。

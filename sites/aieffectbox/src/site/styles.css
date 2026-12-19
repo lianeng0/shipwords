@@ -1837,7 +1837,7 @@ td:first-child {
 .library-art {
   position: relative;
   display: block;
-  aspect-ratio: 2 / 1;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
   background: var(--panel-2);
 }
@@ -1845,16 +1845,28 @@ td:first-child {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 39%;
+  object-position: 50% 30%;
 }
-.library-art span {
+.library-art .library-spec {
   position: absolute;
-  bottom: 1rem;
-  left: 1rem;
+  bottom: 0.9rem;
+  left: 0.9rem;
   background: #0b1416eb;
   color: var(--ink);
-  font: 500 0.85rem var(--font-mono);
-  padding: 0.5rem 0.8rem;
+  font: 500 0.82rem var(--font-mono);
+  padding: 0.45rem 0.78rem;
+  border-radius: 2rem;
+}
+.library-art .library-badge {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  background: var(--gold);
+  color: #101a1b;
+  font: 600 0.76rem var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.32rem 0.7rem;
   border-radius: 2rem;
 }
 .library-cards article > div {

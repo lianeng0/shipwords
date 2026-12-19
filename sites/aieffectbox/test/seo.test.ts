@@ -287,4 +287,15 @@ it('publishes Stepping Into 2027 and Rainbow Breath with guides, samples, and co
     );
     expect(effect.faq?.some((faq) => faq.answer.includes(policyText))).toBe(true);
   }
+
+  const published = effects.filter((entry) => entry.launched);
+  expect(published.slice(0, 3).map((entry) => entry.slug)).toEqual([
+    'stepping-into-2027',
+    'rainbow-breath-effect',
+    'jt-dod-dance',
+  ]);
+  for (const effect of published) {
+    expect(effect.cardTitle).toBeTruthy();
+    expect(effect.shortInput).toBeTruthy();
+  }
 });
