@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { crawlRules, httpsRedirect } from '../src/site/crawl.server';
 import { findGuide, guideCtaLabel, legacyGuideSlug, SITE_GUIDES, visibleGuides } from '../src/site/guides';
-import { SANTA_SAMPLES } from '../src/site/santa-config';
+import { SANTA_SAMPLES, SANTA_SCENES, sampleWatchCopy } from '../src/site/santa-config';
 import {
   articleJsonLd,
   breadcrumbJsonLd,
@@ -215,6 +215,25 @@ describe('SantaCamGenerator SEO and GEO outputs', () => {
     expect(houseDescLead).toContain('no app');
     expect(houseDescLead).toContain('8s');
     expect(houseDescLead).toContain('child’s name');
+  });
+
+  it('provides checkout-aware watch-page CTAs and target anchor text for each sample scene', () => {
+    for (const scene of SANTA_SCENES) {
+      const open = sampleWatchCopy(scene.id, true);
+      const paused = sampleWatchCopy(scene.id, false);
+      expect(open.trustNote).toContain(STARTING_PRICE);
+      expect(paused.trustNote).not.toContain(STARTING_PRICE);
+      expect(open.ctaLabel).not.toBe(paused.ctaLabel);
+      expect(paused.ctaLabel.toLowerCase()).toContain('preview');
+      expect(paused.ctaLabel.toLowerCase()).toContain('free');
+      expect(paused.note.toLowerCase()).toContain('preview');
+      expect(paused.note.toLowerCase()).not.toContain('create');
+    }
+
+    const security = sampleWatchCopy('security-camera', true);
+    expect(security.ctaLabel.toLowerCase()).toContain('santa security camera');
+    expect(security.generatorAnchor.toLowerCase()).toBe('santa security camera generator');
+    expect(security.secondaryPath).toBe('/catch-santa-in-my-house');
   });
 
   it('builds canonical links, social meta, and structured JSON-LD for santacamgenerator.com', () => {

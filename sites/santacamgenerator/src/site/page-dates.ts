@@ -3,13 +3,13 @@ const MODIFIED: Record<string, string> = {
   '/': '2026-12-17',
   '/santa-doorbell-camera': '2026-12-12',
   '/santa-security-camera': '2026-12-12',
-  '/samples': '2026-12-12',
+  '/samples': '2026-12-19',
   '/guides/christmas-eve-santa-camera': '2026-12-12',
   '/personalized-santa-video': '2026-12-12',
   '/catch-santa-in-my-house': '2026-12-17',
-  '/samples/living-room': '2026-12-14',
-  '/samples/doorbell-camera': '2026-12-14',
-  '/samples/security-camera': '2026-12-14',
+  '/samples/living-room': '2026-12-19',
+  '/samples/doorbell-camera': '2026-12-19',
+  '/samples/security-camera': '2026-12-19',
   '/pricing': '2026-12-13',
   '/about': '2026-12-08',
   '/guides/how-to-make-santa-caught-on-camera-video': '2026-12-12',
@@ -21,7 +21,7 @@ const MODIFIED: Record<string, string> = {
   '/dmca': '2026-12-08',
 };
 
-export const SITE_UPDATED = '2026-12-17';
+export const SITE_UPDATED = '2026-12-19';
 
 export function pageModified(path: string): string {
   return MODIFIED[path] ?? SITE_UPDATED;

@@ -1495,8 +1495,44 @@ main.container {
 }
 
 .sample-watch video {
-  max-height: 65svh;
+  max-height: min(50svh, 28rem);
   object-fit: contain;
+}
+
+.sample-watch-cta {
+  margin: 0.25rem 0 1.4rem;
+  padding: 0.95rem 1.15rem 1rem;
+  border-radius: 16px;
+  background: var(--frost);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.sample-watch-cta .studio-actions {
+  margin-top: 0;
+}
+
+.sample-watch-cta-sub {
+  margin: 0;
+  font-size: 0.86rem;
+}
+
+.sample-watch-cta-note {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+
+@media (max-width: 600px) {
+  .sample-watch video {
+    max-height: 44svh;
+  }
+
+  .sample-watch-cta {
+    padding: 0.85rem 0.95rem;
+  }
 }
 
 .studio-comparison {

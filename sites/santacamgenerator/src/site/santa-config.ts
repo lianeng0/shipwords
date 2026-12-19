@@ -209,3 +209,76 @@ export const HERO_ILLUSTRATION = {
   width: 1200,
   height: 800,
 } as const;
+
+export interface SampleWatchCopy {
+  ctaLabel: string;
+  note: string;
+  generatorAnchor: string;
+  comparisonLead: string;
+  comparisonTail: string;
+  secondaryPath: '/catch-santa-in-my-house' | '/personalized-santa-video';
+  secondaryLabel: string;
+  trustNote: string;
+}
+
+interface SampleWatchBase extends Omit<SampleWatchCopy, 'ctaLabel' | 'note' | 'trustNote'> {
+  activeCtaLabel: string;
+  pausedCtaLabel: string;
+  activeNote: string;
+  pausedNote: string;
+}
+
+const SAMPLE_WATCH_BASE: Record<SceneId, SampleWatchBase> = {
+  'security-camera': {
+    activeCtaLabel: 'Make My Santa Security Camera Video',
+    pausedCtaLabel: 'Preview My Room Photo Free',
+    activeNote: `Use 1 empty room photo to create a personalized ${DEFAULT_TIER.seconds}s AI Santa clip saying 1–3 children’s names.`,
+    pausedNote:
+      'Use 1 empty room photo to preview the high-corner security-camera angle and spoken greeting line free on your device.',
+    generatorAnchor: 'Santa security camera generator',
+    comparisonLead: 'Want Santa walking across your own living room, hallway, or den?',
+    comparisonTail:
+      'to upload one empty room photo, test the high-corner security-camera framing free on your device, and add 1–3 children’s spoken names.',
+    secondaryPath: '/catch-santa-in-my-house',
+    secondaryLabel: 'How to frame your house →',
+  },
+  'doorbell-camera': {
+    activeCtaLabel: 'Make My Santa Doorbell Camera Video',
+    pausedCtaLabel: 'Preview My Porch Photo Free',
+    activeNote: `Use 1 empty porch photo to create a personalized ${DEFAULT_TIER.seconds}s AI Santa clip saying 1–3 children’s names.`,
+    pausedNote:
+      'Use 1 empty porch photo to preview the doorbell camera framing and spoken greeting line free on your device.',
+    generatorAnchor: 'Santa doorbell camera generator',
+    comparisonLead: 'Want Santa arriving on your own front porch or entryway?',
+    comparisonTail:
+      'to upload one empty doorway photo, preview the doorbell framing free on your device, and add 1–3 children’s spoken names.',
+    secondaryPath: '/personalized-santa-video',
+    secondaryLabel: 'How spoken names work →',
+  },
+  'living-room': {
+    activeCtaLabel: 'Make My Santa Cam Video',
+    pausedCtaLabel: 'Preview My Room Photo Free',
+    activeNote: `Use 1 empty room photo to create a personalized ${DEFAULT_TIER.seconds}s AI Santa clip saying 1–3 children’s names.`,
+    pausedNote:
+      'Use 1 empty room photo to preview the living-room camera framing and spoken greeting line free on your device.',
+    generatorAnchor: 'Santa caught on camera generator',
+    comparisonLead: 'Want Santa leaving a gift beside your own Christmas tree?',
+    comparisonTail:
+      'to upload one empty room photo, preview the tree-cam framing free on your device, and add 1–3 children’s spoken names.',
+    secondaryPath: '/personalized-santa-video',
+    secondaryLabel: 'How spoken names work →',
+  },
+};
+
+export function sampleWatchCopy(sceneId: SceneId, checkout: boolean): SampleWatchCopy {
+  const { activeCtaLabel, pausedCtaLabel, activeNote, pausedNote, ...base } = SAMPLE_WATCH_BASE[sceneId];
+  const trustNote = checkout
+    ? `1 empty photo · Free browser preview · No app · From ${STARTING_PRICE} one-time`
+    : '1 empty photo · Free on-device browser preview · No app download';
+  return {
+    ...base,
+    ctaLabel: checkout ? activeCtaLabel : pausedCtaLabel,
+    note: checkout ? activeNote : pausedNote,
+    trustNote,
+  };
+}

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { track } from '~/lib/track';
 import { Breadcrumbs, SampleVideoCard } from '~/site/product-facts';
 import { SANTA_SAMPLES, SITE_LAUNCHED } from '~/site/santa-config';
 import { breadcrumbJsonLd, sampleListJsonLd, siteHead } from '~/site/seo';
@@ -52,14 +53,35 @@ function SamplesPage() {
         <h2>Ready to make your own Santa Cam clip?</h2>
         <p>Preview your room or front-porch angle free on-device before signing in.</p>
         <div className="studio-actions" style={{ justifyContent: 'center' }}>
-          <Link to="/" className="button">
+          <Link
+            to="/"
+            hash="generator"
+            className="button"
+            onClick={() =>
+              track('sample_generator_click', { scene: 'living-room', ui_location: 'samples_footer' })
+            }
+          >
             Living Room Generator
           </Link>
-          <Link to="/santa-doorbell-camera" className="button button-secondary">
-            Doorbell Camera
+          <Link
+            to="/santa-doorbell-camera"
+            hash="generator"
+            className="button button-secondary"
+            onClick={() =>
+              track('sample_generator_click', { scene: 'doorbell-camera', ui_location: 'samples_footer' })
+            }
+          >
+            Santa Doorbell Camera
           </Link>
-          <Link to="/santa-security-camera" className="button button-secondary">
-            Security Camera
+          <Link
+            to="/santa-security-camera"
+            hash="generator"
+            className="button button-secondary"
+            onClick={() =>
+              track('sample_generator_click', { scene: 'security-camera', ui_location: 'samples_footer' })
+            }
+          >
+            Santa Security Camera
           </Link>
         </div>
       </section>
