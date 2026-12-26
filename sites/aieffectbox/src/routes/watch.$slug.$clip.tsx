@@ -48,9 +48,9 @@ function Watch() {
       <article className="watch-layout">
         <SampleVideo sample={sample} name={effect.name} />
         <div>
-          <p className="kicker">AI-generated sample</p>
+          <p className="kicker">{effect.name} · AI-generated sample</p>
           <h1>{sample.title}</h1>
-          <p className="lead">{effect.description}</p>
+          <p className="lead">{sample.description}</p>
           <div className="hero-actions">
             <Link className="button" to="/effects/$slug" params={{ slug: effect.slug }}>
               Make your own video

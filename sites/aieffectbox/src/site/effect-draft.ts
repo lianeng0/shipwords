@@ -4,6 +4,16 @@ export type EffectPipeline = 'reference-edit' | 'photo-reference' | 'first-frame
 export const CHILD_NAME_LIMIT = 20;
 export const MAX_CHILD_NAMES = 3;
 
+function cardImages(name: string) {
+  const prefix = '/cards/' + name + '-card-';
+  return {
+    small: prefix + '480.webp',
+    large: prefix + '800.webp',
+    smallAvif: prefix + '480.avif',
+    largeAvif: prefix + '800.avif',
+  };
+}
+
 const NAME_TOKEN = /\p{L}[\p{L}\p{M}]*(?:[’'-]\p{L}[\p{L}\p{M}]*)*/u;
 const FIRST_NAME_PATTERN = new RegExp(`^${NAME_TOKEN.source}(?: ${NAME_TOKEN.source})?$`, 'u');
 
@@ -76,7 +86,7 @@ export interface Effect {
     alt: string;
     width: number;
     height: number;
-    card?: { small: string; large: string };
+    card?: ReturnType<typeof cardImages>;
   };
   steps?: readonly string[];
   samples?: readonly ({
@@ -138,10 +148,7 @@ export const fullPriceEffect = {
     alt: 'Two pet salespeople celebrating behind a phone-store counter in an AI illustration',
     width: 941,
     height: 1672,
-    card: {
-      small: '/cards/he-wanna-pay-full-price-card-480.webp',
-      large: '/cards/he-wanna-pay-full-price-card-800.webp',
-    },
+    card: cardImages('he-wanna-pay-full-price'),
   },
   tiers: [
     {
@@ -289,7 +296,7 @@ export const jtDodEffect = {
     alt: 'A solo dancer in a tangerine jacket in a sunlit teal studio',
     width: 864,
     height: 1536,
-    card: { small: '/cards/jt-dod-dance-card-480.webp', large: '/cards/jt-dod-dance-card-800.webp' },
+    card: cardImages('jt-dod-dance'),
   },
   format:
     '720 × 1280 vertical MP4 at 24 fps (10s) with an original instrumental beat, plus a silent MP4 copy.',
@@ -428,10 +435,7 @@ export const stepping2027Effect = {
     alt: 'A confident woman walking down a rain-slicked city avenue in front of glowing golden 2027 numerals and fireworks',
     width: 864,
     height: 1536,
-    card: {
-      small: '/cards/stepping-into-2027-card-480.webp',
-      large: '/cards/stepping-into-2027-card-800.webp',
-    },
+    card: cardImages('stepping-into-2027'),
   },
   format: '768 × 1344 vertical 9:16 MP4 at 24 fps (8s) with original cinematic sound, no watermark.',
   facts: [
@@ -554,10 +558,7 @@ export const rainbowBreathEffect = {
     alt: 'A smiling woman exhaling a glowing iridescent plume of neon rainbow mist in a cozy evening room',
     width: 864,
     height: 1536,
-    card: {
-      small: '/cards/rainbow-breath-effect-card-480.webp',
-      large: '/cards/rainbow-breath-effect-card-800.webp',
-    },
+    card: cardImages('rainbow-breath-effect'),
   },
   format: '768 × 1344 vertical 9:16 MP4 at 24 fps (~6.6s) with original shimmer audio, no watermark.',
   facts: [
@@ -665,7 +666,7 @@ export const santaEffect = {
     alt: 'Illustrated security-camera view of Santa putting a present beneath a lit Christmas tree',
     width: 1200,
     height: 800,
-    card: { small: '/cards/santa-camera-card-480.webp', large: '/cards/santa-camera-card-800.webp' },
+    card: cardImages('santa-camera'),
   },
   steps: [
     'Take a wide photo of your Christmas tree, fireplace, or doorway. Leave space where Santa can appear.',

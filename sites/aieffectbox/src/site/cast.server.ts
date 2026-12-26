@@ -39,8 +39,7 @@ export async function publicMedia(request: Request, env: Storage & { ASSETS: Fet
   const owner = effects.find(
     (e) =>
       e.illustration?.src === path ||
-      e.illustration?.card?.small === path ||
-      e.illustration?.card?.large === path ||
+      (e.illustration?.card && Object.values(e.illustration.card).includes(path)) ||
       e.samples?.some((s) => s.src === path || s.poster === path || (s.audio && s.captions === path)),
   );
   if (!owner?.launched || (await paused(env, owner.slug)))

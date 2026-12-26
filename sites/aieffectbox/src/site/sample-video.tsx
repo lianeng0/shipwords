@@ -37,7 +37,7 @@ export function SampleVideo({
             sample.title
           )}
         </strong>
-        <p>{sample.description}</p>
+        {slug && <p>{sample.description}</p>}
         {sample.seconds}s · {sample.width} × {sample.height} · {sample.fps} fps ·{' '}
         {sample.audio ? 'With audio & captions' : 'Silent'} · Published{' '}
         <time dateTime={sample.publishedAt}>{sample.publishedAt.slice(0, 10)}</time>

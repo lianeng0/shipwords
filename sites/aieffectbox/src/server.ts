@@ -60,7 +60,9 @@ export default {
     const stats = await proxyRybbit(request, env.RYBBIT_UPSTREAM);
     if (stats) return stats;
     const path = url.pathname;
-    if (path.startsWith('/samples/') || path.endsWith('.webp')) return publicMedia(request, bindings);
+    if (path.startsWith('/samples/') || path.startsWith('/cards/') || path.endsWith('.webp')) {
+      return publicMedia(request, bindings);
+    }
     const vendor = /^\/vendor\/([^/]+)\/(.+)$/.exec(path);
     if (vendor && (request.method === 'GET' || request.method === 'HEAD')) {
       return vendorMedia(env, request, vendor[1]!, vendor[2]!);

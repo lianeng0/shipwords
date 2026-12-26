@@ -540,6 +540,8 @@ it('withdraws media and watch links with a single R2 marker without deleting fil
     '/he-wanna-pay-full-price.webp',
     '/cards/he-wanna-pay-full-price-card-480.webp',
     '/cards/he-wanna-pay-full-price-card-800.webp',
+    '/cards/he-wanna-pay-full-price-card-480.avif',
+    '/cards/he-wanna-pay-full-price-card-800.avif',
     '/samples/full-price-cats-v2.mp4',
     '/samples/full-price-trip.vtt',
     '/samples/full-price-counter-v2.webp',

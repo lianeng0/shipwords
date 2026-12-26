@@ -36,6 +36,10 @@ const HOME_STEPS = [
   },
 ];
 
+function cardSizes(count: number) {
+  return `(max-width: 640px) calc(100vw - 24px), (max-width: 760px) calc(100vw - 40px), ${count >= 3 ? '(min-width: 1024px) 380px, ' : ''}(max-width: 1192px) calc(50vw - 32px), 560px`;
+}
+
 function catalog(disabled: string[]) {
   return effects.filter((e) => e.launched && !disabled.includes(e.slug));
 }
@@ -45,7 +49,7 @@ export const Route = createFileRoute('/')({
   head: ({ loaderData }) => {
     const list = catalog(loaderData?.disabled ?? []);
     const faq = homeFaq(list);
-    return siteHead({
+    const head = siteHead({
       title: 'AI Video Effects from Photos | AIEffectBox',
       description: homeDescription(list),
       path: '/',
@@ -79,6 +83,22 @@ export const Route = createFileRoute('/')({
           : []),
       ],
     });
+    const first = list[0]?.illustration?.card;
+    if (!first) return head;
+    return {
+      ...head,
+      links: [
+        ...head.links,
+        {
+          rel: 'preload',
+          as: 'image',
+          type: 'image/avif',
+          imageSrcSet: first.smallAvif + ' 480w, ' + first.largeAvif + ' 800w',
+          imageSizes: cardSizes(list.length),
+          fetchPriority: 'high' as const,
+        },
+      ],
+    };
   },
   component: Home,
 });
@@ -114,20 +134,25 @@ function Home() {
               <article key={effect.slug} data-effect={effect.slug}>
                 <Link className="library-art" to="/effects/$slug" params={{ slug: effect.slug }}>
                   {artwork && (
-                    <img
-                      src={card?.large ?? artwork.src}
-                      srcSet={card ? `${card.small} 480w, ${card.large} 800w` : undefined}
-                      sizes={
-                        card
-                          ? `(max-width: 640px) calc(100vw - 24px), (max-width: 760px) calc(100vw - 40px), ${published.length >= 3 ? '(min-width: 1024px) 380px, ' : ''}(max-width: 1192px) calc(50vw - 32px), 560px`
-                          : undefined
-                      }
-                      alt={artwork.alt}
-                      width={card ? 800 : artwork.width}
-                      height={card ? 600 : artwork.height}
-                      fetchPriority={index === 0 ? 'high' : 'auto'}
-                      loading={index === 0 ? 'eager' : 'lazy'}
-                    />
+                    <picture>
+                      {card && (
+                        <source
+                          type="image/avif"
+                          srcSet={card.smallAvif + ' 480w, ' + card.largeAvif + ' 800w'}
+                          sizes={cardSizes(published.length)}
+                        />
+                      )}
+                      <img
+                        src={card?.large ?? artwork.src}
+                        srcSet={card ? `${card.small} 480w, ${card.large} 800w` : undefined}
+                        sizes={card ? cardSizes(published.length) : undefined}
+                        alt={artwork.alt}
+                        width={card ? 800 : artwork.width}
+                        height={card ? 600 : artwork.height}
+                        fetchPriority={index === 0 ? 'high' : 'auto'}
+                        loading={index === 0 ? 'eager' : 'lazy'}
+                      />
+                    </picture>
                   )}
                   {effect.badge && <span className="library-badge">{effect.badge}</span>}
                   <span className="library-spec">
