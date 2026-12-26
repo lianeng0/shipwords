@@ -51,12 +51,22 @@ function HousePage() {
       <Breadcrumbs items={crumbs} />
       <div className="festive-hero">
         <header className="hero-head">
-          <p className="kicker">A web-based alternative to Santa photo apps</p>
+          <p className="kicker">Make a Santa video from one room photo</p>
           <h1>Catch Santa in My House — Browser AI Video, No App</h1>
           <p className="lead">
-            Skip static Santa photo-overlay apps. Upload one empty photo of your living room, hallway, or
-            porch — preview free in your browser, then generate a realistic {DEFAULT_TIER.seconds}-second AI
-            Santa cam video that says up to three children’s names.
+            Take a photo of your empty room with a clear spot for a present. Preview the framing free in your
+            browser, then use credits to make a {DEFAULT_TIER.seconds}-second AI video of Santa delivering a
+            gift. He can say up to three children’s first names.
+          </p>
+          <p>
+            <Link to="/samples/$scene" params={{ scene: 'living-room' }}>
+              See Santa leave a gift by the tree
+            </Link>{' '}
+            or{' '}
+            <Link to="/samples/$scene" params={{ scene: 'security-camera' }}>
+              watch the high-angle security camera example
+            </Link>
+            .
           </p>
           <ul className="trust-pills">
             <li>Works in Safari & Chrome — no app install</li>

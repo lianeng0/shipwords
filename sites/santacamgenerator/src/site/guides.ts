@@ -125,9 +125,9 @@ export const SITE_GUIDES: readonly SiteGuide[] = [
     title: 'Santa Caught on Camera in Real Life: Real Footage vs. AI Sample',
     seoTitle: 'Santa Caught on Camera in Real Life? Real vs. AI Footage',
     description:
-      'Is the Santa footage real? See an unedited AI Santa clip, learn how it was made from 1 room photo, and preview your own Christmas Eve video free — no app.',
+      'Is that Santa footage real? Compare 1 room photo with the finished AI video and learn how to check the source of a Santa sighting. No app needed.',
     directAnswer:
-      'A Santa sighting on a doorbell or security camera is either staged in costume, edited with a 2D overlay, or generated with AI. The unedited AI sample on this page was made from one empty room photo — no app download needed.',
+      'The Santa clip below was generated from one photo of an empty living room. A real camera can also record someone in costume. A timestamp alone cannot tell you which kind of clip you’re watching.',
     ctaPath: '/',
     ctaLabel: 'Make Your Own Santa Cam Video',
     ctaShowsPrice: true,
@@ -136,10 +136,10 @@ export const SITE_GUIDES: readonly SiteGuide[] = [
     reviewedOn: pageModified('/guides/santa-caught-on-camera-in-real-life'),
     sections: [
       {
-        heading: 'Why “Santa caught on camera” clips look so real today',
+        heading: 'How to check a Santa sighting you found online',
         paragraphs: [
-          'A timestamp and a fixed camera angle alone cannot tell you how a clip was made. Three common methods are a parent or neighbor in a Santa suit walking past a real camera, a 2D green-screen Santa sticker pasted on top of a photo, or a modern AI photo-to-video clip generated from an empty room photo.',
-          'AI generation looks noticeably more natural than old sticker apps because Santa interacts with the room’s actual floor lighting, shadows, and Christmas tree glow — and can even speak a short English greeting using your child’s name.',
+          'Find the earliest post you can and read the creator’s caption. A repost may have cropped out an AI label or left out the behind-the-scenes photo. Look for a longer recording that shows what happened before Santa entered and after he left.',
+          'Pause as Santa passes the tree. Do the branches stay in place? Does the gift keep its shape when his hand moves away? Changes can be clues, but compression and low light can hide details too. Without a source, treat the clip as unverified.',
         ],
         table: {
           head: ['Method', 'How it works', 'Realism & audio', 'Transparency note'],
