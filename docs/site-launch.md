@@ -29,6 +29,7 @@ pnpm db:migrate:remote
 - Add a `routes` entry with `custom_domain` for the domain in `wrangler.jsonc`, and set `vars.EMAIL_FROM` to an address on the domain.
 - Add an R2 lifecycle rule on `uploads/` (for example, delete after 2 days) that matches the retention promised in your privacy policy.
 - Support inbox: enable Email Routing, forward `support@<domain>` to your inbox (verify the destination), and drop catch-all mail. Use this address on the policy pages and in the footer.
+- 管理员邮件：接入 `sendAdminAlerts` 的站点通过 Worker 密钥 `ADMIN_EMAIL` 设置单个收件人，复用本站 `EMAIL` 和 `EMAIL_FROM`。首次定时运行发送启用邮件，随后按站点定时周期汇总收款、累计退款、争议变更、付费用户生成失败和配置异常或恢复。未配置收件人或启用本地模拟时跳过。上线后核对收件箱及 Worker 的 `Admin notification accepted` 日志。各站用私有 R2 的 `private/admin-mail/v1.json` 保存进度，发信失败会在后续周期重试。若服务已接收邮件而保存进度失败，可能重复提醒。
 - Sites using the compose container (Cloudflare Containers) need the Workers Paid plan and Docker on the machine that deploys.
 - Preview versions from `wrangler versions upload` share the production D1 and R2. Test data from previews lands in the production database.
 

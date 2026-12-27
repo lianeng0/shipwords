@@ -1,4 +1,5 @@
 import { proxyRybbit } from '@shipwords/core/analytics';
+import { sendAdminAlerts } from '@shipwords/jobs/admin-mail.server';
 import { defineGenerationWorkflow, type JobsEnv } from '@shipwords/jobs/workflow';
 import handler from '@tanstack/react-start/server-entry';
 import { paraglideMiddleware } from '~/paraglide/server.js';
@@ -7,13 +8,19 @@ import models from './models.server';
 import { httpsRedirect } from './site/crawl.server';
 import { maintenance, vendorMedia } from './site/media.server';
 import { SITE_LAUNCHED } from './site/santa-config';
-import { delivery } from './site/submissions.server';
+import { delivery, pricingReady } from './site/submissions.server';
 
 export const GenerationWorkflow = defineGenerationWorkflow(models, site, delivery);
 
 export default {
-  async scheduled(_event, bindings) {
+  async scheduled(_event, bindings, ctx) {
     const env = bindings as Env & JobsEnv;
+    const problem = !env.MINIMAX_API_KEY
+      ? '缺少 MiniMax API 密钥'
+      : !pricingReady(env)
+        ? '请检查 MiniMax H3 费率和成本上限'
+        : undefined;
+    ctx.waitUntil(sendAdminAlerts(env, site, problem));
     await maintenance(env);
   },
   async fetch(request, bindings) {

@@ -1,5 +1,6 @@
 import { Container } from '@cloudflare/containers';
 import { proxyRybbit } from '@shipwords/core/analytics';
+import { sendAdminAlerts } from '@shipwords/jobs/admin-mail.server';
 import { reapFinishedContainerPage, runContainerMaintenance } from '@shipwords/jobs/container-cleanup';
 import { mockMode } from '@shipwords/jobs/mock';
 import { handleStopRequest } from '@shipwords/jobs/stop-hook';
@@ -53,8 +54,10 @@ export class ComposeContainer extends Container {
 }
 
 export default {
-  async scheduled(_controller, env) {
+  async scheduled(_controller, env, ctx) {
     if (mockMode(env as Env & Pick<JobsEnv, 'UPSTREAM_MOCK' | 'APP_URL'>)) return;
+    const bindings = env as Env & JobsEnv;
+    ctx.waitUntil(sendAdminAlerts(bindings, site, bindings.YIR_API_KEY ? undefined : '缺少 Yir API 密钥'));
     await runContainerMaintenance(env.COMPOSE);
   },
   async fetch(request, env) {

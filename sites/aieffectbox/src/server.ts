@@ -1,5 +1,6 @@
 import { Container } from '@cloudflare/containers';
 import { proxyRybbit } from '@shipwords/core/analytics';
+import { sendAdminAlerts } from '@shipwords/jobs/admin-mail.server';
 import { reapFinishedContainerPage, runContainerMaintenance } from '@shipwords/jobs/container-cleanup';
 import { handleStopRequest } from '@shipwords/jobs/stop-hook';
 import { defineGenerationWorkflow, type JobsEnv } from '@shipwords/jobs/workflow';
@@ -11,7 +12,7 @@ import { publicMedia } from './site/cast.server';
 import { httpsRedirect } from './site/crawl.server';
 import { effects } from './site/effect-draft';
 import { maintenance, vendorMedia } from './site/media.server';
-import { commerceEnabled, delivery, localTest } from './site/submissions.server';
+import { catalogPricingReady, commerceEnabled, delivery, localTest } from './site/submissions.server';
 
 export const GenerationWorkflow = defineGenerationWorkflow(models, site, delivery);
 
@@ -46,8 +47,13 @@ export class ComposeContainer extends Container {
 }
 
 export default {
-  async scheduled(_event, bindings) {
+  async scheduled(_event, bindings, ctx) {
     const env = bindings as Env & JobsEnv;
+    const problems = [];
+    if (!env.MINIMAX_API_KEY) problems.push('缺少 MiniMax API 密钥');
+    if (!catalogPricingReady(env)) problems.push('请检查 MiniMax H3 费率和成本上限');
+    if (!env.YIR_API_KEY) problems.push('缺少 Yir API 密钥');
+    ctx.waitUntil(sendAdminAlerts(env, site, problems.join('，')));
     await maintenance(env);
     if (env.COMPOSE && commerceEnabled(env) && !localTest(env)) await runContainerMaintenance(env.COMPOSE);
   },
