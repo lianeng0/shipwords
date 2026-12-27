@@ -3,8 +3,9 @@ import { createDb, type Db, newId } from '@shipwords/core/db/client';
 import { creditLedger } from '@shipwords/core/db/schema';
 import { errorResponse, json, readJson } from '@shipwords/core/http';
 import { loadJob, markFailed, type StoredOutput, spendKey } from '@shipwords/jobs/lifecycle';
+import { checkH3Budget } from '@shipwords/jobs/minimax-h3.server';
 import { mockMode } from '@shipwords/jobs/mock';
-import { effectParts } from '@shipwords/jobs/models';
+import { effectParts, type ModelDefinition, referenceRoleOf } from '@shipwords/jobs/models';
 import { type JobRow, jobs } from '@shipwords/jobs/schema';
 import type { JobsEnv } from '@shipwords/jobs/workflow';
 import { and, desc, eq, isNull, lte, sql } from 'drizzle-orm';
@@ -30,6 +31,40 @@ export function localTest(env: Pick<JobsEnv, 'APP_URL' | 'UPSTREAM_MOCK'>): bool
 
 export function commerceEnabled(env: Pick<JobsEnv, 'APP_URL' | 'UPSTREAM_MOCK'>): boolean {
   return effects.some((effect) => effect.launched) || localTest(env);
+}
+
+const h3Resolution = '768P';
+
+function pricingReady(env: JobsEnv, model: ModelDefinition, seconds: number, photos = model.maxReferences) {
+  if (model.upstream !== 'minimax-h3' || localTest(env)) return true;
+  try {
+    if (!model.maxCost) throw new Error('Missing H3 cost cap');
+    checkH3Budget(
+      { maxCost: model.maxCost, references: Array(photos).fill({ role: referenceRoleOf(model) }) },
+      { duration: seconds, resolution: h3Resolution },
+      env.MINIMAX_H3_RATES,
+    );
+    return true;
+  } catch (error) {
+    console.error(
+      'AIEffectBox: H3 pricing unavailable',
+      model.id,
+      error instanceof Error ? error.message : 'unknown',
+    );
+    return false;
+  }
+}
+
+// Credits work across effects. Check the largest supported photo set for every launched tier before selling a pack.
+export function catalogPricingReady(env: JobsEnv) {
+  return effects.every(
+    (effect) =>
+      !effect.launched ||
+      effect.tiers.every((tier) => {
+        const model = models.find((candidate) => candidate.id === tier.modelId);
+        return model && pricingReady(env, model, tier.seconds);
+      }),
+  );
 }
 
 export const baseUrl = (env: Pick<JobsEnv, 'APP_URL'>) => (env.APP_URL ?? site.url).replace(/\/$/, '');
@@ -184,13 +219,6 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
   if (!photo?.ready || photo.retired || photo.purgeAt <= now + 60 * MINUTE) {
     return errorResponse(400, 'photo_expired', 'Choose a new photo before starting this task.');
   }
-  if (
-    model.upstream === 'minimax-h3' &&
-    !localTest(env) &&
-    !(env as JobsEnv & { MINIMAX_H3_RATES?: string }).MINIMAX_H3_RATES
-  ) {
-    console.error('AIEffectBox: MINIMAX_H3_RATES is not configured for minimax-h3 submission');
-  }
   const vendorToken = newId('vendor');
   const toVendor = (key: string) => vendorPath(baseUrl(env), vendorToken, key);
   const keys = castKeys(photo.key);
@@ -215,7 +243,7 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
             references: keys.map((key) => ({ url: toVendor(key), role: 'reference_image' })),
             parameters: {
               duration: tier.seconds,
-              resolution: '768P',
+              resolution: h3Resolution,
               ratio: options.ratio,
             },
           },
@@ -228,7 +256,7 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
               maxCost: model.maxCost,
               prompt: tier.id === 'duo' ? duoPrompt : dancePrompt,
               references: [{ url: toVendor(photo.key), role: 'reference_image' }],
-              parameters: { duration: tier.seconds, resolution: '768P', ratio: '9:16' },
+              parameters: { duration: tier.seconds, resolution: h3Resolution, ratio: '9:16' },
             },
           ]
         : firstNames
@@ -239,7 +267,7 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
                 maxCost: model.maxCost,
                 prompt: santaPrompt(firstNames),
                 references: [{ url: toVendor(photo.key), role: 'first_frame' }],
-                parameters: { duration: tier.seconds, resolution: '768P', ratio: 'adaptive' },
+                parameters: { duration: tier.seconds, resolution: h3Resolution, ratio: 'adaptive' },
               },
             ]
           : soloPhotoPrompt
@@ -250,11 +278,18 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
                   maxCost: model.maxCost,
                   prompt: soloPhotoPrompt,
                   references: [{ url: toVendor(photo.key), role: 'reference_image' }],
-                  parameters: { duration: tier.seconds, resolution: '768P', ratio: '9:16' },
+                  parameters: { duration: tier.seconds, resolution: h3Resolution, ratio: '9:16' },
                 },
               ]
             : null;
   if (!parts) return errorResponse(400, 'invalid_photo', 'The photo could not be used for this effect.');
+  if (!pricingReady(env, model, tier.seconds, keys.length || 1)) {
+    return errorResponse(
+      503,
+      'generation_unavailable',
+      'This effect is temporarily unavailable. No credits were spent.',
+    );
+  }
 
   try {
     await spendCredits(db, { userId, amount: tier.credits, idemKey: spendKey(jobId), ref: jobId }, [

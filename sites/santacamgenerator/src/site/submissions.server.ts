@@ -3,13 +3,14 @@ import { createDb, type Db, newId } from '@shipwords/core/db/client';
 import { creditLedger } from '@shipwords/core/db/schema';
 import { errorResponse, json, readJson } from '@shipwords/core/http';
 import { loadJob, markFailed, type StoredOutput, spendKey } from '@shipwords/jobs/lifecycle';
+import { checkH3Budget, h3Parameters } from '@shipwords/jobs/minimax-h3.server';
 import { mockMode } from '@shipwords/jobs/mock';
 import { type JobRow, jobs } from '@shipwords/jobs/schema';
 import type { JobsEnv } from '@shipwords/jobs/workflow';
 import { and, desc, eq, isNull, lte, sql } from 'drizzle-orm';
 import site from '../../site.config';
 import models from '../models.server';
-import { childFirstNames, findScene, SANTA_TIERS, SITE_LAUNCHED } from './santa-config';
+import { childFirstNames, findScene, SANTA_TIERS, type SantaTier, SITE_LAUNCHED } from './santa-config';
 import { isBlockedSantaName, santaPrompt } from './santa-greeting.server';
 import { photos, submissions } from './schema';
 
@@ -25,6 +26,35 @@ export function localTest(env: Pick<JobsEnv, 'APP_URL' | 'UPSTREAM_MOCK'>): bool
 
 export function commerceEnabled(env: Pick<JobsEnv, 'APP_URL' | 'UPSTREAM_MOCK'>): boolean {
   return SITE_LAUNCHED || localTest(env);
+}
+
+const photoRole = 'first_frame';
+const videoParameters = (tier: SantaTier) => ({
+  duration: tier.seconds,
+  resolution: '768P',
+  ratio: 'adaptive',
+});
+
+export function pricingReady(env: JobsEnv, tiers = SANTA_TIERS): boolean {
+  if (localTest(env)) return true;
+  try {
+    for (const tier of tiers) {
+      const model = models.find((candidate) => candidate.id === tier.modelId);
+      if (!model?.maxCost) return false;
+      checkH3Budget(
+        { maxCost: model.maxCost, references: [{ role: photoRole }] },
+        h3Parameters(videoParameters(tier), true),
+        env.MINIMAX_H3_RATES,
+      );
+    }
+    return true;
+  } catch (error) {
+    console.error(
+      'SantaCamGenerator: H3 pricing unavailable',
+      error instanceof Error ? error.message : 'unknown',
+    );
+    return false;
+  }
 }
 
 export const baseUrl = (env: Pick<JobsEnv, 'APP_URL'>) => (env.APP_URL ?? site.url).replace(/\/$/, '');
@@ -163,12 +193,12 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
     return errorResponse(400, 'photo_expired', 'Choose a new photo before starting this task.');
   }
 
-  if (
-    model.upstream === 'minimax-h3' &&
-    !localTest(env) &&
-    !(env as JobsEnv & { MINIMAX_H3_RATES?: string }).MINIMAX_H3_RATES
-  ) {
-    console.error('SantaCamGenerator: MINIMAX_H3_RATES is not configured for minimax-h3 submission');
+  if (!pricingReady(env, [tier])) {
+    return errorResponse(
+      503,
+      'generation_unavailable',
+      'Video generation is temporarily unavailable. No credits were spent.',
+    );
   }
 
   const vendorToken = newId('vendor');
@@ -179,8 +209,8 @@ export async function submit(env: JobsEnv, userId: string, request: Request) {
       upstreamModel: model.upstreamModel,
       maxCost: model.maxCost,
       prompt: santaPrompt(firstNames, scene.id),
-      references: [{ url: toVendor(photo.key), role: 'first_frame' }],
-      parameters: { duration: tier.seconds, resolution: '768P', ratio: 'adaptive' },
+      references: [{ url: toVendor(photo.key), role: photoRole }],
+      parameters: videoParameters(tier),
     },
   ];
 

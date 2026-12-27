@@ -23,7 +23,14 @@ import {
   vendorMedia,
 } from '../src/site/media.server';
 import { photos, submissions } from '../src/site/schema';
-import { DAY, delivery, findSubmission, listTasks, submit } from '../src/site/submissions.server';
+import {
+  catalogPricingReady,
+  DAY,
+  delivery,
+  findSubmission,
+  listTasks,
+  submit,
+} from '../src/site/submissions.server';
 import { videoMap } from '../src/site/video-map.server';
 
 const db = createDb(env.DB);
@@ -119,6 +126,43 @@ async function fixture(balance = 120) {
   }
   return { userId, api, testEnv, start, photoId };
 }
+
+it('blocks invalid H3 pricing before spending or dispatch and allows a retry once corrected', async () => {
+  const { userId, api, testEnv, start } = await fixture(30);
+  api.APP_URL = site.url;
+  delete api.UPSTREAM_MOCK;
+  const intent = { slug: 'santa-caught-on-camera-generator', tier: 'named-greeting', firstName: 'Maya' };
+  const rates = { outputSecond: 0.1, inputImage: 0.01, inputVideoSecond: 0.1 };
+  for (const value of [
+    '',
+    'invalid',
+    '{"768p":{}}',
+    '{"768P":{"outputSecond":0.1}}',
+    '{"768P":{"outputSecond":1,"inputImage":0}}',
+  ]) {
+    api.MINIMAX_H3_RATES = value;
+    expect(catalogPricingReady(api)).toBe(false);
+    expect((await start(intent)).status).toBe(503);
+  }
+  expect((await getBalance(db, userId)).available).toBe(30);
+  expect(testEnv.GENERATION_WORKFLOW.create).not.toHaveBeenCalled();
+  api.MINIMAX_H3_RATES = JSON.stringify({ '768P': rates });
+  expect(catalogPricingReady(api)).toBe(true);
+  expect((await start(intent)).status).toBe(202);
+  expect((await getBalance(db, userId)).available).toBe(0);
+  expect(testEnv.GENERATION_WORKFLOW.create).toHaveBeenCalledTimes(1);
+});
+
+it('checks the three-photo cost cap before checkout and leaves Yir submissions available', async () => {
+  const { api, start } = await fixture(30);
+  api.APP_URL = site.url;
+  delete api.UPSTREAM_MOCK;
+  // 12 seconds and two photos fit the $1.30 cap, but three photos cost $1.32.
+  api.MINIMAX_H3_RATES = JSON.stringify({ '768P': { outputSecond: 0.1, inputImage: 0.04 } });
+  expect(catalogPricingReady(api)).toBe(false);
+  delete api.MINIMAX_H3_RATES;
+  expect((await start({ slug: 'jt-dod-dance', tier: 'solo', consent: true })).status).toBe(202);
+});
 
 it('concurrent requests charge one job, and changed intent conflicts', async () => {
   const { userId, start } = await fixture(30);

@@ -20,7 +20,14 @@ import {
   vendorMedia,
 } from '../src/site/media.server';
 import { photos, submissions } from '../src/site/schema';
-import { DAY, delivery, findSubmission, listTasks, submit } from '../src/site/submissions.server';
+import {
+  DAY,
+  delivery,
+  findSubmission,
+  listTasks,
+  pricingReady,
+  submit,
+} from '../src/site/submissions.server';
 
 const db = createDb(env.DB);
 const origin = 'http://localhost:5120';
@@ -120,6 +127,31 @@ async function fixture(balance = 120) {
   }
   return { userId, api, testEnv, start, photoId };
 }
+
+it('checks H3 rates before spending credits and lets the same request retry after correction', async () => {
+  const { userId, api, start, testEnv } = await fixture(30);
+  api.APP_URL = site.url;
+  delete api.UPSTREAM_MOCK;
+  const rates = { outputSecond: 0.1, inputImage: 0.01, inputVideoSecond: 0.1 };
+  for (const value of [
+    '',
+    'invalid',
+    JSON.stringify({ '768p': rates }),
+    JSON.stringify({ '768P': { ...rates, inputImage: null } }),
+    JSON.stringify({ '768P': { ...rates, outputSecond: 0.5 } }),
+  ]) {
+    api.MINIMAX_H3_RATES = value;
+    expect(pricingReady(api)).toBe(false);
+    expect((await start()).status).toBe(503);
+  }
+  expect((await getBalance(db, userId)).available).toBe(30);
+  expect(testEnv.GENERATION_WORKFLOW.create).not.toHaveBeenCalled();
+  api.MINIMAX_H3_RATES = JSON.stringify({ '768P': rates });
+  expect(pricingReady(api)).toBe(true);
+  expect((await start()).status).toBe(202);
+  expect((await getBalance(db, userId)).available).toBe(0);
+  expect(testEnv.GENERATION_WORKFLOW.create).toHaveBeenCalledTimes(1);
+});
 
 it('charges concurrent duplicate requests once and rejects conflicting scene or names', async () => {
   const { userId, start } = await fixture(30);

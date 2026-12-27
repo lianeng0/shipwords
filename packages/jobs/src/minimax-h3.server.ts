@@ -74,19 +74,24 @@ export function buildH3Request(input: SubmitInput) {
 }
 
 // The native API has no max_cost field. Reserve the full 15s input-video allowance against the configured contract rates.
-function checkBudget(input: SubmitInput, body: ReturnType<typeof buildH3Request>, rates?: string) {
+export function checkH3Budget(
+  input: { maxCost?: string; references: readonly { role: string }[] },
+  body: Pick<ReturnType<typeof buildH3Request>, 'resolution' | 'duration'>,
+  rates?: string,
+) {
   if (input.maxCost === undefined) return;
   let row: Record<string, unknown> | undefined;
   try {
     row = JSON.parse(rates ?? '{}')[body.resolution];
   } catch {
-    /* reported below */
+    throw new UpstreamError('minimax_pricing', 'Invalid H3 rates JSON', false);
   }
-  const micros = (value: unknown): number => {
+  if (!row) throw new UpstreamError('minimax_pricing', `Missing H3 rates for ${body.resolution}`, false);
+  const micros = (value: unknown, field: string): number => {
     if ((typeof value !== 'number' && typeof value !== 'string') || !/^\d+(\.\d{1,6})?$/.test(String(value)))
       throw new UpstreamError(
         'minimax_pricing',
-        'H3 requires USD rates and cost caps with up to six decimal places',
+        `Invalid H3 ${field} for ${body.resolution}: expected USD with up to six decimal places`,
         false,
       );
     const result = Math.round(Number(value) * 1e6);
@@ -98,10 +103,10 @@ function checkBudget(input: SubmitInput, body: ReturnType<typeof buildH3Request>
   ).length;
   const video = input.references.some((ref) => ref.role === 'reference_video');
   const estimate =
-    body.duration * micros(row?.outputSecond) +
-    images * micros(row?.inputImage) +
-    (video ? 15 : 0) * micros(row?.inputVideoSecond);
-  if (estimate > micros(input.maxCost))
+    body.duration * micros(row.outputSecond, 'outputSecond') +
+    images * micros(row.inputImage, 'inputImage') +
+    (video ? 15 : 0) * micros(row.inputVideoSecond, 'inputVideoSecond');
+  if (estimate > micros(input.maxCost, 'maxCost'))
     throw new UpstreamError('max_cost_exceeded', 'H3 estimate exceeds the task cost cap', false);
 }
 
@@ -156,7 +161,7 @@ export class MiniMaxH3Adapter implements UpstreamAdapter {
 
   async submit(input: SubmitInput, key: string) {
     const body = buildH3Request(input);
-    checkBudget(input, body, this.env.MINIMAX_H3_RATES);
+    checkH3Budget(input, body, this.env.MINIMAX_H3_RATES);
     const record = `private/minimax-h3/submits/${encodeURIComponent(key)}`;
     const claim = await this.bucket.put(record, '', { onlyIf: new Headers({ 'If-None-Match': '*' }) });
     if (!claim) {

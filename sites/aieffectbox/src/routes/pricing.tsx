@@ -118,6 +118,9 @@ function Pricing() {
       )}
       {commerce ? (
         <>
+          {!checkout && (
+            <p role="status">Credit purchases are temporarily unavailable. Please try again later.</p>
+          )}
           <ul className="plans">
             {site.products.map((product, index) => {
               const isPopular = index === 1;

@@ -9,7 +9,7 @@ import { createCore } from '@shipwords/core/server';
 import type { JobsEnv } from '@shipwords/jobs/workflow';
 import site from '../site.config';
 import { SITE_LAUNCHED } from './site/santa-config';
-import { localTest } from './site/submissions.server';
+import { localTest, pricingReady } from './site/submissions.server';
 
 export const core = createCore(site);
 export const bindings = env as unknown as Env &
@@ -56,7 +56,7 @@ export async function billingMe(request: Request) {
 export function checkoutEnabled() {
   const hasStripe = Boolean(bindings.STRIPE_SECRET_KEY && bindings.STRIPE_WEBHOOK_SECRET);
   return (
-    (SITE_LAUNCHED && hasStripe) ||
+    (SITE_LAUNCHED && hasStripe && pricingReady(bindings)) ||
     (localTest(bindings) && /^(sk|rk)_test_[A-Za-z0-9]{16,}$/.test(bindings.STRIPE_SECRET_KEY ?? ''))
   );
 }

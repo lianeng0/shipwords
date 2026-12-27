@@ -56,6 +56,12 @@ It uses the native-audio MiniMax H3 generation pipeline (`@shipwords/jobs`) dire
 2. Configure Worker secrets (`BETTER_AUTH_SECRET`, `MINIMAX_API_KEY`, `MINIMAX_H3_RATES`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, optional `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`, `GUEST_COOKIE_SECRET`).
 3. Configure Cloudflare Email Routing for `support@santacamgenerator.com` and `noreply@santacamgenerator.com`, custom domain `santacamgenerator.com`, and GA4/Rybbit analytics if desired.
 
+## H3 费率验证
+
+`MINIMAX_H3_RATES` 按[站点上线手册](../../docs/site-launch.md)配置。将含 `768P` 的 JSON 对象序列化一次后通过标准输入写入，避免额外引号或转义。结账和扣积分前使用与上游提交相同的 `checkH3Budget` 校验 8 秒输出、1 张首帧和模型限价。校验失败时暂停新购，生成请求返回 503，日志中的 `H3 pricing unavailable` 会标明解析、字段或限价错误。
+
+发布后通过 `/llms.txt` 检查购买状态，并用未登录的同源空 JSON 请求 POST `/api/billing/checkout`。返回 401 `login_required` 表示已通过结账前置校验。这两步不提交付费生成任务。
+
 ## Log
 
 - 2026-12-08 Created standalone site from `templates/ai-site`, built Winter Daylight & Smart-Home Viewfinder UI, 3 camera scene presets, free on-device camera-frame preview, P0/P1/P2 SEO routes, legal policies, and Vitest suite.

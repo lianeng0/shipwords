@@ -4,14 +4,14 @@ import { createCore } from '@shipwords/core/server';
 import type { JobsEnv } from '@shipwords/jobs/workflow';
 import site from '../site.config';
 import { effects } from './site/effect-draft';
-import { localTest } from './site/submissions.server';
+import { catalogPricingReady, localTest } from './site/submissions.server';
 
 export const core = createCore(site);
 export const bindings = env as unknown as Env & JobsEnv & { STRIPE_SECRET_KEY?: string };
 
 export function checkoutEnabled() {
   return (
-    effects.some((effect) => effect.launched) ||
+    (effects.some((effect) => effect.launched) && catalogPricingReady(bindings)) ||
     (localTest(bindings) && /^(sk|rk)_test_[A-Za-z0-9]{16,}$/.test(bindings.STRIPE_SECRET_KEY ?? ''))
   );
 }
