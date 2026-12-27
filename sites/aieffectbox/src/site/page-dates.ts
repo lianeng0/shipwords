@@ -1,6 +1,8 @@
 // Record substantive page updates individually so sitemap lastmod and review dates stay accurate.
 const MODIFIED: Record<string, string> = {
-  '/': '2026-12-19',
+  '/effects/leaving-my-old-self-in-2026': '2026-12-27',
+  '/effects/leaving-my-old-self-in-2026/sample': '2026-12-27',
+  '/': '2026-12-27',
   '/effects/stepping-into-2027': '2026-12-19',
   '/effects/stepping-into-2027/sample': '2026-12-19',
   '/guides/choose-a-photo-for-stepping-into-2027': '2026-12-19',

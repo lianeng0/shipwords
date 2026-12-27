@@ -4,11 +4,22 @@ import {
   fullPriceEffect,
   jtDodEffect,
   launchEffect,
+  leaving2026Effect,
   rainbowBreathEffect,
   stepping2027Effect,
 } from './src/site/effect-draft';
 
 export default definePublicModels([
+  {
+    id: leaving2026Effect.tiers[0].modelId,
+    name: leaving2026Effect.name,
+    kind: 'video',
+    credits: leaving2026Effect.tiers[0].credits,
+    guest: false,
+    allowedParameters: [],
+    defaults: {},
+    maxReferences: 1,
+  },
   {
     id: 'stepping-2027-v1',
     name: stepping2027Effect.name,

@@ -17,6 +17,13 @@ const JT_DOD_SOLO_BEAT = 'assets/aieffectbox/jt-dod-dance/solo-beat-10s.m4a';
 const JT_DOD_SOLO_FACE = [0.577, 0.217, 1] as const;
 
 const models = serverModels(catalog, {
+  'leaving-2026-v1': {
+    upstream: 'minimax-h3',
+    upstreamModel: 'MiniMax-H3',
+    maxCost: '1.60',
+    timeoutMinutes: 30,
+    referenceRole: 'reference_image',
+  },
   // B-class MiniMax H3 (768P, 8s, 9:16): ~$0.81 actual cost -> 15 credits ($2.80–$3.50/clip).
   'stepping-2027-v1': {
     upstream: 'minimax-h3',

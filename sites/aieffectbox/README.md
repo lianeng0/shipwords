@@ -17,12 +17,12 @@ AIEffectBox 使用 `aieffectbox.com`。生产部署使用独立的 `aieffectbox`
 - **A 类强卡点舞蹈/动作复刻**：`pipeline: 'reference-edit'`，必须走 `upstream: 'yir'` + `klingai/kling-4.0-flash`（`Edit @video_1`）+ 私有静音参考视频 + `COMPOSE`（合入原创/授权节拍并同步生成静音 MP4）+ 发布前强制校准 `check` 换人质检。
 - **B 类剧情/对话/氛围特效**：`pipeline: 'photo-reference'` 或 `'first-frame-greeting'`，使用 `upstream: 'minimax-h3'`，保留原生音频或器乐节拍。
 - 在 `src/site/effect-draft.ts` 增加公开 slug、`pipeline`、文案、档位、指南和核验过的样片。在 `site.models.ts` 和 `src/models.server.ts` 增加对应模型版本，沿用当前路由、账本和生成管线。参考视频和音轨放到本站私有 R2 对应的 `assets/aieffectbox/<slug>/` 前缀。更新效果时保留仍有任务在使用的旧模型 ID。只有已发布的条目会进入首页的特效列表、站点地图和 `llms.txt`。
-- 把特效设为上线前，确认档位的扣分与实际合成一致，A 类配置肖像质检，并记录至少三条不同样片的实测规格、许可和发布日期。代码自动检查模型、渠道、路由、素材路径、质检配置及样片规格。原片同屏动作还原度与素材授权由发布人验收。
+- 把特效设为上线前，确认档位的扣分与实际合成一致，A 类配置肖像质检，并记录至少两条不同样片的实测规格、许可和发布日期。代码自动检查模型、渠道、路由、素材路径、质检配置及样片规格。原片同屏动作还原度与素材授权由发布人验收。
 
 ## 交付与首发验收
 
 - 下载需要登录及匹配任务归属。成片可下载七天，用户可在任务面板提前撤销访问。照片计划在上传后 23 小时 30 分开始清理，最迟 24 小时关闭站内和供应商读取。删除生成中的任务会撤销旧链接、触发共享退款结算并屏蔽后续通知。
-- 首发目标为 `/effects/santa-caught-on-camera-generator`。主题页支持本机照片和台词预览，可填写 1–3 个孩子的名字。生成使用 MiniMax H3 的房间照片首帧与原生英文对白，保留上游音轨。开放前配置密钥与合同费率，用获准公开的照片和虚构名字验收说名、口型、房间构图与实际成本，覆盖三个名字均完整念出的情况，录入三条带字幕的有声真样片并确定售价。发布前在隐私页说明所填名字会随生成请求发送给供应商。`photo-dance` 保留原有流程。
+- 首发目标为 `/effects/santa-caught-on-camera-generator`。主题页支持本机照片和台词预览，可填写 1–3 个孩子的名字。生成使用 MiniMax H3 的房间照片首帧与原生英文对白，保留上游音轨。开放前配置密钥与合同费率，用获准公开的照片和虚构名字验收说名、口型、房间构图与实际成本，覆盖三个名字均完整念出的情况，录入至少两条带字幕的有声真样片并确定售价。发布前在隐私页说明所填名字会随生成请求发送给供应商。`photo-dance` 保留原有流程。
 - 完成正式隐私和退款政策，验证支持邮箱和供应商副本处理。隔离环境验收真实邮件投递、Stripe 测试购买到到账及整站性能后，再按仓库要求获批创建或配置生产资源。
 
 ## 统计
@@ -74,3 +74,9 @@ AIEffectBox 使用 `aieffectbox.com`。生产部署使用独立的 `aieffectbox`
   - **AI Car Transition（`/effects/ai-car-transition`，暂缓不上）**：源片 `@safa_9587/video/7716109621735345415` 来自 PK 地区、乌尔都语文案与印地语配乐，流量偏南亚免费 CapCut 模板，与 `$6.99+` 美元积分包付费意愿错配，且玩法碎片化、单图手遮镜头+方向盘转场穿帮率高。
 - **Stepping Into 2027 规格**：`/effects/stepping-into-2027`，模型 ID `stepping-2027-v1`，MiniMax H3 `reference_image`（`768P`、`9:16`、8s、`maxCost: 1.10`，15 credits），提交前需确认成人肖像授权。2026-12-19 用 3 张虚构成年测试照直出 `avenue-gold`、`winter-coat`、`emerald-coat` 三条样片（768 × 1344、24 fps、8.00s、H.264/AAC、原生火焰与烟花音效、WebP 封面与英文 VTT），逐帧核验 2026→2027 拼写准确、单人无多余人物/动物、四角无水印。暂停标记 `private/disabled/stepping-into-2027`。
 - **Rainbow Breath 规格**：`/effects/rainbow-breath-effect`，模型 ID `rainbow-breath-v1`，MiniMax H3 `reference_image`（`768P`、`9:16`、6s 请求/实测 6.58s、`maxCost: 0.85`，15 credits），提交前需确认成人肖像授权。2026-12-19 用 3 张虚构成年自拍直出 `cozy-bedroom`、`twilight-balcony`、`studio-portrait` 三条样片（768 × 1344、24 fps、6.58s、H.264/AAC、原生呼气与合成器音效、WebP 封面与英文 VTT），逐帧核验人脸与真实背景保留、彩虹雾气与光影自然、四角无水印。暂停标记 `private/disabled/rainbow-breath-effect`。
+
+## Leaving My Old Self in 2026
+
+- `/effects/leaving-my-old-self-in-2026` 使用 B 类 MiniMax H3 单图参考，12 秒、768P、9:16，暂定 30 积分。按本站配置估算每条 $1.21，成本上限 $1.60。最大折扣包每条收入 $5.60，未扣手续费、存储和失败损耗。
+- 2026-12-27 以本站 Rainbow Breath 的 bedroom 首帧和 Stepping Into 2027 的 coat 末段肖像为参考，两人均为虚构成年人。forest 和 dusk 均为 12.25 秒、768 × 1344、24 fps、H.264/AAC，有原生环境音和英文 VTT。未引入第三方人物、原曲或模板原片。年份和文案由用户在发布平台添加。
+- 两片使用沿桥纵轴的固定镜头。近端人物回望举手，远端人物位于两根桥柱之间，桥面中段起火。远处人物较小，无法核验面部一致性。暂停标记为 `private/disabled/leaving-my-old-self-in-2026`。

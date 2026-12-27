@@ -672,9 +672,18 @@ it('binds a consented solo dance to one photo, plans Kling 4.0 Flash reference e
   expect(silentRes.headers.get('content-disposition')).toBe('attachment; filename="jt-dod-silent.mp4"');
 });
 
-it('plans MiniMax H3 single-photo jobs for Stepping Into 2027 and Rainbow Breath with consent and pause guards', async () => {
+it('plans MiniMax H3 single-photo jobs with consent and pause guards', async () => {
   const cases = [
     {
+      slug: 'leaving-my-old-self-in-2026',
+      modelId: 'leaving-2026-v1',
+      seconds: 12,
+      credits: 30,
+      promptFragment: 'BETWEEN the two distant gateposts',
+      mediaPath: '/samples/leaving-2026-forest.webp',
+    },
+    {
+      credits: 15,
       slug: 'stepping-into-2027',
       modelId: 'stepping-2027-v1',
       seconds: 8,
@@ -682,6 +691,7 @@ it('plans MiniMax H3 single-photo jobs for Stepping Into 2027 and Rainbow Breath
       mediaPath: '/stepping-into-2027.webp',
     },
     {
+      credits: 15,
       slug: 'rainbow-breath-effect',
       modelId: 'rainbow-breath-v1',
       seconds: 6,
@@ -725,10 +735,10 @@ it('plans MiniMax H3 single-photo jobs for Stepping Into 2027 and Rainbow Breath
           line.includes(`"jobId":"${jobId}"`),
       ),
     ).toBe(true);
-    expect((await getBalance(db, userId)).available).toBe(15);
+    expect((await getBalance(db, userId)).available).toBe(30 - item.credits);
     const job = (await loadJob(db, jobId))!;
     expect(job.modelId).toBe(item.modelId);
-    expect(job.costCredits).toBe(15);
+    expect(job.costCredits).toBe(item.credits);
     const model = models.find((entry) => entry.id === job.modelId)!;
     const [part] = partsOf(job, model);
     expect(part?.prompt).toContain(item.promptFragment);

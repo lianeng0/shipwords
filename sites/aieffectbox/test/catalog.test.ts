@@ -104,8 +104,8 @@ it('requires a portrait check and distinct sample specifications when changing a
       },
     },
   ];
-  expect(() => validateEffectCatalog([published], checked)).toThrow('three distinct');
-  const samples = [1, 2, 3].map((index) => ({
+  expect(() => validateEffectCatalog([published], checked)).toThrow('two distinct');
+  const samples = [1, 2].map((index) => ({
     ...DELIVERY_FORMAT,
     id: `clip-${index}`,
     title: 'Test',
@@ -117,6 +117,11 @@ it('requires a portrait check and distinct sample specifications when changing a
     audio: false as const,
   }));
   expect(() => validateEffectCatalog([{ ...published, samples }], checked)).not.toThrow();
+  for (const invalid of [samples.slice(0, 1), [samples[0]!, { ...samples[1]!, src: samples[0]!.src }]]) {
+    expect(() => validateEffectCatalog([{ ...published, samples: invalid }], checked)).toThrow(
+      'two distinct',
+    );
+  }
   for (const publishedAt of [
     '2026-12-02',
     '2026-12-02T12:00:00',

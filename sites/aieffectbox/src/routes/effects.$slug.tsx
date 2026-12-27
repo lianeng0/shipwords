@@ -8,6 +8,7 @@ import {
   FULL_PRICE,
   findEffect,
   JT_DOD,
+  LEAVING_2026,
   RAINBOW_BREATH,
   STEPPING_2027,
   visibleEffectFaq,
@@ -50,6 +51,7 @@ export const Route = createFileRoute('/effects/$slug')({
       disabled.includes(effect.slug) ||
       ((effect.slug === FULL_PRICE ||
         effect.slug === JT_DOD ||
+        effect.slug === LEAVING_2026 ||
         effect.slug === STEPPING_2027 ||
         effect.slug === RAINBOW_BREATH) &&
         !test &&
@@ -112,6 +114,13 @@ function EffectPage() {
       <EffectHeading effect={effect} />
       {effect.slug === JT_DOD ? (
         <DanceStudio effect={effect} test={test} />
+      ) : effect.slug === LEAVING_2026 ? (
+        <SinglePhotoStudio
+          key={effect.slug}
+          effect={effect}
+          test={test}
+          photoHint="Use a clear head-and-shoulders photo of one adult. Skip group photos and collages. The AI creates your second self."
+        />
       ) : effect.slug === STEPPING_2027 ? (
         <SinglePhotoStudio
           effect={effect}

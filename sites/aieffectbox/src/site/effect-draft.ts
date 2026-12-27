@@ -381,6 +381,107 @@ export const jtDodEffect = {
   ],
 } as const satisfies Effect;
 
+export const LEAVING_2026 = 'leaving-my-old-self-in-2026';
+function bridgeSample(id: string, title: string, description: string) {
+  const base = `/samples/leaving-2026-${id}`;
+  return {
+    id,
+    title,
+    description,
+    src: `${base}.mp4`,
+    poster: `${base}.webp`,
+    captions: `${base}.vtt`,
+    seconds: 12.25,
+    width: 768,
+    height: 1344,
+    fps: 24,
+    publishedAt: '2026-12-27T23:06:00+08:00',
+    audio: true,
+  } as const;
+}
+
+export const leaving2026Effect = {
+  slug: LEAVING_2026,
+  name: 'Leaving My Old Self in 2026 Template',
+  cardTitle: 'Leaving My Old Self in 2026',
+  badge: 'New Year',
+  shortInput: '1 adult photo',
+  featureList: [
+    'One portrait plays both versions of you',
+    'A farewell wave across a burning rope bridge',
+    'Vertical AI video with ambient sound and room for your own captions',
+  ],
+  pipeline: 'photo-reference',
+  requireAdultConsent: true,
+  maxPhotos: 1,
+  description:
+    'Turn one photo into a New Year AI video. Watch your old self wave from across a misty rope bridge before the bridge goes up in flames.',
+  launched: true,
+  photoInput: {
+    label: 'Choose one portrait for both roles',
+    previewAlt: 'Portrait for the two versions of you',
+  },
+  displaySeconds: '~12s',
+  illustration: {
+    src: '/samples/leaving-2026-forest.webp',
+    card: cardImages(LEAVING_2026),
+    alt: 'A woman in a crimson coat waves to her distant double as flames rise midway along the bridge',
+    width: 768,
+    height: 1344,
+  },
+  samples: [
+    bridgeSample(
+      'forest',
+      'A goodbye in the pines',
+      'A woman in a red coat waves to her old self at the far end of the bridge. Her double raises both arms as flames rise between them.',
+    ),
+    bridgeSample(
+      'dusk',
+      'One last look across the valley',
+      'A man looks back down the long span, waves to the distant figure in red, then turns toward the camera as the planks catch fire.',
+    ),
+  ],
+  format: 'About 12 seconds · 768 × 1344 vertical MP4 at 24 fps with ambient sound.',
+  facts: [
+    ['Photo', 'One adult, facing the camera. Both characters use the same face.'],
+    [
+      'Scene',
+      'You stand at the near end in a crimson coat. Your old self appears small at the far end. The camera looks straight down the bridge as the middle catches fire.',
+    ],
+    ['Sound', 'Footsteps and crackling wood. Add music in your posting app if you like.'],
+  ],
+  tiers: [
+    { id: 'solo', name: 'Bridge farewell', version: 1, seconds: 12, credits: 30, modelId: 'leaving-2026-v1' },
+  ],
+  steps: [
+    'Choose a sharp, evenly lit portrait with both eyes visible. Leave your shoulders in the frame. The AI creates the bridge and both outfits.',
+    'Preview your photo, confirm permission and generate for 30 credits. Look for the wave from the far bank before you turn away.',
+    'Download the MP4 from your dashboard. Add “Leaving my old self in 2026” over the wave and “No way back, only forward” as the flames rise.',
+  ],
+  faq: [
+    {
+      question: 'Is this the CapCut Leaving 2026 template?',
+      answer:
+        'This is an independent AI version of the burning bridge trend. You can make it here without CapCut and import the MP4 into your preferred editor.',
+    },
+    {
+      question: 'Do I need a photo from 2026 and a new one?',
+      answer:
+        'One recent portrait is enough. Facial details and the timing of the wave can vary between videos.',
+    },
+    {
+      question: 'Are the year and captions already in the video?',
+      answer:
+        'The scene is designed without text. Add the year and your own goodbye after downloading so you can choose the language and timing.',
+    },
+    {
+      question: 'Can I upload a celebrity’s photo or someone under 18?',
+      answer:
+        'No. Only upload photos of yourself or adults who gave you permission. Do not upload photos of celebrities, public figures, or anyone under 18.',
+    },
+  ],
+} as const satisfies Effect;
+
 export const STEPPING_2027 = 'stepping-into-2027';
 const stepping2027Tier = {
   id: 'solo',
@@ -801,6 +902,7 @@ export const photoDanceEffect = {
 
 // Order launched effects by current demand/freshness so homepage cards, ItemList and comparison table stay aligned.
 export const effects: readonly Effect[] = [
+  leaving2026Effect,
   stepping2027Effect,
   rainbowBreathEffect,
   jtDodEffect,

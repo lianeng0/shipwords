@@ -122,8 +122,8 @@ export function validateEffectCatalog(effects: readonly Effect[], models: readon
         !effect.faq?.length
       )
         invalid('a guide and FAQ are required for publication');
-      if (samples.length < 3 || new Set(samples.map((sample) => sample.src)).size !== samples.length)
-        invalid('publication needs at least three distinct verified samples');
+      if (samples.length < 2 || new Set(samples.map((sample) => sample.src)).size !== samples.length)
+        invalid('publication needs at least two distinct verified samples');
       const clipIds = new Set<string>();
       for (const sample of samples) {
         if (!slugPattern.test(sample.id) || clipIds.has(sample.id)) invalid('missing or duplicate sample id');

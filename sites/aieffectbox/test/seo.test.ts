@@ -61,6 +61,7 @@ describe('aieffectbox SEO and GEO outputs', () => {
         '/',
         '/pricing',
         '/about',
+        '/effects/leaving-my-old-self-in-2026',
         '/effects/santa-caught-on-camera-generator',
         '/effects/santa-caught-on-camera-generator/sample',
         '/guides/santa-camera-room-photo',
@@ -193,7 +194,13 @@ it('links each live video to one stable watch page and escapes XML', () => {
   const xml = videoMap(effects);
   const pages = buildSitemapEntries(effects).map((p) => p.path);
   const urls = live.flatMap((e) => e.samples?.map((s) => watchPath(e, s)) ?? []);
-  expect(new Set(urls).size).toBe(15);
+  expect(new Set(urls).size).toBe(urls.length);
+  expect(urls).toEqual(
+    expect.arrayContaining([
+      '/watch/leaving-my-old-self-in-2026/forest',
+      '/watch/leaving-my-old-self-in-2026/dusk',
+    ]),
+  );
   expect(xml.match(/<video:video>/g)).toHaveLength(urls.length);
   for (const e of live)
     for (const sample of e.samples ?? []) {
@@ -293,7 +300,8 @@ it('publishes Stepping Into 2027 and Rainbow Breath with guides, samples, and co
   }
 
   const published = effects.filter((entry) => entry.launched);
-  expect(published.slice(0, 3).map((entry) => entry.slug)).toEqual([
+  expect(published.slice(0, 4).map((entry) => entry.slug)).toEqual([
+    'leaving-my-old-self-in-2026',
     'stepping-into-2027',
     'rainbow-breath-effect',
     'jt-dod-dance',
