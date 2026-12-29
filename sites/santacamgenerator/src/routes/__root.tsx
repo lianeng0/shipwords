@@ -10,7 +10,7 @@ import { identify, track } from '~/lib/track';
 import { m } from '~/paraglide/messages.js';
 import { getLocale, setLocale } from '~/paraglide/runtime.js';
 import { visibleGuides } from '~/site/guides';
-import { SUPPORT_EMAIL } from '~/site/legal';
+import { OPERATOR_EMAIL, SUPPORT_EMAIL } from '~/site/legal';
 import { DEFAULT_TIER } from '~/site/santa-config';
 import { THEME_COLOR } from '~/site/seo';
 import { openSignIn, promptGoogleOneTap, SignInDialog } from '~/site/sign-in';
@@ -250,6 +250,9 @@ function Layout() {
             </div>
           </div>
           <div className="footer-bottom">
+            <span>
+              Operated by zen · Contact: <a href={`mailto:${OPERATOR_EMAIL}`}>{OPERATOR_EMAIL}</a>
+            </span>
             <span>{m.common_footer_notice({ year: new Date().getFullYear(), name: site.name })}</span>
             <span>All clips are fictional AI-generated holiday videos, not real camera footage.</span>
           </div>

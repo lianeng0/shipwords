@@ -10,7 +10,7 @@ import { m } from '~/paraglide/messages.js';
 import { getLocale, setLocale } from '~/paraglide/runtime.js';
 import { AccountDialog, AccountLink } from '~/site/account';
 import { GUIDES } from '~/site/guide';
-import { SUPPORT_EMAIL } from '~/site/legal';
+import { OPERATOR_EMAIL, SUPPORT_EMAIL } from '~/site/legal';
 import { PricingDialog, PricingLink } from '~/site/pricing';
 import { organization } from '~/site/product';
 import { openSignIn, promptGoogleOneTap, SignInDialog } from '~/site/sign-in';
@@ -138,6 +138,9 @@ function Layout() {
         <Outlet />
       </main>
       <footer className="site-footer">
+        <span>
+          Operated by zen · Contact: <a href={`mailto:${OPERATOR_EMAIL}`}>{OPERATOR_EMAIL}</a>
+        </span>
         <span>{m.common_footer_notice({ year: new Date().getFullYear(), name: site.name })}</span>
         <nav>
           <Link to="/about">About</Link>

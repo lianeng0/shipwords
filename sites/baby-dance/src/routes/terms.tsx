@@ -16,7 +16,7 @@ export const Route = createFileRoute('/terms')({
 
 function TermsPage() {
   return (
-    <LegalPage title={m.legal_terms_title()} intro={m.legal_terms_intro({ siteName: site.name })}>
+    <LegalPage showOperator title={m.legal_terms_title()} intro={m.legal_terms_intro({ siteName: site.name })}>
       <h2>{m.legal_terms_service_heading()}</h2>
       <p>{m.legal_terms_service_body({ siteName: site.name })}</p>
 

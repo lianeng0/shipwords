@@ -16,7 +16,7 @@ export const Route = createFileRoute('/privacy')({
 
 function PrivacyPage() {
   return (
-    <LegalPage
+    <LegalPage showOperator
       updated="2026-11-01"
       title={m.legal_privacy_title()}
       intro={m.legal_privacy_intro({ siteName: site.name })}

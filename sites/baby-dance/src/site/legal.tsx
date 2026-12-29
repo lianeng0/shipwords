@@ -6,14 +6,17 @@ import { m } from '~/paraglide/messages.js';
 
 /** Support email, forwarded to your inbox by Cloudflare Email Routing. new-site sets the domain; check-site rejects example.com. */
 export const SUPPORT_EMAIL = 'support@aibabydancing.com';
+export const OPERATOR_EMAIL = 'zen@aibabydancing.com';
 
 export function LegalPage({
   title,
+  showOperator,
   intro,
   children,
   updated,
 }: {
   title: string;
+  showOperator?: boolean;
   intro: string;
   children: ReactNode;
   updated?: string;
@@ -22,6 +25,11 @@ export function LegalPage({
     <article className="legal">
       <h1>{title}</h1>
       <p className="muted">{m.common_legal_updated({ date: updated ?? m.common_legal_policy_date() })}</p>
+      {showOperator && (
+        <p>
+          Baby Dance AI is operated by zen. Contact: <a href={`mailto:${OPERATOR_EMAIL}`}>{OPERATOR_EMAIL}</a>.
+        </p>
+      )}
       <p>{intro}</p>
       {children}
       <p>

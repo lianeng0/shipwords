@@ -9,6 +9,7 @@ import { Breadcrumbs } from './product-facts';
 
 /** Support email, forwarded to your inbox by Cloudflare Email Routing. new-site sets the domain; check-site rejects example.com. */
 export const SUPPORT_EMAIL = 'support@aieffectbox.com';
+export const OPERATOR_EMAIL = 'zen@aieffectbox.com';
 
 export function LegalPage({
   title,
@@ -35,6 +36,11 @@ export function LegalPage({
         <p className="kicker">Policy</p>
         <h1>{title}</h1>
         <p className="mono muted">{m.common_legal_updated({ date: formatReviewDate(pageModified(path)) })}</p>
+        {(path === '/terms' || path === '/privacy') && (
+          <p>
+            AI Effect Box is operated by zen. Contact: <a href={`mailto:${OPERATOR_EMAIL}`}>{OPERATOR_EMAIL}</a>.
+          </p>
+        )}
         <p>{intro}</p>
         {children}
         <p>

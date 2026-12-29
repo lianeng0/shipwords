@@ -4,6 +4,7 @@ import site from '../../site.config';
 import { Breadcrumbs } from './product-facts';
 
 export const SUPPORT_EMAIL = 'support@santacamgenerator.com';
+export const OPERATOR_EMAIL = 'zen@santacamgenerator.com';
 
 export function LegalPage({
   title,
@@ -30,6 +31,11 @@ export function LegalPage({
         <p className="kicker">Policy</p>
         <h1>{title}</h1>
         <p className="mono muted">{m.common_legal_updated({ date: m.common_legal_policy_date() })}</p>
+        {(path === '/terms' || path === '/privacy') && (
+          <p>
+            SantaCamGenerator is operated by zen. Contact: <a href={`mailto:${OPERATOR_EMAIL}`}>{OPERATOR_EMAIL}</a>.
+          </p>
+        )}
         <p className="lead">{intro}</p>
         {children}
         <p className="policy-contact">

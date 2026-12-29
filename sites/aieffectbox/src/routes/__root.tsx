@@ -10,7 +10,7 @@ import { m } from '~/paraglide/messages.js';
 import { getLocale, setLocale } from '~/paraglide/runtime.js';
 import { effectCardTitle, effects } from '~/site/effect-draft';
 import { visibleGuides } from '~/site/guides';
-import { SUPPORT_EMAIL } from '~/site/legal';
+import { OPERATOR_EMAIL, SUPPORT_EMAIL } from '~/site/legal';
 import { THEME_COLOR } from '~/site/seo';
 import { openSignIn, promptGoogleOneTap, SignInDialog } from '~/site/sign-in';
 import { pruneDrafts } from '~/site/studio-draft';
@@ -235,6 +235,9 @@ function Layout() {
           </nav>
         </div>
         <div className="footer-bottom">
+          <span>
+            Operated by zen · Contact: <a href={`mailto:${OPERATOR_EMAIL}`}>{OPERATOR_EMAIL}</a>
+          </span>
           <span>{m.common_footer_notice({ year: new Date().getFullYear(), name: site.name })}</span>
           <span className="mono muted">No subscription · Watermark-free MP4 · 24h photo expiry</span>
         </div>
