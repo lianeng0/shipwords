@@ -53,6 +53,7 @@ export function PhotoPreview({
   const inputId = useId();
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [dragging, setDragging] = useState(false);
 
   const selectionId = useRef(0);
   useEffect(() => {
@@ -101,9 +102,21 @@ export function PhotoPreview({
     // biome-ignore lint/a11y/noStaticElementInteractions: The native file input is the keyboard alternative to dropping a file.
     <div
       className="photo-picker"
-      onDragOver={(event) => event.preventDefault()}
+      data-dragging={dragging || undefined}
+      onDragEnter={(event) => {
+        event.preventDefault();
+        if (!disabled) setDragging(true);
+      }}
+      onDragOver={(event) => {
+        event.preventDefault();
+        if (!disabled && !dragging) setDragging(true);
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+      }}
       onDrop={(event) => {
         event.preventDefault();
+        setDragging(false);
         void pick(event.dataTransfer.files);
       }}
     >
@@ -140,17 +153,20 @@ export function PhotoPreview({
               setError('This device could not read the selected image.');
             }}
           />
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => {
-              setPreview(null);
-              onPhoto(null);
-              setError('');
-            }}
-          >
-            Remove photo
-          </button>
+          <div className="photo-result-bar">
+            <span className="photo-ready-badge">✓ Ready · EXIF stripped on-device</span>
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => {
+                setPreview(null);
+                onPhoto(null);
+                setError('');
+              }}
+            >
+              Remove photo
+            </button>
+          </div>
         </div>
       )}
     </div>

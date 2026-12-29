@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { authClient } from '~/lib/auth';
 import { track } from '~/lib/track';
 import { SilentDownload, TikTokSteps } from '~/site/dance-download';
-import { findEffect } from '~/site/effect-draft';
+import { effectCardTitle, effects, findEffect } from '~/site/effect-draft';
 import { EmailSignIn } from '~/site/email-sign-in';
 import { siteHead } from '~/site/seo';
 import { useBalance, useViewer } from '~/site/studio';
@@ -61,7 +61,8 @@ function statusLabel(status: string) {
 }
 
 function Dashboard() {
-  const auth = authClient(root.useLoaderData().googleClientId);
+  const { googleClientId, disabled } = root.useLoaderData();
+  const auth = authClient(googleClientId);
   const session = useViewer();
   const { balance, refresh } = useBalance(session.data?.user.id);
   const selected = useRef('');
@@ -212,6 +213,10 @@ function Dashboard() {
             <ul className="task-list">
               {tasks.map((task) => {
                 const effect = findEffect(task.slug);
+                const canRecreate = Boolean(effect?.launched && !disabled.includes(task.slug));
+                const nextEffects = effects
+                  .filter((item) => item.launched && !disabled.includes(item.slug) && item.slug !== task.slug)
+                  .slice(0, 3);
                 const downloadActive =
                   task.downloads.length > 0 && task.downloadUntil !== null && task.downloadUntil > Date.now();
                 const soundGuidance = downloadActive ? effect?.soundGuidance : undefined;
@@ -233,10 +238,14 @@ function Dashboard() {
                     ) : (
                       <>
                         {['queued', 'submitted'].includes(task.status) && (
-                          <p>
-                            This may take a few minutes. You can leave this page and return later. Status
-                            updates automatically.
-                          </p>
+                          <div className="task-progress" role="status" aria-live="polite">
+                            <div className="task-progress-bar" aria-hidden="true" />
+                            <p>
+                              {task.status === 'queued'
+                                ? 'Queued for generation… Usually finishes in 1–3 minutes. You can leave this page and return later.'
+                                : 'Generating your video… Usually finishes in 1–3 minutes. Status updates automatically.'}
+                            </p>
+                          </div>
                         )}
                         {downloadActive && task.downloads[0] && (
                           <>
@@ -302,7 +311,7 @@ function Dashboard() {
                                   : 'Download silent video'}
                             </a>
                           ))}
-                          {findEffect(task.slug)?.launched && (
+                          {canRecreate && (
                             <Link
                               to="/effects/$slug"
                               params={{ slug: task.slug }}
@@ -320,6 +329,21 @@ function Dashboard() {
                             {removing === task.id ? 'Removing…' : 'Delete media'}
                           </button>
                         </div>
+                        {downloadActive && nextEffects.length > 0 && (
+                          <div className="task-next-effects">
+                            <span className="muted">Try next with your credits:</span>
+                            {nextEffects.map((item) => (
+                              <Link
+                                key={item.slug}
+                                to="/effects/$slug"
+                                params={{ slug: item.slug }}
+                                className="task-next-chip"
+                              >
+                                {effectCardTitle(item)} ({item.tiers[0]?.credits} cr) →
+                              </Link>
+                            ))}
+                          </div>
+                        )}
                       </>
                     )}
                   </li>

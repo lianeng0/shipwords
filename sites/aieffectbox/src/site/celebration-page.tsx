@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { type Effect, validCaption } from './effect-draft';
+import { isGuideAvailable, SITE_GUIDES } from './guides';
 import { PhotoPreview } from './photo-preview';
 import { EffectHeading, FaqSection, MoreEffects, ProductFacts } from './product-facts';
 import { EffectSamples } from './sample-video';
@@ -203,7 +204,14 @@ export function CelebrationPage({
         </p>
       </section>
       <section className="sheet">
+        <p className="kicker">Step by step</p>
         <h2>How it works</h2>
+        {effect.directAnswer && (
+          <div className="direct-answer">
+            <strong>Quick answer</strong>
+            <p>{effect.directAnswer}</p>
+          </div>
+        )}
         <ol className="steps">
           {effect.steps?.map((step, i) => (
             <li key={step}>
@@ -226,6 +234,30 @@ export function CelebrationPage({
           friend who picked up dinner, the dad who covered the trip or the client who paid your invoice the
           same day.
         </p>
+      </section>
+      <section className="band">
+        <div className="band-head">
+          <p className="kicker">Helpful guides</p>
+          <h2>Related guides</h2>
+        </div>
+        <ul className="card-grid">
+          {SITE_GUIDES.filter(
+            (guide) =>
+              isGuideAvailable(guide, disabled) &&
+              (guide.effectSlug === effect.slug ||
+                guide.relatedEffectSlugs?.includes(effect.slug) ||
+                guide.slug === 'photo-privacy'),
+          ).map((guide) => (
+            <li key={guide.slug} className="guide-card">
+              <span className="card-tag">{guide.kicker}</span>
+              <h3>{guide.title}</h3>
+              <p>{guide.description}</p>
+              <Link to="/guides/$slug" params={{ slug: guide.slug }} className="card-link">
+                Read guide →
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
       <FaqSection items={effect.faq ?? []} />
       <MoreEffects currentSlug={effect.slug} disabled={disabled} />

@@ -8,6 +8,7 @@ import { getPublicConfig } from '~/lib/public-config';
 import { identify, track } from '~/lib/track';
 import { m } from '~/paraglide/messages.js';
 import { getLocale, setLocale } from '~/paraglide/runtime.js';
+import { effectCardTitle, effects } from '~/site/effect-draft';
 import { visibleGuides } from '~/site/guides';
 import { SUPPORT_EMAIL } from '~/site/legal';
 import { THEME_COLOR } from '~/site/seo';
@@ -56,9 +57,7 @@ export const Route = createRootRoute({
 
 function NotFound() {
   const { disabled } = Route.useLoaderData();
-  const guides = visibleGuides().filter(
-    (g) => g.slug === 'photo-privacy' || !disabled.includes(g.effectSlug),
-  );
+  const guides = visibleGuides(disabled);
   return (
     <section className="sheet legal">
       <title>{m.common_not_found_title({ name: site.name })}</title>
@@ -72,13 +71,16 @@ function NotFound() {
         </li>
         <li>
           <Link to="/" hash="effects">
-            Browse effects{' '}
+            Browse effects
           </Link>
+        </li>
+        <li>
+          <Link to="/guides">AI video guides & photo tips</Link>
         </li>
         <li>
           <Link to="/pricing">{m.common_nav_pricing()}</Link>
         </li>
-        {guides.map((guide) => (
+        {guides.slice(0, 6).map((guide) => (
           <li key={guide.slug}>
             <Link to="/guides/$slug" params={{ slug: guide.slug }}>
               {guide.title}
@@ -109,10 +111,9 @@ function Layout() {
   const auth = authClient(config.googleClientId);
   const session = auth.useSession();
   const user = session.data?.user;
-  const { disabled } = Route.useLoaderData();
-  const guides = visibleGuides().filter(
-    (g) => g.slug === 'photo-privacy' || !disabled.includes(g.effectSlug),
-  );
+  const { disabled } = config;
+  const liveEffects = effects.filter((e) => e.launched && !disabled.includes(e.slug));
+  const guides = visibleGuides(disabled);
 
   useEffect(() => {
     captureAttribution();
@@ -147,6 +148,7 @@ function Layout() {
           <Link to="/" hash="effects">
             Effects
           </Link>
+          <Link to="/guides">Guides</Link>
           <Link to="/pricing" onClick={() => track('pricing_open', { ui_location: 'nav' })}>
             {m.common_nav_pricing()}
           </Link>
@@ -188,20 +190,43 @@ function Layout() {
         <Outlet />
       </main>
       <footer className="site-footer">
-        <div className="footer-top">
+        <div className="footer-grid">
           <div className="footer-brand">
             <Link to="/" className="brand brand-sm">
               <img className="brand-mark" src="/logo.svg" alt="" width={26} height={26} />
               <span>AIEffectBox</span>
             </Link>
             <p className="footer-tagline">
-              Photo-to-video AI effects with clear specs, 24-hour source photo expiry, and automatic credit
-              returns on failed tasks.
+              Photo-to-video AI effects with verified samples, no watermark, 24-hour source photo expiry, and
+              automatic credit returns on failed tasks.
             </p>
           </div>
-          <nav aria-label="Footer">
-            <Link to="/about">{m.common_footer_about()}</Link>
+          {liveEffects.length > 0 && (
+            <nav className="footer-col" aria-label="Live effects">
+              <p className="footer-col-title">Effects</p>
+              {liveEffects.map((effect) => (
+                <Link key={effect.slug} to="/effects/$slug" params={{ slug: effect.slug }}>
+                  {effectCardTitle(effect)}
+                </Link>
+              ))}
+            </nav>
+          )}
+          <nav className="footer-col" aria-label="Guides">
+            <p className="footer-col-title">Guides</p>
+            <Link to="/guides">All photo & trend guides</Link>
+            {guides.slice(0, 6).map((guide) => (
+              <Link key={guide.slug} to="/guides/$slug" params={{ slug: guide.slug }}>
+                {guide.title}
+              </Link>
+            ))}
+          </nav>
+          <nav className="footer-col" aria-label="Company and policies">
+            <p className="footer-col-title">Company & trust</p>
             <Link to="/pricing">{m.common_nav_pricing()}</Link>
+            <Link to="/dashboard" search={{ job: undefined }}>
+              {m.common_nav_dashboard()}
+            </Link>
+            <Link to="/about">{m.common_footer_about()}</Link>
             <Link to="/privacy">{m.common_footer_privacy()}</Link>
             <Link to="/terms">{m.common_footer_terms()}</Link>
             <Link to="/refunds">{m.common_footer_refunds()}</Link>
@@ -211,13 +236,7 @@ function Layout() {
         </div>
         <div className="footer-bottom">
           <span>{m.common_footer_notice({ year: new Date().getFullYear(), name: site.name })}</span>
-          <nav className="footer-guides" aria-label="Guides">
-            {guides.map((guide) => (
-              <Link key={guide.slug} to="/guides/$slug" params={{ slug: guide.slug }}>
-                {guide.title}
-              </Link>
-            ))}
-          </nav>
+          <span className="mono muted">No subscription · Watermark-free MP4 · 24h photo expiry</span>
         </div>
       </footer>
       <SignInDialog />

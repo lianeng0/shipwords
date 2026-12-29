@@ -14,7 +14,7 @@ import {
   visibleEffectFaq,
 } from '~/site/effect-draft';
 import { EffectTool } from '~/site/effect-tool';
-import { SITE_GUIDES } from '~/site/guides';
+import { isGuideAvailable, SITE_GUIDES } from '~/site/guides';
 import { SinglePhotoStudio } from '~/site/photo-effect-studio';
 import { EffectHeading, FactTable, FaqSection, MoreEffects, ProductFacts } from '~/site/product-facts';
 import { EffectSamples } from '~/site/sample-video';
@@ -101,19 +101,24 @@ export const Route = createFileRoute('/effects/$slug')({
 
 function EffectPage() {
   const { effect, available, test, disabled } = Route.useLoaderData();
-  if (effect.slug === FULL_PRICE) return <CelebrationPage effect={effect} test={test} disabled={disabled} />;
+  if (effect.slug === FULL_PRICE)
+    return <CelebrationPage key={effect.slug} effect={effect} test={test} disabled={disabled} />;
   const steps = effect.steps ?? portraitSteps;
   const faq = visibleEffectFaq(effect);
   const illustration = effect.illustration;
   const relatedGuides = SITE_GUIDES.filter(
-    (guide) => guide.effectSlug === effect.slug || guide.slug === 'photo-privacy',
+    (guide) =>
+      isGuideAvailable(guide, disabled) &&
+      (guide.effectSlug === effect.slug ||
+        guide.relatedEffectSlugs?.includes(effect.slug) ||
+        guide.slug === 'photo-privacy'),
   );
 
   return (
     <div className={illustration ? 'effect-page camera-effect' : 'effect-page'}>
       <EffectHeading effect={effect} />
       {effect.slug === JT_DOD ? (
-        <DanceStudio effect={effect} test={test} />
+        <DanceStudio key={effect.slug} effect={effect} test={test} />
       ) : effect.slug === LEAVING_2026 ? (
         <SinglePhotoStudio
           key={effect.slug}
@@ -123,12 +128,14 @@ function EffectPage() {
         />
       ) : effect.slug === STEPPING_2027 ? (
         <SinglePhotoStudio
+          key={effect.slug}
           effect={effect}
           test={test}
           photoHint="Use one sharp, front-facing portrait or full-body photo of one adult. Distinct jackets or coats catch the 2026 firelight and 2027 glow best."
         />
       ) : effect.slug === RAINBOW_BREATH ? (
         <SinglePhotoStudio
+          key={effect.slug}
           effect={effect}
           test={test}
           photoHint="Use one clear, front-facing close-up or chest-up selfie of one adult with unobstructed lips. Your real background and outfit stay intact."
@@ -187,6 +194,12 @@ function EffectPage() {
             ? 'How to make the JT DOD dance AI trend video'
             : `How to make your ${effect.name} video`}
         </h2>
+        {effect.directAnswer && (
+          <div className="direct-answer">
+            <strong>Quick answer</strong>
+            <p>{effect.directAnswer}</p>
+          </div>
+        )}
         <ol className="steps">
           {steps.map((step, index) => (
             <li key={step}>

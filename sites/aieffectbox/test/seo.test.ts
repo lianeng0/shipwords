@@ -1,13 +1,20 @@
+import { sitemapXml } from '@shipwords/core/seo';
 import { describe, expect, it } from 'vitest';
+import { publicPages } from '../indexnow.mjs';
+import site from '../site.config';
 import { crawlRules, httpsRedirect } from '../src/site/crawl.server';
 import { soundQrDataUrl } from '../src/site/dance-download';
 import { effectCardTitle, effects, launchEffect, visibleEffectFaq } from '../src/site/effect-draft';
-import { findGuide, SITE_GUIDES } from '../src/site/guides';
+import { findGuide, isGuideAvailable, SITE_GUIDES } from '../src/site/guides';
 import {
   articleJsonLd,
+  aspectRatioLabel,
   breadcrumbJsonLd,
+  buildLlmsFullTxt,
   buildLlmsPayload,
+  buildLlmsTxt,
   buildSitemapEntries,
+  collectionPageJsonLd,
   faqJsonLd,
   homeDescription,
   homeFaq,
@@ -16,6 +23,7 @@ import {
   siteHead,
   softwareAppJsonLd,
   videoJsonLd,
+  watchDescription,
   watchPath,
 } from '../src/site/seo';
 import { videoMap } from '../src/site/video-map.server';
@@ -322,9 +330,119 @@ it('publishes Stepping Into 2027 and Rainbow Breath with guides, samples, and co
   for (const effect of published) {
     expect(effect.cardTitle).toBeTruthy();
     expect(effect.shortInput).toBeTruthy();
+    expect(effect.category).toBeTruthy();
+    expect(effect.bestFor).toBeTruthy();
+    expect(effect.directAnswer).toBeTruthy();
     expect(effect.featureList?.length).toBeGreaterThan(0);
+    for (const sample of effect.samples ?? []) {
+      if (sample.audio) expect(sample.transcript || sample.audioSummary).toBeTruthy();
+      expect(watchDescription(effect, sample).length).toBeLessThanOrEqual(155);
+    }
     if (effect.illustration?.src && !effect.illustration.src.startsWith('/samples/')) {
       expect(wranglerRaw).toContain(`"${effect.illustration.src}"`);
     }
   }
+});
+
+it('publishes guides hub, new trend guides, structured llms.txt, llms-full.txt, and enriched schema', async () => {
+  const sitemapEntries = buildSitemapEntries(effects);
+  const sitemapPaths = sitemapEntries.map((entry) => entry.path);
+  const newGuidePaths = [
+    '/guides',
+    '/guides/choose-a-photo-for-leaving-my-old-self-in-2026',
+    '/guides/he-wanna-pay-full-price-video-guide',
+    '/guides/new-year-2027-ai-video-trends',
+    '/guides/tiktok-ai-video-effects-from-one-photo',
+  ];
+  expect(sitemapPaths).toEqual(expect.arrayContaining(newGuidePaths));
+
+  // Round-trip the real generated sitemap.xml through IndexNow's allowlist parser.
+  const sitemapBody = await sitemapXml(site, sitemapEntries).text();
+  expect(Object.keys(publicPages(sitemapBody))).toHaveLength(sitemapEntries.length);
+
+  const llmsText = buildLlmsTxt(effects);
+  expect(llmsText).toContain('https://aieffectbox.com/llms-full.txt');
+  expect(llmsText).toContain('## Live AI video effects');
+  expect(llmsText).toContain('## Photo & trend guides');
+  expect(llmsText).toContain('https://aieffectbox.com/guides');
+  expect(llmsText).toContain('~6.6s');
+  expect(llmsText).not.toContain('/effects/photo-dance');
+
+  const llmsFull = buildLlmsFullTxt(effects);
+  expect(llmsFull).toContain('## Live effects comparison');
+  expect(llmsFull).toContain('Leaving My Old Self in 2026');
+  expect(llmsFull).toContain('Stepping Into 2027');
+  expect(llmsFull).toContain('Captions:');
+  expect(llmsFull).toContain('Audio overview:');
+  expect(llmsFull).toContain('Platform sound sync:');
+  expect(llmsFull).not.toMatch(/\b(Druski|Marcello|SNL|Bubu|NBC)\b|Saturday Night Live/i);
+
+  const rules = await (await crawlRules(true)).text();
+  expect(rules).toContain('User-agent: OAI-SearchBot');
+  expect(rules).toContain('User-agent: PerplexityBot');
+  expect(rules).toContain('https://aieffectbox.com/llms-full.txt');
+
+  const sampleVideo = videoJsonLd(launchEffect, launchEffect.samples![0]!);
+  expect(sampleVideo.encodingFormat).toBe('video/mp4');
+  expect(sampleVideo.transcript).toBeTruthy();
+
+  const fullPrice = effects.find((entry) => entry.slug === 'he-wanna-pay-full-price')!;
+  expect(videoJsonLd(fullPrice, fullPrice.samples![0]!).transcript).toBeUndefined();
+
+  expect(aspectRatioLabel(720, 1280)).toBe('9:16 vertical');
+  expect(aspectRatioLabel(768, 1344)).toBe('4:7 vertical (approx. 9:16)');
+  expect(aspectRatioLabel(1344, 768)).toBe('7:4 landscape (approx. 16:9)');
+
+  const app = softwareAppJsonLd(launchEffect, `/effects/${launchEffect.slug}`);
+  expect(app.dateModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(Array.isArray(app.video)).toBe(true);
+
+  const hubCollection = collectionPageJsonLd({
+    name: 'Guides',
+    description: 'Guides hub',
+    path: '/guides',
+    items: [{ name: 'Photo privacy', path: '/guides/photo-privacy' }],
+  });
+  expect(hubCollection['@type']).toBe('CollectionPage');
+  expect(hubCollection.mainEntity.numberOfItems).toBe(1);
+});
+
+it('isolates paused effects across hub guides, sitemap, llms.txt, and llms-full.txt', () => {
+  const live = effects.filter((entry) => entry.launched);
+  const newYearGuide = findGuide('new-year-2027-ai-video-trends')!;
+  const allCatalogGuide = findGuide('tiktok-ai-video-effects-from-one-photo')!;
+
+  for (const paused of live) {
+    const remaining = effects.filter((entry) => entry.slug !== paused.slug);
+    const sitemapPaths = buildSitemapEntries(remaining).map((entry) => entry.path);
+    const llms = buildLlmsTxt(remaining);
+    const llmsFull = buildLlmsFullTxt(remaining);
+
+    expect(sitemapPaths).not.toContain(`/effects/${paused.slug}`);
+    expect(sitemapPaths).not.toContain('/guides/tiktok-ai-video-effects-from-one-photo');
+    expect(isGuideAvailable(allCatalogGuide, [paused.slug])).toBe(false);
+    expect(llms).not.toContain(`/effects/${paused.slug}`);
+    expect(llms).not.toContain(effectCardTitle(paused));
+    expect(llmsFull).not.toContain(`/effects/${paused.slug}`);
+    expect(llmsFull).not.toContain(effectCardTitle(paused));
+
+    if (paused.slug === 'leaving-my-old-self-in-2026' || paused.slug === 'stepping-into-2027') {
+      expect(sitemapPaths).not.toContain('/guides/new-year-2027-ai-video-trends');
+      expect(isGuideAvailable(newYearGuide, [paused.slug])).toBe(false);
+    }
+  }
+
+  // Single remaining effect keeps privacy guide and drops multi-effect hub comparisons.
+  const onlyOne = [launchEffect];
+  const singlePaths = buildSitemapEntries(onlyOne).map((entry) => entry.path);
+  expect(singlePaths).toEqual(
+    expect.arrayContaining(['/', '/guides', `/effects/${launchEffect.slug}`, '/guides/photo-privacy']),
+  );
+  expect(singlePaths).not.toContain('/guides/new-year-2027-ai-video-trends');
+  expect(singlePaths).not.toContain('/guides/tiktok-ai-video-effects-from-one-photo');
+
+  // All paused/unlaunched produces empty crawl outputs.
+  expect(buildSitemapEntries([])).toEqual([]);
+  expect(buildLlmsTxt([])).not.toContain('## Live AI video effects');
+  expect(buildLlmsFullTxt([])).toContain('No effects are currently published.');
 });

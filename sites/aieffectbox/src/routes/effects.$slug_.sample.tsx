@@ -1,8 +1,9 @@
 import { absoluteUrl } from '@shipwords/core/seo';
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { getAvailability } from '~/lib/availability';
-import { findEffect } from '~/site/effect-draft';
-import { Breadcrumbs } from '~/site/product-facts';
+import { effectCardTitle, findEffect } from '~/site/effect-draft';
+import { findGuide, isGuideAvailable } from '~/site/guides';
+import { Breadcrumbs, MoreEffects, ProductFacts } from '~/site/product-facts';
 import { EffectSamples } from '~/site/sample-video';
 import { breadcrumbJsonLd, siteHead, videoJsonLd } from '~/site/seo';
 import site from '../../site.config';
@@ -10,12 +11,13 @@ import site from '../../site.config';
 export const Route = createFileRoute('/effects/$slug_/sample')({
   loader: async ({ params }) => {
     const effect = findEffect(params.slug);
-    if (!effect || !effect.launched || (await getAvailability()).disabled.includes(effect.slug))
-      throw notFound();
-    return effect;
+    const { disabled } = await getAvailability();
+    if (!effect || !effect.launched || disabled.includes(effect.slug)) throw notFound();
+    return { effect, disabled };
   },
-  head: ({ loaderData: effect }) => {
-    if (!effect) return {};
+  head: ({ loaderData }) => {
+    if (!loaderData) return {};
+    const { effect } = loaderData;
     const path = `/effects/${effect.slug}/sample`;
     return siteHead({
       title: `${effect.name.replace(' Generator', '')} Samples | ${site.name}`,
@@ -40,7 +42,11 @@ export const Route = createFileRoute('/effects/$slug_/sample')({
 });
 
 function Samples() {
-  const effect = Route.useLoaderData();
+  const { effect, disabled } = Route.useLoaderData();
+  const guide = effect.guide ? findGuide(effect.guide.slug) : undefined;
+  const guideAvailable = guide && isGuideAvailable(guide, disabled);
+  const shortTitle = effectCardTitle(effect);
+
   return (
     <div className="content">
       <Breadcrumbs
@@ -50,9 +56,15 @@ function Samples() {
           { name: 'Samples', path: `/effects/${effect.slug}/sample` },
         ]}
       />
-      <section className="sheet guide-article">
-        <p className="kicker">Verified outputs</p>
+      <section className="sheet guide-article sample-hub">
+        <p className="kicker">Verified outputs · {effect.samples?.length ?? 0} real clips</p>
         <h1>{effect.name} samples</h1>
+        {effect.directAnswer && (
+          <div className="direct-answer">
+            <strong>Quick overview</strong>
+            <p>{effect.directAnswer}</p>
+          </div>
+        )}
         {effect.launched && effect.samples?.length ? (
           <EffectSamples effect={effect} detail />
         ) : (
@@ -61,12 +73,20 @@ function Samples() {
             cleared for publication.
           </p>
         )}
+        <h2>Specifications & credit cost</h2>
+        <ProductFacts effect={effect} />
         <div className="guide-cta">
           <Link to="/effects/$slug" params={{ slug: effect.slug }} className="button">
-            Back to {effect.name}
+            Create your {shortTitle} video
           </Link>
+          {guideAvailable && guide && (
+            <Link to="/guides/$slug" params={{ slug: guide.slug }} className="button button-secondary">
+              Read framing guide
+            </Link>
+          )}
         </div>
       </section>
+      <MoreEffects currentSlug={effect.slug} disabled={disabled} />
     </div>
   );
 }

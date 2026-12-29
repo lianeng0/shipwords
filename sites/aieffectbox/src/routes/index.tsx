@@ -1,9 +1,17 @@
 import { absoluteUrl } from '@shipwords/core/seo';
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { useEffect, useRef, useState } from 'react';
 import { getAvailability } from '~/lib/availability';
 import { track } from '~/lib/track';
-import { effectCardTitle, effectDurationLabel, effects } from '~/site/effect-draft';
-import { publishedGuides } from '~/site/guides';
+import {
+  EFFECT_CATEGORIES,
+  type Effect,
+  type EffectCategory,
+  effectCardTitle,
+  effectDurationLabel,
+  effects,
+} from '~/site/effect-draft';
+import { isGuideAvailable, publishedGuides } from '~/site/guides';
 import { PackExamples } from '~/site/pack-examples';
 import { FaqSection } from '~/site/product-facts';
 import {
@@ -50,7 +58,7 @@ export const Route = createFileRoute('/')({
     const list = catalog(loaderData?.disabled ?? []);
     const faq = homeFaq(list);
     const head = siteHead({
-      title: 'AI Video Effects from Photos | AIEffectBox',
+      title: 'AI Video Effects from Photos — Viral Templates | AIEffectBox',
       description: homeDescription(list),
       path: '/',
       image: absoluteUrl(site, DEFAULT_OG_IMAGE),
@@ -103,11 +111,134 @@ export const Route = createFileRoute('/')({
   component: Home,
 });
 
+function SamplePreviewDialog({ effect, onClose }: { effect: Effect | null; onClose: () => void }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [sampleIndex, setSampleIndex] = useState(0);
+
+  useEffect(() => {
+    setSampleIndex(0);
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (effect && !dialog.open) dialog.showModal();
+    if (!effect && dialog.open) dialog.close();
+  }, [effect]);
+
+  const samples = effect?.samples ?? [];
+  const active = samples[sampleIndex] ?? samples[0];
+  const tier = effect?.tiers[0];
+  const title = effect ? effectCardTitle(effect) : '';
+
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: clicking the backdrop is a mouse shortcut; keyboards close with native Esc.
+    <dialog
+      ref={dialogRef}
+      className="dialog preview-dialog"
+      aria-labelledby="quick-preview-title"
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) dialogRef.current?.close();
+      }}
+    >
+      {effect && active && tier && (
+        <>
+          <div className="preview-dialog-head">
+            <div>
+              <p className="kicker" style={{ marginBottom: '0.2rem' }}>
+                Verified AI sample · {effectDurationLabel(effect)} · {tier.credits} credits
+              </p>
+              <h2 id="quick-preview-title">{title}</h2>
+            </div>
+            <button
+              type="button"
+              className="dialog-close"
+              aria-label="Close sample preview"
+              onClick={() => dialogRef.current?.close()}
+            >
+              ×
+            </button>
+          </div>
+
+          <figure className="preview-dialog-player">
+            {/* biome-ignore lint/a11y/useMediaCaption: Every sample with audio includes a WebVTT captions track below. */}
+            <video
+              key={active.src}
+              src={active.src}
+              poster={active.poster}
+              width={active.width}
+              height={active.height}
+              controls
+              playsInline
+              preload="metadata"
+              aria-label={`${effect.name} · ${active.title}`}
+            >
+              {active.audio && (
+                <track kind="captions" src={active.captions} srcLang="en" label="English captions" />
+              )}
+            </video>
+            <figcaption>
+              <strong>{active.title}</strong> — {active.description}
+            </figcaption>
+          </figure>
+
+          {samples.length > 1 && (
+            <fieldset className="sample-switcher">
+              <legend className="sr-only">Switch sample clip</legend>
+              {samples.map((clip, index) => (
+                <button
+                  key={clip.id}
+                  type="button"
+                  aria-pressed={index === sampleIndex}
+                  className="sample-chip"
+                  onClick={() => setSampleIndex(index)}
+                >
+                  <img src={clip.poster} alt="" width={36} height={36} loading="lazy" decoding="async" />
+                  <span>{clip.title}</span>
+                </button>
+              ))}
+            </fieldset>
+          )}
+
+          <div className="preview-dialog-actions">
+            <Link
+              to="/effects/$slug"
+              params={{ slug: effect.slug }}
+              className="button"
+              onClick={() => dialogRef.current?.close()}
+            >
+              Create your {title} video →
+            </Link>
+            <Link
+              to="/watch/$slug/$clip"
+              params={{ slug: effect.slug, clip: active.id }}
+              className="button button-secondary"
+              onClick={() => dialogRef.current?.close()}
+            >
+              Full specs & watch page
+            </Link>
+          </div>
+        </>
+      )}
+    </dialog>
+  );
+}
+
 function Home() {
-  const published = catalog(Route.useLoaderData().disabled);
-  const guides = publishedGuides(published);
+  const { disabled } = Route.useLoaderData();
+  const published = catalog(disabled);
+  const guides = publishedGuides(published).filter((g) => isGuideAvailable(g, disabled));
   const faq = homeFaq(published);
   const featuredNames = published.slice(0, 3).map(effectCardTitle);
+  const [category, setCategory] = useState<'all' | EffectCategory>('all');
+  const [previewSlug, setPreviewSlug] = useState<string | null>(null);
+  const previewEffect = previewSlug ? (published.find((e) => e.slug === previewSlug) ?? null) : null;
+
+  const availableCategories = EFFECT_CATEGORIES.filter((cat) =>
+    published.some((effect) => effect.category === cat.id),
+  );
+  const activeCategory =
+    category === 'all' || availableCategories.some((cat) => cat.id === category) ? category : 'all';
+  const visibleEffects =
+    activeCategory === 'all' ? published : published.filter((effect) => effect.category === activeCategory);
 
   return (
     <>
@@ -119,13 +250,42 @@ function Home() {
           </h1>
           <p className="lead">
             {featuredNames.length >= 2
-              ? `Watch verified samples with sound, try ${featuredNames.slice(0, -1).join(', ')} or ${featuredNames.at(-1)}, and download a watermark-free MP4 in minutes.`
+              ? `Watch verified samples with sound, try ${featuredNames.slice(0, -1).join(', ')} or ${featuredNames.at(-1)}, and download a watermark-free MP4 in minutes—no subscription.`
               : 'Watch a sample, choose an effect and make a short AI video with sound.'}
           </p>
         </header>
+
+        {availableCategories.length > 1 && (
+          <fieldset className="filter-bar">
+            <legend className="sr-only">Filter effects by category</legend>
+            <button
+              type="button"
+              className="filter-pill"
+              aria-pressed={activeCategory === 'all'}
+              onClick={() => setCategory('all')}
+            >
+              All effects <span className="mono">({published.length})</span>
+            </button>
+            {availableCategories.map((cat) => {
+              const count = published.filter((effect) => effect.category === cat.id).length;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className="filter-pill"
+                  aria-pressed={activeCategory === cat.id}
+                  onClick={() => setCategory(cat.id)}
+                >
+                  {cat.label} <span className="mono">({count})</span>
+                </button>
+              );
+            })}
+          </fieldset>
+        )}
+
         {!published.length && <p>Effects are temporarily unavailable. Please check back later.</p>}
         <div className="library-cards">
-          {published.map((effect, index) => {
+          {visibleEffects.map((effect, index) => {
             const tier = effect.tiers[0]!;
             const clip = effect.samples?.[0];
             const artwork = effect.illustration;
@@ -139,18 +299,19 @@ function Home() {
                         <source
                           type="image/avif"
                           srcSet={card.smallAvif + ' 480w, ' + card.largeAvif + ' 800w'}
-                          sizes={cardSizes(published.length)}
+                          sizes={cardSizes(visibleEffects.length)}
                         />
                       )}
                       <img
                         src={card?.large ?? artwork.src}
                         srcSet={card ? `${card.small} 480w, ${card.large} 800w` : undefined}
-                        sizes={card ? cardSizes(published.length) : undefined}
+                        sizes={card ? cardSizes(visibleEffects.length) : undefined}
                         alt={artwork.alt}
                         width={card ? 800 : artwork.width}
                         height={card ? 600 : artwork.height}
                         fetchPriority={index === 0 ? 'high' : 'auto'}
                         loading={index === 0 ? 'eager' : 'lazy'}
+                        decoding={index === 0 ? 'sync' : 'async'}
                       />
                     </picture>
                   )}
@@ -160,7 +321,11 @@ function Home() {
                   </span>
                 </Link>
                 <div>
-                  {effect.shortInput && <p className="library-meta mono">{effect.shortInput}</p>}
+                  {effect.shortInput && (
+                    <p className="library-meta mono">
+                      {effect.shortInput} · from {perClipRange(tier.credits).split('–')[0]}
+                    </p>
+                  )}
                   <h2>{effectCardTitle(effect)}</h2>
                   <p>{effect.description}</p>
                   <div className="hero-actions">
@@ -168,13 +333,22 @@ function Home() {
                       Create video
                     </Link>
                     {clip && (
-                      <Link
-                        className="watch-link"
-                        to="/watch/$slug/$clip"
-                        params={{ slug: effect.slug, clip: clip.id }}
-                      >
-                        ▶ Watch sample
-                      </Link>
+                      <>
+                        <button
+                          type="button"
+                          className="link-button preview-trigger"
+                          onClick={() => setPreviewSlug(effect.slug)}
+                        >
+                          ▶ Quick preview
+                        </button>
+                        <Link
+                          className="watch-link watch-link-subtle"
+                          to="/watch/$slug/$clip"
+                          params={{ slug: effect.slug, clip: clip.id }}
+                        >
+                          Watch page ↗
+                        </Link>
+                      </>
                     )}
                   </div>
                 </div>
@@ -190,14 +364,16 @@ function Home() {
         </ul>
       </section>
 
+      <SamplePreviewDialog effect={previewEffect} onClose={() => setPreviewSlug(null)} />
+
       {published.length > 1 && (
         <section className="band" id="compare">
           <div className="band-head">
             <p className="kicker">Compare templates</p>
             <h2>AI video effects at a glance</h2>
             <p>
-              Every template uses the same one-time credit balance. Compare photo requirements, clip length,
-              and cost before you upload.
+              Every template uses the same one-time credit balance. Compare photo requirements, best use case,
+              clip length, and cost before you upload.
             </p>
           </div>
           <div className="table-wrap">
@@ -205,6 +381,7 @@ function Home() {
               <thead>
                 <tr>
                   <th scope="col">Effect</th>
+                  <th scope="col">Best for</th>
                   <th scope="col">Photo needed</th>
                   <th scope="col">Length</th>
                   <th scope="col">Cost</th>
@@ -222,6 +399,7 @@ function Home() {
                           {effectCardTitle(effect)}
                         </Link>
                       </th>
+                      <td>{effect.bestFor ?? effect.description}</td>
                       <td>{effect.shortInput ?? effect.facts[0]?.[1] ?? '1 photo'}</td>
                       <td className="mono">{effectDurationLabel(effect)} · MP4</td>
                       <td className="mono">
@@ -273,9 +451,15 @@ function Home() {
         <ul className="plans">
           {site.products.map((product, index) => {
             const isPopular = index === 1;
+            const baseUnit = site.products[0]!.price.amount / site.products[0]!.credits;
+            const savingsPct = Math.round((1 - product.price.amount / product.credits / baseUnit) * 100);
             return (
               <li key={product.id} className={isPopular ? 'plan-card plan-featured' : 'plan-card'}>
-                {isPopular && <span className="plan-badge">Most popular</span>}
+                {isPopular ? (
+                  <span className="plan-badge">Most popular · Save {savingsPct}%</span>
+                ) : savingsPct > 0 ? (
+                  <span className="plan-badge plan-badge-subtle">Best value · Save {savingsPct}%</span>
+                ) : null}
                 <div className="plan-name">{product.name}</div>
                 <p className="plan-price">{formatMoney(product.price.amount, product.price.currency)}</p>
                 <PackExamples product={product} catalog={published} />
@@ -312,10 +496,13 @@ function Home() {
         <div className="band-head">
           <p className="kicker">Guides & privacy</p>
           <h2>Get the best result on your first try</h2>
-          <p>Photo framing tips, audio sync steps, and how AIEffectBox protects your uploads.</p>
+          <p>
+            Photo framing checklists, New Year 2027 trend comparisons, audio sync steps, and how AIEffectBox
+            protects your uploads.
+          </p>
         </div>
         <ul className="card-grid">
-          {guides.map((guide) => (
+          {guides.slice(0, 6).map((guide) => (
             <li key={guide.slug} className="guide-card">
               <span className="card-tag">{guide.kicker}</span>
               <h3>{guide.title}</h3>
@@ -326,12 +513,20 @@ function Home() {
             </li>
           ))}
         </ul>
+        {guides.length > 6 && (
+          <p className="steps-more">
+            <Link to="/guides" className="button button-secondary">
+              Browse all {guides.length} guides →
+            </Link>
+          </p>
+        )}
       </section>
 
       <FaqSection id="faq" title="Frequently asked questions" items={faq} />
 
       <section className="closer">
         <h2>Which effect fits your photo?</h2>
+        <p>Preview your framing on-device for free before signing in or spending any credits.</p>
         <a className="button" href="#effects">
           Browse effects ↑
         </a>

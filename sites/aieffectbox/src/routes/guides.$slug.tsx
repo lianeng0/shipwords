@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { getAvailability } from '~/lib/availability';
-import { findEffect } from '~/site/effect-draft';
-import { findGuide, isGuidePublished, visibleGuides } from '~/site/guides';
+import { effectCardTitle, effects, findEffect } from '~/site/effect-draft';
+import { findGuide, isGuideAvailable, isGuidePublished, visibleGuides } from '~/site/guides';
 import { formatReviewDate } from '~/site/page-dates';
 import { Breadcrumbs, FactTable } from '~/site/product-facts';
 import { articleJsonLd, breadcrumbJsonLd, faqJsonLd, siteHead } from '~/site/seo';
@@ -12,11 +12,12 @@ export const Route = createFileRoute('/guides/$slug')({
     const guide = findGuide(params.slug);
     if (!guide) throw notFound();
     const { disabled } = await getAvailability();
-    if (guide.slug !== 'photo-privacy' && disabled.includes(guide.effectSlug)) throw notFound();
+    if (!isGuideAvailable(guide, disabled)) throw notFound();
+    const liveEffects = effects.filter((e) => e.launched && !disabled.includes(e.slug));
     return {
       guide,
       disabled,
-      published: isGuidePublished(guide),
+      published: isGuidePublished(guide, liveEffects),
       effectName: findEffect(guide.effectSlug)?.name ?? 'effect generator',
     };
   },
@@ -24,6 +25,8 @@ export const Route = createFileRoute('/guides/$slug')({
     if (!loaderData) return {};
     const { guide, published } = loaderData;
     const path = `/guides/${guide.slug}`;
+    const aboutEffect =
+      guide.scope !== 'hub' && guide.slug !== 'photo-privacy' ? `/effects/${guide.effectSlug}` : undefined;
     return siteHead({
       title: `${guide.title} | AIEffectBox`,
       description: guide.description,
@@ -33,6 +36,7 @@ export const Route = createFileRoute('/guides/$slug')({
       jsonLd: [
         breadcrumbJsonLd([
           { name: site.name, path: '/' },
+          { name: 'Guides', path: '/guides' },
           { name: guide.title, path },
         ]),
         ...(published
@@ -43,6 +47,8 @@ export const Route = createFileRoute('/guides/$slug')({
                 path,
                 datePublished: guide.publishedOn,
                 dateModified: guide.reviewedOn,
+                section: guide.kicker,
+                aboutPath: aboutEffect,
               }),
               ...(guide.faq.length ? [faqJsonLd(guide.faq)] : []),
             ]
@@ -54,18 +60,20 @@ export const Route = createFileRoute('/guides/$slug')({
 });
 
 function GuidePage() {
-  const { guide, effectName } = Route.useLoaderData();
-  const { disabled } = Route.useLoaderData();
-  const siblingGuides = visibleGuides().filter(
-    (item) =>
-      item.slug !== guide.slug && (item.slug === 'photo-privacy' || !disabled.includes(item.effectSlug)),
-  );
+  const { guide, effectName, disabled } = Route.useLoaderData();
+  const siblingGuides = visibleGuides(disabled).filter((item) => item.slug !== guide.slug);
+  const featuredEffects = (guide.relatedEffectSlugs ?? [])
+    .map((slug) => findEffect(slug))
+    .filter((entry): entry is NonNullable<typeof entry> =>
+      Boolean(entry?.launched && !disabled.includes(entry.slug)),
+    );
 
   return (
     <div className="content">
       <Breadcrumbs
         items={[
           { name: site.name, path: '/' },
+          { name: 'Guides', path: '/guides' },
           { name: guide.title, path: `/guides/${guide.slug}` },
         ]}
       />
@@ -120,6 +128,23 @@ function GuidePage() {
             <Link to="/" hash="effects" className="button">
               Browse effects
             </Link>
+          ) : featuredEffects.length > 1 ? (
+            <div className="hero-actions" style={{ marginTop: 0 }}>
+              {featuredEffects.slice(0, 3).map((item, idx) => (
+                <Link
+                  key={item.slug}
+                  to="/effects/$slug"
+                  params={{ slug: item.slug }}
+                  className={idx === 0 ? 'button' : 'button button-secondary'}
+                >
+                  Try {effectCardTitle(item)}
+                </Link>
+              ))}
+            </div>
+          ) : featuredEffects.length === 1 ? (
+            <Link to="/effects/$slug" params={{ slug: featuredEffects[0]!.slug }} className="button">
+              Open {featuredEffects[0]!.name}
+            </Link>
           ) : (
             <Link to="/effects/$slug" params={{ slug: guide.effectSlug }} className="button">
               Open {effectName}
@@ -131,6 +156,10 @@ function GuidePage() {
         <nav className="guide-more" aria-label="More guides">
           <h2>More on AIEffectBox</h2>
           <ul>
+            <li>
+              <Link to="/guides">All photo & AI video guides</Link>
+              <span className="muted"> — Browse every checklist, trend comparison, and privacy guide.</span>
+            </li>
             {siblingGuides.map((item) => (
               <li key={item.slug}>
                 <Link to="/guides/$slug" params={{ slug: item.slug }}>

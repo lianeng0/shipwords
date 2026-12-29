@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import site from '../../site.config';
 import { type Effect, effectDurationLabel } from './effect-draft';
 import { PhotoPreview } from './photo-preview';
-import { formatMoney, perClipEstimate } from './seo';
+import { formatMoney, perClipEstimate, perClipRange } from './seo';
 import { JobStarted, useStudio } from './studio';
 
 export function SinglePhotoStudio({
@@ -15,14 +16,16 @@ export function SinglePhotoStudio({
 }) {
   const { tier, photos, pick, processing, frozen, consent, setConsent, busy, controls, job, reset } =
     useStudio(effect, {});
+  const [sampleIndex, setSampleIndex] = useState(0);
   const pack = site.products[0]!;
-  const clip = effect.samples?.[0];
+  const samples = effect.samples ?? [];
+  const clip = samples[sampleIndex] ?? samples[0];
 
   return (
     <section className="dance-studio" aria-label={`${effect.name} studio`}>
       <header className="effect-header">
         <p className="kicker">
-          One photo · {effectDurationLabel(effect)} · {tier.credits} credits
+          One photo · {effectDurationLabel(effect)} · {tier.credits} credits ({perClipRange(tier.credits)})
         </p>
         <h1>{effect.name}</h1>
         <p className="lead">{effect.description}</p>
@@ -43,7 +46,24 @@ export function SinglePhotoStudio({
           >
             <track kind="captions" src={clip.captions} srcLang="en" label="English" />
           </video>
-          <figcaption className="mono">Verified AI sample · Original audio</figcaption>
+          <figcaption className="mono">Verified AI sample · {clip.title} · Original audio</figcaption>
+          {samples.length > 1 && (
+            <fieldset className="sample-switcher">
+              <legend className="sr-only">Switch verified sample</legend>
+              {samples.map((sample, index) => (
+                <button
+                  key={sample.id}
+                  type="button"
+                  aria-pressed={index === sampleIndex}
+                  className="sample-chip"
+                  onClick={() => setSampleIndex(index)}
+                >
+                  <img src={sample.poster} alt="" width={32} height={32} loading="lazy" decoding="async" />
+                  <span>{sample.title}</span>
+                </button>
+              ))}
+            </fieldset>
+          )}
         </figure>
       )}
       <div className="workspace-panel">
@@ -79,10 +99,11 @@ export function SinglePhotoStudio({
             {controls(!!photos[0], {}, 'Choose one photo to continue.')}
             <p className="muted">
               Free photo preview. The {formatMoney(pack.price.amount, pack.price.currency)} pack covers{' '}
-              {Math.floor(pack.credits / tier.credits)} videos (about {perClipEstimate(tier.credits, pack)}).
+              {Math.floor(pack.credits / tier.credits)} videos (about {perClipEstimate(tier.credits, pack)};{' '}
+              {perClipRange(tier.credits)} across packs).
             </p>
             <p className="muted">
-              Photos expire within 24 hours. Failed tasks return all {tier.credits} credits.
+              No watermark · Photos expire within 24 hours · Failed tasks return all {tier.credits} credits.
             </p>
           </>
         )}

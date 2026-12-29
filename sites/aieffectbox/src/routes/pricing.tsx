@@ -3,7 +3,7 @@ import { useCheckout } from '@shipwords/core/react/account';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { getAvailability } from '~/lib/availability';
 import { track } from '~/lib/track';
-import { effects, launchEffect } from '~/site/effect-draft';
+import { effectCardTitle, effects, launchEffect } from '~/site/effect-draft';
 import { EmailSignIn } from '~/site/email-sign-in';
 import { PackExamples } from '~/site/pack-examples';
 import { Breadcrumbs, FaqSection } from '~/site/product-facts';
@@ -13,6 +13,7 @@ import {
   formatMoney,
   formatPackSummary,
   offersJsonLd,
+  perClipRange,
   siteHead,
   siteIsLive,
 } from '~/site/seo';
@@ -76,6 +77,12 @@ export const Route = createFileRoute('/pricing')({
 function Pricing() {
   const { commerce, test, checkout, disabled } = Route.useLoaderData();
   const liveEffects = effects.filter((effect) => effect.launched && !disabled.includes(effect.slug));
+  const tierGroups = [...new Set(liveEffects.map((e) => e.tiers[0]?.credits).filter((c): c is number => !!c))]
+    .sort((a, b) => a - b)
+    .map((credits) => {
+      const names = liveEffects.filter((e) => e.tiers[0]?.credits === credits).map(effectCardTitle);
+      return `${credits} credits (${perClipRange(credits)}) for ${names.join(', ')}`;
+    });
   const returnTo = safeRelativePath(Route.useSearch().return, '/dashboard');
   const session = useViewer();
   const { balance } = useBalance(session.data?.user.id);
@@ -98,6 +105,15 @@ function Pricing() {
             : 'Buy credits once and use them across AIEffectBox. No subscription, and purchased credits never expire.'}
         </p>
       </header>
+
+      <div className="direct-answer direct-answer-dark">
+        <strong>Pricing at a glance</strong>
+        <p>
+          One-time credit packs are {formatPackSummary()} with no subscription and no expiration.
+          {tierGroups.length > 0 ? ` Current live rates: ${tierGroups.join('; ')}.` : ''} Failed generations
+          return credits automatically.
+        </p>
+      </div>
 
       {balance !== undefined && (
         <div className="account-bar">
@@ -124,9 +140,15 @@ function Pricing() {
           <ul className="plans">
             {site.products.map((product, index) => {
               const isPopular = index === 1;
+              const baseUnit = site.products[0]!.price.amount / site.products[0]!.credits;
+              const savingsPct = Math.round((1 - product.price.amount / product.credits / baseUnit) * 100);
               return (
                 <li className={isPopular ? 'plan-card plan-featured' : 'plan-card'} key={product.id}>
-                  {isPopular && <span className="plan-badge">Most popular</span>}
+                  {isPopular ? (
+                    <span className="plan-badge">Most popular · Save {savingsPct}%</span>
+                  ) : savingsPct > 0 ? (
+                    <span className="plan-badge plan-badge-subtle">Best value · Save {savingsPct}%</span>
+                  ) : null}
                   <div className="plan-name">{product.name}</div>
                   <p className="plan-price">{formatMoney(product.price.amount, product.price.currency)}</p>
                   <PackExamples product={product} catalog={liveEffects} />

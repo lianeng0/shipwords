@@ -194,8 +194,32 @@ export function useStudio<T>(effect: Effect, initial: T, slots = 1) {
   }
   const low = balance !== undefined && balance < tier.credits;
   function controls(ready: boolean, payload: object, help: string) {
+    const inputReady = ready || !!intent;
+    const creditsReady = Boolean(user && (intent || (balance !== undefined && !low)));
+    const creditsStepLabel = !user
+      ? 'Sign in'
+      : intent
+        ? 'Saved request'
+        : balance === undefined
+          ? failed
+            ? 'Balance unavailable'
+            : 'Checking credits…'
+          : low
+            ? `Need ${tier.credits - balance} credits`
+            : `${tier.credits} credits`;
     return (
       <>
+        <ul className="studio-checklist" aria-label="Generation checklist">
+          <li data-done={inputReady || undefined}>
+            <span className="mono">{inputReady ? '✓' : '1'}</span> Photo & options
+          </li>
+          <li data-done={consent || undefined}>
+            <span className="mono">{consent ? '✓' : '2'}</span> Permission
+          </li>
+          <li data-done={creditsReady || undefined}>
+            <span className="mono">{creditsReady ? '✓' : '3'}</span> {creditsStepLabel}
+          </li>
+        </ul>
         <p className="studio-balance">
           <strong>{tier.credits} credits per video</strong>
           {user && (

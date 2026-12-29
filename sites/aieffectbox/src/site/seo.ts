@@ -1,6 +1,6 @@
 import { absoluteUrl, type LlmsPage, type PageMeta, pageHead } from '@shipwords/core/seo';
 import site from '../../site.config';
-import { type Effect, effectCardTitle, effects } from './effect-draft';
+import { type Effect, effectCardTitle, effectDurationLabel, effects } from './effect-draft';
 import { publishedGuides } from './guides';
 import { pageModified } from './page-dates';
 
@@ -167,9 +167,17 @@ export function organizationJsonLd() {
     '@id': `${site.url}/about#organization`,
     name: site.name,
     url: site.url,
+    description:
+      'Web-based photo-to-video AI effects studio with verified samples, one-time credits that never expire, watermark-free MP4 downloads, and 24-hour source photo expiry.',
     logo: absoluteUrl(site, '/brand-icon.png'),
     ...(officialProfiles.length ? { sameAs: officialProfiles } : {}),
     email: CONTACT_EMAIL,
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'customer support',
+      email: CONTACT_EMAIL,
+      availableLanguage: ['English'],
+    },
   };
 }
 
@@ -179,6 +187,8 @@ export function websiteJsonLd() {
     '@id': `${site.url}/#website`,
     name: site.name,
     url: site.url,
+    description:
+      'Turn everyday photos into short viral AI videos with sound—no subscription, no watermark, and automatic credit returns on failed tasks.',
     inLanguage: 'en',
     publisher: { '@id': `${site.url}/about#organization` },
   };
@@ -218,15 +228,22 @@ export function faqJsonLd(items: readonly { question: string; answer: string }[]
   };
 }
 
+function stepHeadline(text: string, index: number): string {
+  const firstSentence = text.split(/[.!?—]/)[0]?.trim();
+  if (firstSentence && firstSentence.length >= 6 && firstSentence.length <= 72) return firstSentence;
+  return `Step ${index + 1}`;
+}
+
 export function howToJsonLd(name: string, steps: readonly string[], image?: string) {
   return {
     '@type': 'HowTo',
     name,
+    totalTime: 'PT3M',
     ...(image ? { image } : {}),
     step: steps.map((text, index) => ({
       '@type': 'HowToStep',
       position: index + 1,
-      name: `Step ${index + 1}`,
+      name: stepHeadline(text, index),
       text,
     })),
   };
@@ -250,12 +267,44 @@ export function softwareAppJsonLd(effect: Effect, path: string) {
     operatingSystem: 'Web',
     inLanguage: 'en',
     description: effect.description,
+    dateModified: pageModified(path),
     screenshot: effect.illustration
       ? absoluteUrl(site, effect.illustration.src)
       : absoluteUrl(site, DEFAULT_OG_IMAGE),
     featureList,
     offers: offersJsonLd(),
+    ...(effect.launched && effect.samples?.length
+      ? { video: effect.samples.map((sample) => videoJsonLd(effect, sample)) }
+      : {}),
     publisher: { '@id': `${site.url}/about#organization` },
+  };
+}
+
+export function collectionPageJsonLd(page: {
+  name: string;
+  description: string;
+  path: string;
+  items: readonly { name: string; path: string }[];
+}) {
+  const url = absoluteUrl(site, page.path);
+  return {
+    '@type': 'CollectionPage',
+    '@id': `${url}#collection`,
+    name: page.name,
+    description: page.description,
+    url,
+    inLanguage: 'en',
+    isPartOf: { '@id': `${site.url}/#website` },
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: page.items.length,
+      itemListElement: page.items.map((item, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: item.name,
+        url: absoluteUrl(site, item.path),
+      })),
+    },
   };
 }
 
@@ -266,6 +315,8 @@ export function articleJsonLd(article: {
   datePublished: string;
   dateModified: string;
   image?: string;
+  section?: string;
+  aboutPath?: string;
 }) {
   return {
     '@type': 'Article',
@@ -276,6 +327,8 @@ export function articleJsonLd(article: {
     inLanguage: 'en',
     datePublished: article.datePublished,
     dateModified: article.dateModified,
+    ...(article.section ? { articleSection: article.section } : {}),
+    ...(article.aboutPath ? { about: { '@id': `${absoluteUrl(site, article.aboutPath)}#app` } } : {}),
     image: article.image ?? absoluteUrl(site, DEFAULT_OG_IMAGE),
     author: organizationJsonLd(),
     publisher: organizationJsonLd(),
@@ -286,7 +339,7 @@ export function buildSitemapEntries(catalog = effects) {
   const published = catalog.filter((effect) => effect.launched);
   if (published.length === 0) return [];
 
-  const paths = new Set<string>(['/', '/pricing', '/about']);
+  const paths = new Set<string>(['/', '/guides', '/pricing', '/about']);
   for (const effect of published) {
     paths.add(`/effects/${effect.slug}`);
     if (effect.samples?.length) paths.add(`/effects/${effect.slug}/sample`);
@@ -315,13 +368,16 @@ export function buildLlmsPayload(catalog = effects): { summary: string; pages: L
 
   const effectSummaries = published.map((effect) => {
     const tierInfo = effect.tiers
-      .map((tier) => `${tier.name} (${tier.seconds}s, ${tier.credits} credits)`)
+      .map(
+        (tier) =>
+          `${tier.name} (${effect.tiers.length === 1 ? effectDurationLabel(effect) : `${tier.seconds}s`}, ${tier.credits} credits)`,
+      )
       .join('; ');
     return `${effect.name}: ${effect.description} Options: ${tierInfo}.`;
   });
 
   const summary = [
-    'AIEffectBox turns uploaded photos (JPG, PNG, or WebP up to 10 MB) into a short AI video clip through your browser.',
+    'AIEffectBox lets you preview photos locally in your browser and submit JPG, PNG, or WebP uploads (up to 10 MB) to our video generation service for short AI clips.',
     ...effectSummaries,
     `One-time credit packs (no subscription, purchased credits never expire): ${formatPackSummary()}.`,
     'Failed generation tasks return their credits automatically to the account balance.',
@@ -342,6 +398,12 @@ export function buildLlmsPayload(catalog = effects): { summary: string; pages: L
       description:
         'Overview of available photo-to-video effects, how it works, product specifications, and FAQ.',
     },
+    {
+      title: 'AI video guides & photo tips',
+      path: '/guides',
+      description:
+        'Complete library of photo framing checklists, New Year 2027 trend comparisons, TikTok sound sync instructions, and privacy guides.',
+    },
     ...published.map((effect) => ({
       title: effect.name,
       path: `/effects/${effect.slug}`,
@@ -349,7 +411,7 @@ export function buildLlmsPayload(catalog = effects): { summary: string; pages: L
         effect.description,
         ...effect.tiers.map(
           (tier) =>
-            `${tier.name}: ${tier.seconds}s, ${tier.credits} credits. By pack: ${site.products.map((pack) => perClipEstimate(tier.credits, pack)).join(', ')}.`,
+            `${tier.name}: ${effect.tiers.length === 1 ? effectDurationLabel(effect) : `${tier.seconds}s`}, ${tier.credits} credits. By pack: ${site.products.map((pack) => perClipEstimate(tier.credits, pack)).join(', ')}.`,
         ),
       ].join(' '),
     })),
@@ -411,6 +473,204 @@ export function buildLlmsPayload(catalog = effects): { summary: string; pages: L
   return { summary, pages };
 }
 
+export function buildLlmsTxt(catalog = effects): string {
+  const { summary } = buildLlmsPayload(catalog);
+  const published = catalog.filter((effect) => effect.launched);
+  if (published.length === 0) {
+    return `# ${site.name}\n\n> ${summary}\n`;
+  }
+  const guides = publishedGuides(catalog);
+  const lines: string[] = [
+    `# ${site.name}`,
+    '',
+    `> ${summary}`,
+    '',
+    '## Full knowledge base',
+    '',
+    `- [Full Markdown Reference (${site.url}/llms-full.txt)](${site.url}/llms-full.txt): Complete specifications, comparison tables, steps, transcripts, and FAQs for all live effects and guides.`,
+    '',
+    '## Core pages',
+    '',
+    `- [AIEffectBox home](${site.url}/): Catalog of ${published.length} live photo-to-video AI effects, comparison table, pricing, and FAQ.`,
+    `- [Guides & photo tips](${site.url}/guides): Framing checklists, trend comparisons, TikTok sound sync guides, and privacy documentation.`,
+    `- [Pricing and credit packs](${site.url}/pricing): One-time packs (${formatPackSummary()}); no subscription; purchased credits never expire; failed tasks refund automatically.`,
+    `- [About AIEffectBox](${site.url}/about): Verification standards, AI disclosure policy, and support contact (${CONTACT_EMAIL}).`,
+    '',
+    '## Live AI video effects',
+    '',
+    ...published.map((effect) => {
+      const tier = effect.tiers[0]!;
+      return `- [${effect.name}](${absoluteUrl(site, `/effects/${effect.slug}`)}): ${effect.shortInput ?? 'Photo input'}, ${effectDurationLabel(effect)}, ${tier.credits} credits (${perClipRange(tier.credits)}). ${effect.description}`;
+    }),
+    '',
+    '## Photo & trend guides',
+    '',
+    ...guides.map(
+      (guide) => `- [${guide.title}](${absoluteUrl(site, `/guides/${guide.slug}`)}): ${guide.description}`,
+    ),
+    '',
+    '## Verified sample videos',
+    '',
+    ...published.flatMap((effect) => {
+      if (!effect.samples?.length) return [];
+      return [
+        `- [${effect.name} samples](${absoluteUrl(site, `/effects/${effect.slug}/sample`)}): ${effect.samples.length} verified clips with measured specs.`,
+        ...effect.samples.map(
+          (sample) =>
+            `- [${effectCardTitle(effect)} — ${sample.title}](${absoluteUrl(site, watchPath(effect, sample))}): ${sample.seconds}s, ${sample.width}×${sample.height} @ ${sample.fps} fps. ${sample.description}`,
+        ),
+      ];
+    }),
+    '',
+    '## Policies & legal',
+    '',
+    `- [Privacy policy](${site.url}/privacy): 24-hour source photo expiry, EXIF stripping, 7-day private video downloads, and processor disclosures.`,
+    `- [Refund policy](${site.url}/refunds): Automatic credit returns on failed generations and 14-day refunds for unused credit packs.`,
+    `- [Terms of service](${site.url}/terms): 18+ eligibility, adult photo permission rules, and AI disclosure.`,
+    `- [DMCA and takedowns](${site.url}/dmca): Copyright infringement notice and counter-notice procedures.`,
+    '',
+  ];
+  return lines.join('\n');
+}
+
+export function buildLlmsFullTxt(catalog = effects): string {
+  const published = catalog.filter((effect) => effect.launched);
+  if (published.length === 0) {
+    return `# ${site.name} — Full Reference\n\nNo effects are currently published.\n`;
+  }
+  const guides = publishedGuides(catalog);
+  const lines: string[] = [
+    `# ${site.name} — Complete AI Video Effects Reference`,
+    '',
+    `Source: ${site.url}`,
+    `Support: ${CONTACT_EMAIL}`,
+    '',
+    '## Summary',
+    '',
+    `${site.name} is a web-based photo-to-video AI effects studio. Visitors preview photos locally on their device, submit them to our video generation service with one-time credit packs (no subscription; purchased credits never expire), and download watermark-free MP4 clips. Source photos strip EXIF metadata and expire within 24 hours; finished clips remain private for 7 days and can be deleted immediately; failed generations return credits automatically.`,
+    '',
+    '## Pricing (one-time packs, no subscription)',
+    '',
+    '| Pack | Price | 15-credit clips | 30-credit clips | Expiration |',
+    '| --- | --- | --- | --- | --- |',
+    ...site.products.map(
+      (pack) =>
+        `| ${pack.name} | ${formatMoney(pack.price.amount, pack.price.currency)} | ${Math.floor(pack.credits / 15)} (${perClipEstimate(15, pack)}) | ${Math.floor(pack.credits / 30)} (${perClipEstimate(30, pack)}) | Never |`,
+    ),
+    '',
+    '## Live effects comparison',
+    '',
+    '| Effect | URL | Photo input | Length | Credits | Est. price / clip | Best for |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+    ...published.map((effect) => {
+      const tier = effect.tiers[0]!;
+      return `| ${effectCardTitle(effect)} | ${absoluteUrl(site, `/effects/${effect.slug}`)} | ${effect.shortInput ?? '1 photo'} | ${effectDurationLabel(effect)} | ${tier.credits} | ${perClipRange(tier.credits)} | ${effect.bestFor ?? effect.description} |`;
+    }),
+    '',
+    '## Detailed effect specifications',
+    '',
+  ];
+
+  for (const effect of published) {
+    const tier = effect.tiers[0]!;
+    const url = absoluteUrl(site, `/effects/${effect.slug}`);
+    lines.push(`### ${effect.name}`);
+    lines.push('');
+    lines.push(`- URL: ${url}`);
+    lines.push(`- Samples page: ${absoluteUrl(site, `/effects/${effect.slug}/sample`)}`);
+    lines.push(`- Cost: ${tier.credits} credits (${perClipRange(tier.credits)})`);
+    lines.push(`- Format: ${effect.format}`);
+    if (effect.directAnswer) {
+      lines.push('');
+      lines.push(`**Quick answer:** ${effect.directAnswer}`);
+    }
+    if (effect.steps?.length) {
+      lines.push('');
+      lines.push('**Steps:**');
+      for (const [idx, step] of effect.steps.entries()) {
+        lines.push(`${idx + 1}. ${step}`);
+      }
+    }
+    if (effect.soundGuidance) {
+      lines.push('');
+      lines.push(
+        `**Platform sound sync:** [${effect.soundGuidance.soundLabel}](${effect.soundGuidance.soundUrl}) (start at ${effect.soundGuidance.startAt} with ${effect.soundGuidance.silentFilename}). ${effect.soundGuidance.syncCue} Only use tracks available for your post; use commercially cleared music for promotions.`,
+      );
+    }
+    if (effect.samples?.length) {
+      lines.push('');
+      lines.push('**Verified samples:**');
+      for (const sample of effect.samples) {
+        const audioNote = sample.transcript
+          ? ` Captions: ${sample.transcript}`
+          : sample.audioSummary
+            ? ` Audio overview: ${sample.audioSummary}`
+            : '';
+        lines.push(
+          `- [${sample.title}](${absoluteUrl(site, watchPath(effect, sample))}) (${sample.seconds}s, ${sample.width}×${sample.height} @ ${sample.fps} fps): ${sample.description}${audioNote}`,
+        );
+      }
+    }
+    const faqs = (effect.faq ?? []).filter((item) => !item.previewOnly);
+    if (faqs.length) {
+      lines.push('');
+      lines.push('**FAQ:**');
+      for (const item of faqs) {
+        lines.push(`- **${item.question}** ${item.answer}`);
+      }
+    }
+    lines.push('');
+  }
+
+  lines.push('## Guides & framing checklists');
+  lines.push('');
+  for (const guide of guides) {
+    lines.push(`### ${guide.title}`);
+    lines.push('');
+    lines.push(`- URL: ${absoluteUrl(site, `/guides/${guide.slug}`)}`);
+    lines.push(`- Last reviewed: ${guide.reviewedOn}`);
+    lines.push('');
+    lines.push(`**Quick answer:** ${guide.directAnswer}`);
+    lines.push('');
+    for (const faq of guide.faq) {
+      lines.push(`- **${faq.question}** ${faq.answer}`);
+    }
+    lines.push('');
+  }
+
+  return lines.join('\n');
+}
+
+export function aspectRatioLabel(width: number, height: number): string {
+  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+  const divisor = gcd(width, height);
+  const w = width / divisor;
+  const h = height / divisor;
+  const orientation = height > width ? 'vertical' : width > height ? 'landscape' : 'square';
+  const ratio = width / height;
+  if ((w === 9 && h === 16) || (w === 16 && h === 9) || w === h) {
+    return `${w}:${h} ${orientation}`;
+  }
+  if (height > width && Math.abs(ratio - 9 / 16) <= 0.02) {
+    return `${w}:${h} vertical (approx. 9:16)`;
+  }
+  if (width > height && Math.abs(ratio - 16 / 9) <= 0.05) {
+    return `${w}:${h} landscape (approx. 16:9)`;
+  }
+  return `${w}:${h} ${orientation}`;
+}
+
+export function watchDescription(effect: Effect, sample: Sample): string {
+  const suffix = ` (${sample.seconds}s ${sample.width}×${sample.height} ${effectCardTitle(effect)} AI sample).`;
+  const base = sample.description.trim();
+  const full = `${base.replace(/\.$/, '')}${suffix}`;
+  if (full.length <= 155) return full;
+  const shortSuffix = ` (${sample.seconds}s ${sample.width}×${sample.height} AI sample).`;
+  const shorter = `${base.replace(/\.$/, '')}${shortSuffix}`;
+  if (shorter.length <= 155) return shorter;
+  return base.length <= 155 ? base : `${base.slice(0, 152).trimEnd()}…`;
+}
+
 export type Sample = NonNullable<Effect['samples']>[number];
 export function watchPath(effect: Effect, sample: Sample) {
   return `/watch/${effect.slug}/${sample.id}`;
@@ -425,10 +685,13 @@ export function videoJsonLd(effect: Effect, sample: Sample) {
     description: sample.description,
     thumbnailUrl: absoluteUrl(site, sample.poster),
     contentUrl: absoluteUrl(site, sample.src),
+    encodingFormat: 'video/mp4',
     duration: `PT${sample.seconds}S`,
     width: sample.width,
     height: sample.height,
     uploadDate: sample.publishedAt,
+    publisher: { '@id': `${site.url}/about#organization` },
     ...(sample.audio ? { inLanguage: 'en' } : {}),
+    ...(sample.transcript ? { transcript: sample.transcript } : {}),
   };
 }

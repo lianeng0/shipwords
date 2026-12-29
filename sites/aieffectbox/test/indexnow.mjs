@@ -5,11 +5,17 @@ import { changes, publicPages } from '../indexnow.mjs';
 const entry = (url) => `<url><loc>${url}</loc><lastmod>2026-12-13</lastmod></url>`;
 const root = entry('https://aieffectbox.com');
 test('submits public changes only once and supports same-day --urls overrides', () => {
-  const current = publicPages(root + entry('https://aieffectbox.com/watch/effect/clip'));
-  assert.deepEqual(changes(current, publicPages(root)), ['https://aieffectbox.com/watch/effect/clip']);
+  const current = publicPages(
+    root + entry('https://aieffectbox.com/guides') + entry('https://aieffectbox.com/watch/effect/clip'),
+  );
+  assert.deepEqual(changes(current, publicPages(root)), [
+    'https://aieffectbox.com/guides',
+    'https://aieffectbox.com/watch/effect/clip',
+  ]);
   assert.deepEqual(changes(current, current), []);
-  assert.deepEqual(changes(current, current, ['/', '/watch/effect/clip']), [
+  assert.deepEqual(changes(current, current, ['/', '/guides', '/watch/effect/clip']), [
     'https://aieffectbox.com/',
+    'https://aieffectbox.com/guides',
     'https://aieffectbox.com/watch/effect/clip',
   ]);
   assert.throws(() => changes(current, current, ['/dashboard']));

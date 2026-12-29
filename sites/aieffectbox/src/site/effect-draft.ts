@@ -1,6 +1,12 @@
 export const DELIVERY_FORMAT = { width: 720, height: 1280, fps: 30 } as const;
 export const COMPOSE_FPS = [24, 30] as const;
 export type EffectPipeline = 'reference-edit' | 'photo-reference' | 'first-frame-greeting';
+export type EffectCategory = 'new-year' | 'dance-meme' | 'holiday-fx';
+export const EFFECT_CATEGORIES: readonly { id: EffectCategory; label: string }[] = [
+  { id: 'new-year', label: 'New Year 2026–2027' },
+  { id: 'dance-meme', label: 'Dance & Memes' },
+  { id: 'holiday-fx', label: 'Visual FX & Holiday' },
+];
 export const CHILD_NAME_LIMIT = 20;
 export const MAX_CHILD_NAMES = 3;
 
@@ -61,6 +67,12 @@ export interface Effect {
   cardTitle?: string;
   /** Optional short badge shown on catalog cards (e.g. "New · 2027", "New", "Trending"). */
   badge?: string;
+  /** Optional category used for catalog filtering and structured navigation. */
+  category?: EffectCategory;
+  /** Short use-case label for comparison tables and GEO summaries. */
+  bestFor?: string;
+  /** Concise factual summary surfaced on effect pages and in llms-full.txt for direct-answer search and GEO. */
+  directAnswer?: string;
   /** Concise photo requirement shown in catalog cards and comparison tables. */
   shortInput?: string;
   /** Measured display duration label when H3 appends tail frames (e.g. "~6.6s"); defaults to `${tier.seconds}s`. */
@@ -101,6 +113,10 @@ export interface Effect {
     fps: number;
     // ISO 8601 with timezone. Legacy samples with date-only records use midnight UTC+08:00.
     publishedAt: string;
+    /** Plain-text audio cues and spoken dialogue extracted from the sample's VTT caption track. */
+    transcript?: string;
+    /** Concise third-person audio overview when full verbatim lines stay in the video player's VTT track. */
+    audioSummary?: string;
   } & ({ audio: false } | { audio: true; captions: string }))[];
   guide?: { slug: string; title: string; paragraphs: readonly string[] };
   faq?: readonly EffectFaqItem[];
@@ -125,6 +141,10 @@ export const fullPriceEffect = {
   slug: FULL_PRICE,
   name: 'He Wanna Pay Full Price AI Video Generator',
   cardTitle: 'He Wanna Pay Full Price',
+  category: 'dance-meme',
+  bestFor: 'Group comedy skits & pet memes',
+  directAnswer:
+    'Upload two clear face photos (plus an optional third customer) to generate a 12-second 9:16 or 16:9 "he wanna pay full price" phone-store celebration MP4 with original synthetic voices, handclap beat, and optional caption for 30 credits ($5.60–$6.99 per clip). No watermark; source photos expire within 24 hours.',
   shortInput: '2–3 photos',
   featureList: [
     'Two salespeople and an optional customer',
@@ -143,6 +163,14 @@ export const fullPriceEffect = {
   description:
     'Turn two photos into the viral "he wanna pay full price" phone-store celebration. Add a caption and get a share-ready AI video in minutes.',
   launched: true,
+  guide: {
+    slug: 'he-wanna-pay-full-price-video-guide',
+    title: 'How to make a He Wanna Pay Full Price AI meme video',
+    paragraphs: [
+      'Upload two bright, front-facing photos for the celebrating salespeople and optionally add a third photo for the customer. All-pet mode works too when you want a pair of animal clerks.',
+      'Choose 9:16 portrait for TikTok, Reels, or Shorts, or 16:9 landscape to show the full counter. Keep captions under 80 characters with plain punctuation, or leave the caption blank to add text in your posting app.',
+    ],
+  },
   illustration: {
     src: '/he-wanna-pay-full-price.webp',
     alt: 'Two pet salespeople celebrating behind a phone-store counter in an AI illustration',
@@ -174,6 +202,8 @@ export const fullPriceEffect = {
       publishedAt: '2026-12-13T00:00:00+08:00',
       audio: true,
       captions: '/samples/full-price-cats.vtt',
+      audioSummary:
+        'A salesperson pitches monthly installments; the customer declines and pays up front. A cash register chimes with two claps before both clerks break into a full-price celebration chant over bass and a final chime.',
     },
     {
       title: 'Dad covers the family trip',
@@ -188,6 +218,8 @@ export const fullPriceEffect = {
       publishedAt: '2026-12-13T00:00:00+08:00',
       audio: true,
       captions: '/samples/full-price-trip.vtt',
+      audioSummary:
+        'The clerk offers a payment plan, the shopper chooses to pay in full, and claps with a rising whistle cue a celebratory two-bar chant ending on claps and a register chime.',
     },
     {
       title: 'Wide shot of the checkout',
@@ -202,6 +234,8 @@ export const fullPriceEffect = {
       publishedAt: '2026-12-13T00:00:00+08:00',
       audio: true,
       captions: '/samples/full-price-counter.vtt',
+      audioSummary:
+        'After the shopper turns down financing to pay everything at once, a cash register chimes, paws clap, and both clerks celebrate with a rhythmic chant, upbeat bass, and a closing chime.',
     },
   ],
   steps: [
@@ -261,6 +295,7 @@ function danceSample(id: string, title: string, description: string) {
     fps: 24,
     publishedAt: '2026-12-17T01:20:00+08:00',
     audio: true,
+    transcript: '[Upbeat 150 BPM instrumental hip-hop dance beat with punchy bass and crisp claps]',
   } as const;
 }
 
@@ -269,6 +304,10 @@ export const jtDodEffect = {
   name: 'JT DOD Dance AI Generator',
   cardTitle: 'JT DOD Dance AI',
   badge: 'Trending',
+  category: 'dance-meme',
+  bestFor: 'TikTok & Reels dance challenge',
+  directAnswer:
+    'Upload one front-facing full-body photo of one adult to make a 10-second 720 × 1280 vertical JT DOD dance video for 15 credits ($2.80–$3.50 per clip). Every task delivers both an original 150 BPM instrumental beat MP4 and a silent MP4 (jt-dod-silent.mp4) aligned to start TikTok’s DOD sound at 0:02.',
   shortInput: '1 full-body photo',
   featureList: [
     'One full-body photo of one adult',
@@ -397,6 +436,7 @@ function bridgeSample(id: string, title: string, description: string) {
     fps: 24,
     publishedAt: '2026-12-27T23:06:00+08:00',
     audio: true,
+    transcript: '[Footsteps on wooden planks] [Soft crackling in the quiet] [Fire roars as footsteps resume]',
   } as const;
 }
 
@@ -405,6 +445,10 @@ export const leaving2026Effect = {
   name: 'Leaving My Old Self in 2026 Template',
   cardTitle: 'Leaving My Old Self in 2026',
   badge: 'New Year',
+  category: 'new-year',
+  bestFor: 'New Year farewell & burning bridge trend',
+  directAnswer:
+    'Start the "Leaving My Old Self in 2026" burning rope-bridge AI video from your browser without installing an editing app: preview one clear adult portrait locally, then submit it to our video generation service for a ~12-second 768 × 1344 vertical MP4 with ambient footsteps and fire audio (30 credits, $5.60–$6.99 per clip). Delivered watermark-free and text-free so you can add your own captions in TikTok or Reels.',
   shortInput: '1 adult photo',
   featureList: [
     'One portrait plays both versions of you',
@@ -417,6 +461,14 @@ export const leaving2026Effect = {
   description:
     'Turn one photo into a New Year AI video. Watch your old self wave from across a misty rope bridge before the bridge goes up in flames.',
   launched: true,
+  guide: {
+    slug: 'choose-a-photo-for-leaving-my-old-self-in-2026',
+    title: 'How to make the Leaving My Old Self in 2026 AI video',
+    paragraphs: [
+      'Start with one sharp, evenly lit head-and-shoulders photo of a single adult facing the camera. The model uses your portrait for both versions of you and generates the misty rope bridge and crimson coat automatically.',
+      'Your finished ~12-second vertical MP4 ships clean with ambient footsteps and fire sound—no watermark and no baked-in text—so you can add "Leaving my old self in 2026" over the wave and "No way back, only forward" as the planks ignite.',
+    ],
+  },
   photoInput: {
     label: 'Choose one portrait for both roles',
     previewAlt: 'Portrait for the two versions of you',
@@ -479,6 +531,16 @@ export const leaving2026Effect = {
       answer:
         'No. Only upload photos of yourself or adults who gave you permission. Do not upload photos of celebrities, public figures, or anyone under 18.',
     },
+    {
+      question: 'How long is the clip, what does it cost, and is there a watermark?',
+      answer:
+        'Each Leaving My Old Self in 2026 clip is about 12 seconds long (768 × 1344 vertical 24 fps MP4 with ambient footsteps and fire audio) and costs 30 credits ($5.60–$6.99 per clip depending on your one-time credit pack). Finished videos download without watermarks, and failed tasks return all 30 credits automatically.',
+    },
+    {
+      question: 'What happens to my uploaded photo?',
+      answer:
+        'Photo previews stay on your device until you submit. Location metadata is stripped before upload, source photos expire within 24 hours, and finished videos stay private to your dashboard for seven days or until you delete them.',
+    },
   ],
 } as const satisfies Effect;
 
@@ -492,7 +554,7 @@ const stepping2027Tier = {
   modelId: 'stepping-2027-v1',
 } as const;
 
-function steppingSample(id: string, file: string, title: string, description: string) {
+function steppingSample(id: string, file: string, title: string, description: string, transcript: string) {
   const base = `/samples/stepping-2027-${file}`;
   return {
     id,
@@ -507,6 +569,7 @@ function steppingSample(id: string, file: string, title: string, description: st
     fps: 24,
     publishedAt: '2026-12-19T20:20:00+08:00',
     audio: true,
+    transcript,
   } as const;
 }
 
@@ -515,6 +578,10 @@ export const stepping2027Effect = {
   name: 'Stepping Into 2027 AI Video Generator',
   cardTitle: 'Stepping Into 2027',
   badge: 'New · 2027',
+  category: 'new-year',
+  bestFor: 'Burn 2026 & 2027 fireworks reveal',
+  directAnswer:
+    'Turn one front-facing adult photo into an 8-second 768 × 1344 vertical Stepping Into 2027 AI video where giant 2026 numerals catch fire as you walk forward under blazing 2027 fireworks. Costs 15 credits ($2.80–$3.50 per clip) with original cinematic audio, no watermark, and automatic credit returns on failed tasks.',
   shortInput: '1 adult photo',
   featureList: [
     'One portrait or full-body photo of one adult',
@@ -559,18 +626,21 @@ export const stepping2027Effect = {
       'leather',
       'Leather jacket on the midnight avenue',
       'A solo portrait in a black leather jacket and gold knit sweater ignites 2026 and strides calmly forward under blazing 2027 fireworks.',
+      '[Lighter spark ignites the 2026 numerals with a crackling hiss] [Deep fiery whoosh and sub-bass impact as flames roar] [Fireworks whistle and burst over a swelling cinematic New Year chord]',
     ),
     steppingSample(
       'winter-coat',
       'coat',
       'Camel overcoat New Year entrance',
       'A daylight winter full-body photo transforms into a rain-slicked midnight walk from burning 2026 into glowing 2027.',
+      '[Soft cinematic chord and lighter spark igniting the 2026 numerals] [Explosive fire burst and crackling embers across the wet avenue] [Firework whistles, resonant booms, and an uplifting orchestral swell]',
     ),
     steppingSample(
       'emerald-coat',
       'emerald',
       'Emerald coat celebration walk',
       'An evening terrace portrait steps out of golden sparks and smoke into emerald and gold 2027 fireworks.',
+      '[Crisp lighter flick and bright sparkler sizzle] [Deep resonant fireball burst and roaring flames] [Skyward fireworks burst above a celebratory orchestral-synth swell]',
     ),
   ],
   steps: [
@@ -617,7 +687,13 @@ const rainbowBreathTier = {
   modelId: 'rainbow-breath-v1',
 } as const;
 
-function rainbowBreathSample(id: string, file: string, title: string, description: string) {
+function rainbowBreathSample(
+  id: string,
+  file: string,
+  title: string,
+  description: string,
+  transcript: string,
+) {
   const base = `/samples/rainbow-breath-${file}`;
   return {
     id,
@@ -632,6 +708,7 @@ function rainbowBreathSample(id: string, file: string, title: string, descriptio
     fps: 24,
     publishedAt: '2026-12-19T20:20:00+08:00',
     audio: true,
+    transcript,
   } as const;
 }
 
@@ -640,6 +717,10 @@ export const rainbowBreathEffect = {
   name: 'Rainbow Breath AI Video Effect',
   cardTitle: 'Rainbow Breath Effect',
   badge: 'New',
+  category: 'holiday-fx',
+  bestFor: 'Selfie visual FX keeping your real room',
+  directAnswer:
+    'Animate one front-facing adult selfie into a ~6.6-second 768 × 1344 vertical Rainbow Breath AI video with glowing neon mist, prismatic face lighting, and original synth shimmer audio for 15 credits ($2.80–$3.50 per clip). Keeps your real background and outfit intact, with no watermark.',
   shortInput: '1 adult selfie',
   displaySeconds: '~6.6s',
   featureList: [
@@ -685,18 +766,21 @@ export const rainbowBreathEffect = {
       'bedroom',
       'Cozy bedroom selfie',
       'An indoor smartphone selfie exhales vivid neon rainbow vapor that bathes the hoodie and face in prismatic light while keeping the warm room intact.',
+      '[Soft gentle inhale] [Airy exhale shimmering with a dreamy iridescent synth chord] [Light happy sigh as the glowing rainbow mist clears]',
     ),
     rainbowBreathSample(
       'twilight-balcony',
       'balcony',
       'Twilight city balcony',
       'A dusk outdoor portrait breathes out swirling cyan, magenta and gold mist against the blue evening skyline before breaking into a natural smile.',
+      '[Soft breath inhale in quiet twilight air] [Glowing rainbow mist exhales over a warm ambient synth swell] [Gentle chuckle as the prismatic vapor drifts away]',
     ),
     rainbowBreathSample(
       'studio-portrait',
       'studio',
       'Minimal studio portrait',
       'A crisp chest-up portrait against a soft slate wall produces clean glowing rainbow ribbons and delicate highlights across face and sweater.',
+      '[Soft gentle inhale] [Shimmering airy exhale layered with ethereal synth chimes] [Warm breathy laugh as the rainbow haze fades]',
     ),
   ],
   steps: [
@@ -742,6 +826,10 @@ export const santaEffect = {
   slug: 'santa-caught-on-camera-generator',
   name: 'Santa Caught on Camera Generator',
   cardTitle: 'Santa Caught on Camera',
+  category: 'holiday-fx',
+  bestFor: 'Personalized Christmas room clip (1–3 names)',
+  directAnswer:
+    'Upload one empty room photo and enter 1 to 3 children’s first names to generate an 8-second security-camera style Christmas Eve clip where Santa leaves a gift and speaks a personalized English greeting for 30 credits ($5.60–$6.99 per clip). No real camera or child photo needed; room photos expire within 24 hours.',
   shortInput: '1 room photo',
   featureList: [
     'Single room photo input (JPG, PNG, or WebP up to 10 MB)',
@@ -788,6 +876,7 @@ export const santaEffect = {
       publishedAt: '2026-12-06T00:00:00+08:00',
       audio: true,
       captions: '/samples/santa-living-room.vtt',
+      transcript: 'Merry Christmas, Maya and Liam!',
     },
     {
       title: 'Three names at the door',
@@ -802,6 +891,7 @@ export const santaEffect = {
       publishedAt: '2026-12-06T00:00:00+08:00',
       audio: true,
       captions: '/samples/santa-entryway.vtt',
+      transcript: 'Merry Christmas, Clay, Noah, and Leo!',
     },
     {
       title: 'A quiet Christmas visit',
@@ -816,6 +906,7 @@ export const santaEffect = {
       publishedAt: '2026-12-06T00:00:00+08:00',
       audio: true,
       captions: '/samples/santa-cozy-room.vtt',
+      transcript: 'Merry Christmas, Emma!',
     },
   ],
   guide: {

@@ -16,7 +16,7 @@ export function publicPages(xml) {
       page.password ||
       page.search ||
       page.hash ||
-      !/^\/(?:about|pricing|terms|privacy|refunds|dmca|guides\/[\w-]+|effects\/[\w-]+(?:\/sample)?|watch\/[\w-]+\/[\w-]+)?$/.test(
+      !/^\/(?:about|pricing|terms|privacy|refunds|dmca|guides(?:\/[\w-]+)?|effects\/[\w-]+(?:\/sample)?|watch\/[\w-]+\/[\w-]+)?$/.test(
         page.pathname,
       )
     )

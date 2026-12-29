@@ -63,3 +63,9 @@ Dividers use `rgb(238 243 240 / 0.12)` on dark surfaces and `#d9d4c7` on light s
 ## Stepping Into 2027 与 Rainbow Breath 单图特效
 
 复用 `.dance-studio` 竖屏双栏工作区（左侧带英文字幕的实测样片播放器，右侧标题、单图上传、成人肖像授权勾选与 15 积分单价说明）；首页 4:3 卡片统一全断点 4:3 比例（含右上角金色 `New`/`Trending` 徽章与左下角输入/时长/积分胶囊），卡片下方增设全站特效对比总表（`#compare`），每个特效页底部自动渲染 `More AI video effects` 交叉内链卡片。
+
+## 导航、筛选、快捷预览与内容枢纽
+
+- **首页目录筛选与快捷试看**：卡片上方提供按主题分组的胶囊筛选条（`All effects`、`New Year 2026–2027`、`Dance & Memes`、`Visual FX & Holiday`），默认全量展示以保持完整首屏索引。每张卡片保留可抓取的观看页链接，同时提供原生 `<dialog>` 快捷样片试看弹窗（含多条样片切换和主制作 CTA），减少跳出折损。
+- **工作区样片切换与准备清单**：`SinglePhotoStudio` 与 `DanceStudio` 在播放器下方提供紧凑缩略图样片切换条；`PhotoPreview` 支持拖放高亮与去 EXIF 就绪标签；`useStudio` 在生成按钮上方展示 3 步状态清单（Photo & options / Permission / Sign in or credits），消除禁用态困惑。
+- **指南中心与观看页**：新增 `/guides` 指南枢纽页并加入主导航；全站页脚采用多列结构（品牌、全部上线特效、指南精选、公司与政策）；`/watch/$slug/$clip` 观看页补全实测规格表、音频字幕文字稿、制作步骤、同特效视觉卡片与交叉推荐；特效页与定价页增加 `.direct-answer` 速览区块以服务人类快速决策与 GEO 摘录。
